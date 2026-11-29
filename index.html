@@ -108,14 +108,21 @@ button:focus-visible, input:focus-visible, select:focus-visible, .dial:focus-vis
 .readout { padding: 10px 12px; border-right: 1px solid var(--scr-line); display: flex; flex-direction: column; gap: 10px; min-width: 0; overflow: hidden; }
 .readbox { display: grid; align-content: start; gap: 3px; min-width: 0; padding: 8px 10px; border: 1px solid var(--scr-line); border-radius: 6px; box-shadow: inset 0 0 14px rgba(255, 182, 72, 0.06); }
 .seqsel { margin-top: auto; display: grid; gap: 5px; }
-.seqbtns { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+.seqbtns { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 5px; align-items: stretch; }
+.seqlock { width: 32px; padding: 0; display: grid; place-items: center; cursor: pointer; background: transparent; border: 1px solid var(--scr-line); border-radius: 4px; color: var(--scr-dim); position: relative; }
+.seqlock svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; overflow: visible; }
+.seqlock circle { fill: currentColor; stroke: none; }
+.seqlock .shackle { transition: transform 0.18s; transform-origin: 16.5px 11px; }
+.seqlock.locked { color: var(--scr-amber); border-color: var(--scr-amber); box-shadow: 0 0 8px rgba(255, 182, 72, 0.25); }
+.seqlock:not(.locked) { color: var(--scr-cyan); border-color: var(--scr-cyan); }
+.seqlock:not(.locked) .shackle { transform: translateY(-3px) rotate(28deg); }
+.seqlock:hover { filter: brightness(1.2); }
 .seqbtn {
   font: 0.72rem var(--mono); letter-spacing: 0.06em; color: var(--scr-dim); background: transparent; cursor: pointer;
   border: 1px solid var(--scr-line); border-radius: 4px; padding: 5px 4px; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
 }
 .seqbtn:hover { color: var(--scr-ink); }
 .seqbtn.on { color: var(--scr-ink); border-color: var(--scr-amber); text-shadow: 0 0 6px rgba(255, 182, 72, 0.55); }
-.seqon { font-size: 0.62rem; }
 .seqhint { font: 0.62rem/1.35 var(--mono); color: var(--scr-dim); text-transform: uppercase; height: 2.7em; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; } /* always two lines tall, so a longer hint never moves the layout */
 .seqhead { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .seqhead .mlabel { flex: 1 1 auto; min-width: 0; }
@@ -123,7 +130,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, .dial:focus-vis
 .seqtabs .hw { padding: 3px 8px; font-size: 0.62rem; gap: 5px; }
 .seq.edit2 { border-color: var(--scr-cyan); box-shadow: inset 0 0 0 1px rgba(111, 224, 208, 0.35); }
 .scr-label { font-size: 0.66rem; letter-spacing: 0.14em; color: var(--scr-dim); text-transform: uppercase; }
-.prime { font-size: 1.65rem; line-height: 1.1; word-break: break-all; font-variant-numeric: tabular-nums; }
+.prime { font-size: 1.65rem; line-height: 1.2; height: 1.2em; white-space: nowrap; overflow: hidden; font-variant-numeric: tabular-nums; } /* one line, always: long numbers crop instead of wrapping */
 .prime span { color: var(--scr-dim); }
 .prime span.on { color: var(--scr-ink); text-shadow: 0 0 8px rgba(255, 182, 72, 0.6); }
 .prime sub { font-size: 0.8rem; color: var(--scr-dim); }
@@ -131,7 +138,8 @@ button:focus-visible, input:focus-visible, select:focus-visible, .dial:focus-vis
 .note.multi { font-size: 1.4rem; word-spacing: 0.1em; }
 .note.drum { font-size: 1.1rem; word-spacing: 0; }
 .note.rest { opacity: 0.25; text-shadow: none; }
-.meta { font-size: 0.7rem; color: var(--scr-dim); text-transform: uppercase; overflow-wrap: anywhere; }
+.meta, .readbox .scr-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.meta { font-size: 0.7rem; color: var(--scr-dim); text-transform: uppercase; }
 .rollbox { position: relative; min-width: 0; min-height: 150px; }
 canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .ticker { grid-column: 1 / -1; display: flex; gap: 12px; align-items: center; padding: 6px 14px; border-top: 1px solid var(--scr-line); min-width: 0; overflow: hidden; white-space: nowrap; }
@@ -361,6 +369,8 @@ body.simple .readout, body.simple .ticker { border-color: var(--s-line); }
 body.simple .readbox { border-color: var(--s-line); box-shadow: none; }
 body.simple .seqbtn { font-family: var(--body); color: var(--s-muted); border-color: var(--s-line); text-shadow: none; }
 body.simple .seqbtn.on { color: var(--s-accent); border-color: var(--s-accent); }
+body.simple .seqlock { color: var(--s-muted); border-color: var(--s-line); box-shadow: none; }
+body.simple .seqlock.locked, body.simple .seqlock:not(.locked) { color: var(--s-accent); border-color: var(--s-accent); }
 body.simple .seqhint { color: var(--s-muted); font-family: var(--body); text-transform: none; }
 body.simple .scr-label, body.simple .meta, body.simple .chips, body.simple .prime span, body.simple .prime sub { color: var(--s-muted); }
 body.simple .prime span.on { color: var(--s-accent); text-shadow: none; }
@@ -495,9 +505,9 @@ button { touch-action: manipulation; }
               <span class="scr-label">Sequencer</span>
               <div class="seqbtns">
                 <button type="button" class="seqbtn" data-seq="1" title="Edit sequencer 1 in the panel below">SEQ 1</button>
+                <button type="button" id="seq2On" class="seqlock locked" aria-pressed="true" aria-label="Lock seq 2 to seq 1" title="Locked: seq 1 plays both oscillators. Unlock to let seq 2 play osc 2 on its own"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="shackle" d="M7.5 11V7.5a4.5 4.5 0 0 1 9 0V11"/><rect x="5" y="11" width="14" height="10" rx="2"/><circle cx="12" cy="16" r="1.4"/></svg></button>
                 <button type="button" class="seqbtn" data-seq="2" title="Edit sequencer 2 in the panel below">SEQ 2</button>
               </div>
-              <button type="button" id="seq2On" class="seqbtn seqon" aria-pressed="false" title="When on, sequencer 2 plays osc 2 and sequencer 1 plays osc 1"><span class="led"></span>SEQ 2 FEEDS OSC 2</button>
               <div id="seqHint" class="seqhint"></div>
             </div>
           </div>
@@ -2241,6 +2251,7 @@ button { touch-action: manipulation; }
       meta = `${fmtLabel(t.label)} in base ${step.base} · digit ${t.digits[first.pos]} → ${name}` + (t.sub ? ` · ${t.sub}` : "");
     }
     $("meta").textContent = step.silent ? `Skipped · ${meta}` : meta;
+    $("meta").title = $("meta").textContent;
     noteEl.classList.toggle("rest", !!step.silent);
     const semis = new Set(step.notes.map(n => n.semi));
     document.querySelectorAll("#keyboard .key").forEach(k => k.classList.toggle("on", semis.has(+k.dataset.semi)));
@@ -3038,14 +3049,16 @@ button { touch-action: manipulation; }
       b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on));
     });
     const two = seq2On();
-    $("seq2On").classList.toggle("on", two); $("seq2On").setAttribute("aria-pressed", String(two));
-    $("seq2On").querySelector(".led").classList.toggle("on", two);
+    const lock = $("seq2On");
+    lock.classList.toggle("locked", !two); lock.setAttribute("aria-pressed", String(!two));
+    lock.setAttribute("aria-label", two ? "Seq 2 unlocked: tap to lock it to seq 1" : "Seq 2 locked to seq 1: tap to unlock");
+    lock.title = two ? "Unlocked: seq 1 plays osc 1, seq 2 plays osc 2. Tap to lock them together" : "Locked: seq 1 plays both oscillators. Tap to unlock so seq 2 plays osc 2";
     const panel = document.querySelector(".module.seq");
     panel.classList.toggle("edit2", editSeq === 2);
     panel.querySelector(".mlabel").textContent = `Sequencer ${editSeq}`;
     $("seqHint").textContent = two
-      ? (state.wave2 === "off" ? "Seq 2 is on, but osc 2 is off" : `Seq 1 → osc 1 · seq 2 → osc 2 · sounds → osc ${editSeq}`)
-      : editSeq === 2 ? "Seq 2 is off: osc 2 follows seq 1" : "Both oscillators follow seq 1";
+      ? (state.wave2 === "off" ? "Unlocked, but osc 2 is off" : `Unlocked · seq 1 → osc 1 · seq 2 → osc 2 · sounds → osc ${editSeq}`)
+      : editSeq === 2 ? "Locked: seq 2 is silent, osc 2 follows seq 1. Unlock to hear it" : "Locked: seq 1 plays both oscillators";
   }
   function setEditSeq(i) {
     if (i === editSeq) return;
