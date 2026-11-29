@@ -123,7 +123,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
 .tpose .mini { grid-column: 1 / -1; }
 .tpose .hw { padding: 4px 6px; font-size: 0.62rem; }
 .tpose output { font-size: 0.8rem; padding: 3px 4px; text-align: center; cursor: default; }
-.side { display: grid; gap: 9px; align-content: start; min-height: 0; overflow: auto; }
+.side { display: grid; gap: 9px; align-content: start; }
 .fxgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 .fxcol { display: grid; gap: 2px; justify-items: center; min-width: 0; }
 .fxcol .stepper { width: 100%; justify-items: center; }
@@ -169,7 +169,12 @@ select.lcd:disabled { color: var(--scr-dim); text-shadow: none; cursor: default;
 .bank.off .brow { opacity: 0.5; }
 
 /* ---------- your formula ---------- */
-.fbox[hidden] { display: none !important; }
+.fbox[hidden], .tbox[hidden] { display: none !important; }
+.seqtext { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 8px; align-items: center; }
+.seqtext input.lcd { font-size: 0.85rem; padding: 5px 8px; text-align: left; width: 100%; min-width: 0; }
+.tmsg { grid-column: 1 / -1; font: 500 0.75rem var(--body); color: var(--scr-amber); }
+.tmsg:empty { display: none; }
+.sfield input.tinput { font: inherit; font-size: 0.92rem; color: var(--s-ink); background: var(--s-bg); border: 1px solid var(--s-line); border-radius: 8px; padding: 7px 10px; width: 100%; }
 .seqformula { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 4px 6px; align-items: center; }
 .seqformula .hw { padding: 5px 8px; font-size: 0.62rem; }
 .fsum { font-size: 0.8rem; padding: 5px 8px; text-align: left; cursor: pointer; min-width: 0; width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -287,7 +292,7 @@ body.simple select.lcd option, body.simple select.lcd optgroup { background: var
 body.simple .mem .mini { width: auto; }
 body.simple .fx { display: none; }
 body.simple .fsum { background: var(--s-bg); color: var(--s-ink); font: 500 0.9rem var(--mono); text-shadow: none; box-shadow: none; border: 1px solid var(--s-line); border-radius: 8px; padding: 7px 10px; }
-body.simple .fmsg { color: var(--s-accent2); }
+body.simple .fmsg, body.simple .tmsg { color: var(--s-accent2); }
 body.simple .screen { background: var(--s-surface); border: 1px solid var(--s-line); box-shadow: none; border-radius: 12px; color: var(--s-ink); --roll-ink: var(--s-ink); --roll-dim: var(--s-muted); --roll-line: var(--s-line); --roll-a: var(--s-accent); --roll-b: var(--s-accent2); }
 body.simple .screen::after { display: none; }
 body.simple .rollbox { min-height: 240px; }
@@ -308,9 +313,11 @@ body.simple .dlg .msg { color: var(--s-accent2); }
 /* ---------- fit the synth to the screen on desktop ---------- */
 @media (min-width: 901px) {
   html, body { height: 100%; }
-  body:not(.simple) .room { height: 100%; }
-  body:not(.simple) .synth { height: 100%; min-height: 720px; }
-  body:not(.simple) .panel { grid-template-rows: auto minmax(0, 1fr) auto auto auto; }
+  /* At least the window's height, so the screen grows to fill it; never shorter than the controls need,
+     so nothing is cut off and the page scrolls instead. */
+  body:not(.simple) .room { min-height: 100%; }
+  body:not(.simple) .synth { min-height: calc(100vh - 24px); }
+  body:not(.simple) .panel { grid-template-rows: auto minmax(min-content, 1fr) auto auto auto; }
 }
 @media (max-width: 1350px) { .model, .power { display: none; } }
 @media (max-width: 900px) {
@@ -415,6 +422,11 @@ body.simple .dlg .msg { color: var(--s-accent2); }
             <div class="bank" data-for="octaves" data-label="Octaves"></div>
             <div class="bank" data-for="voices" data-label="Notes at once"></div>
           </div>
+          <label class="tbox seqtext" hidden for="textPanel">
+            <span class="mini">Text</span>
+            <input id="textPanel" class="lcd tinput" type="text" maxlength="2000" spellcheck="false" autocomplete="off" aria-label="Text to play">
+            <span class="tmsg"></span>
+          </label>
           <div class="fbox seqformula" hidden>
             <span class="mini">Formula</span>
             <button type="button" class="fsum lcd" title="Open the formula editor"></button>
@@ -556,6 +568,7 @@ body.simple .dlg .msg { color: var(--s-accent2); }
         <li><b>Squares</b> (1, 4, 9, 16…) and <b>triangular numbers</b> (1, 3, 6, 10…).</li>
         <li><b>Recamán:</b> start at 0; at step n, go back n if that lands on a new positive number, otherwise go forward n.</li>
         <li><b>Collatz:</b> halve an even number, triple an odd one and add 1, until you reach 1. Then the next starting number begins. The default start, 27, takes 111 steps and climbs as high as 9232 on the way.</li>
+        <li><b>Your text:</b> type anything. Each letter plays its place in the alphabet (A is 1, Z is 26) and each number plays as itself (2026 is one number). Spaces and punctuation are skipped, and the text loops.</li>
         <li><b>Your formula f(n):</b> type your own, stack functions on top of each other, or press Random. Advanced opens the editor, with examples and a list of everything you can use.</li>
         <li><b>π, e, φ, √2:</b> digits of each constant, calculated exactly in the scale's base and played in groups of four. The MOD mapping is off for these, because each is one endless number rather than a list of terms.</li>
       </ul>
@@ -610,6 +623,7 @@ body.simple .dlg .msg { color: var(--s-accent2); }
     phi:        { name: "φ",          kind: "const", min: 1, max: 20000,   def: 1,  startLabel: "Start at digit" },
     sqrt2:      { name: "√2",         kind: "const", min: 1, max: 20000,   def: 1,  startLabel: "Start at digit" },
     custom:     { name: "f(n)",       kind: "int",   min: 0, max: 1000000, def: 1,  startLabel: "Start at n" },
+    text:       { name: "Text",       kind: "int",   min: 1, max: 100000,  def: 1,  startLabel: "Start at character" },
   };
   const CHUNK = 4; // constants are played four digits per group
   const NAMES = ["C", "C♯", "D", "E♭", "E", "F", "F♯", "G", "A♭", "A", "B♭", "B"];
@@ -617,7 +631,7 @@ body.simple .dlg .msg { color: var(--s-accent2); }
   const $ = id => document.getElementById(id);
 
   const state = {
-    source: "primes", formula: "f(n) = n^2 + n + 41", mode: "digits", scale: "major", dir: "written", voices: 1, octaves: 1, tempo: 220, vol: 70, start: 2, transpose: 0,
+    source: "primes", text: "Prime Melodies", formula: "f(n) = n^2 + n + 41", mode: "digits", scale: "major", dir: "written", voices: 1, octaves: 1, tempo: 220, vol: 70, start: 2, transpose: 0,
     wave: "triangle", kit: "standard", atk: 10, dec: 150, sus: 50, rel: 200,
     ftype: "lowpass", cutoff: 100, res: 0, famt: 0, fatk: 0, fdec: 300, fsus: 100, frel: 300,
     l1dest: "off", l1shape: "sine", l1rate: 50, l1depth: 30,
@@ -645,7 +659,8 @@ body.simple .dlg .msg { color: var(--s-accent2); }
   const MOD_SHAPES = [["sine", "Sine", "SINE"], ["triangle", "Triangle", "TRI"], ["square", "Square", "SQUARE"], ["sawtooth", "Saw", "SAW"]];
   const CONTROLS = [
     { group: "Sequence" },
-    { id: "source", label: "Source", options: [["primes", "Primes", "PRIMES"], ["fib", "Fibonacci", "FIBONACCI"], ["lucas", "Lucas numbers", "LUCAS"], ["squares", "Square numbers", "SQUARES"], ["triangular", "Triangular numbers", "TRIANGULAR"], ["recaman", "Recamán sequence", "RECAMÁN"], ["collatz", "Collatz hailstones", "COLLATZ"], ["pi", "Digits of π", "π DIGITS"], ["e", "Digits of e", "e DIGITS"], ["phi", "Digits of φ (golden ratio)", "φ DIGITS"], ["sqrt2", "Digits of √2", "√2 DIGITS"], ["custom", "Your formula f(n)", "YOUR f(n)"]] },
+    { id: "source", label: "Source", options: [["primes", "Primes", "PRIMES"], ["fib", "Fibonacci", "FIBONACCI"], ["lucas", "Lucas numbers", "LUCAS"], ["squares", "Square numbers", "SQUARES"], ["triangular", "Triangular numbers", "TRIANGULAR"], ["recaman", "Recamán sequence", "RECAMÁN"], ["collatz", "Collatz hailstones", "COLLATZ"], ["pi", "Digits of π", "π DIGITS"], ["e", "Digits of e", "e DIGITS"], ["phi", "Digits of φ (golden ratio)", "φ DIGITS"], ["sqrt2", "Digits of √2", "√2 DIGITS"], ["custom", "Your formula f(n)", "YOUR f(n)"], ["text", "Your text", "YOUR TEXT"]] },
+    { id: "text", label: "Text", textbox: true },
     { id: "formula", label: "Formula", formula: true },
     { id: "mode", label: "Mapping", options: [["digits", "Each digit is a note", "DIGITS"], ["mod", "Each term is one note (mod)", "MOD N"]] },
     { id: "scale", label: "Scale", options: [["major", "Major (7)", "MAJOR · 7"], ["minor", "Natural minor (7)", "MINOR · 7"], ["dorian", "Dorian (7)", "DORIAN · 7"], ["harmonic", "Harmonic minor (7)", "HARM MINOR · 7"], ["pentaMaj", "Major pentatonic (5)", "MAJ PENTA · 5"], ["pentaMin", "Minor pentatonic (5)", "MIN PENTA · 5"], ["hirajoshi", "Hirajoshi (5)", "HIRAJOSHI · 5"], ["blues", "Blues (6)", "BLUES · 6"], ["whole", "Whole tone (6)", "WHOLE TONE · 6"], ["chromatic", "Chromatic (12)", "CHROMATIC · 12"]] },
@@ -694,6 +709,13 @@ body.simple .dlg .msg { color: var(--s-accent2); }
       if (c.group) { const h = document.createElement("h3"); h.className = "sgroup"; h.textContent = c.group; grid.append(h); return; }
       const lab = document.createElement("label");
       lab.className = "sfield"; lab.htmlFor = c.id;
+      if (c.textbox) {
+        const box = document.createElement("label");
+        box.className = "sfield sformula tbox"; box.htmlFor = c.id;
+        box.innerHTML = `<span class="lab">${c.label}</span><input id="${c.id}" class="tinput" type="text" maxlength="2000" spellcheck="false" autocomplete="off"><span class="tmsg"></span>`;
+        grid.append(box);
+        return;
+      }
       if (c.formula) {
         // The program text lives in this hidden input; the formula boxes show it and the Advanced drawer edits it.
         const box = document.createElement("div");
@@ -1056,6 +1078,16 @@ body.simple .dlg .msg { color: var(--s-accent2); }
     return "f(n) = n^2 + n + 41";
   }
 
+  // ---------- your text: each run of digits is one number, each letter is its place in the alphabet ----------
+  // Accents are dropped (é plays as e). Anything else (spaces, punctuation, other alphabets) is skipped.
+  function textTerms(str) {
+    const plain = String(str || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    return (plain.match(/\d+|[a-z]/gi) || []).map(tok => (/\d/.test(tok)
+      ? { v: BigInt(tok), ch: tok }
+      : { v: BigInt(tok.toLowerCase().charCodeAt(0) - 96), ch: tok.toUpperCase() }));
+  }
+  const textMsg = str => (textTerms(str).length ? "" : "Type some letters or numbers.");
+
   // ---------- number sources: each yields terms { n, src, big, label, sub?, i? } ----------
   function* termsFrom(src, start) {
     const int = (n, big, sub) => ({ n, src, big, label: big.toString(), sub });
@@ -1076,6 +1108,14 @@ body.simple .dlg .msg { color: var(--s-accent2); }
           let v = null;
           try { v = toBig(f(BigInt(n))); } catch { /* too big */ }
           yield v === null ? int(n, 0n, "no value here, played as 0") : int(n, v);
+        }
+      }
+      case "text": { // loops round to the beginning
+        const toks = textTerms(state.text);
+        if (!toks.length) return;
+        for (let n = start; ; n++) {
+          const tk = toks[(n - 1) % toks.length];
+          yield { ...int(n, tk.v, /\d/.test(tk.ch) ? undefined : `${tk.ch} is letter ${tk.v}`), ch: tk.ch };
         }
       }
       case "squares": for (let n = start; ; n++) yield int(n, BigInt(n) * BigInt(n));
@@ -1691,6 +1731,7 @@ body.simple .dlg .msg { color: var(--s-accent2); }
     document.querySelectorAll(".bank").forEach(syncBank);
     syncOutputs();
     syncFormula();
+    syncText();
   }
 
   // ---------- views ----------
@@ -1731,6 +1772,7 @@ body.simple .dlg .msg { color: var(--s-accent2); }
     $("dir").disabled = state.mode === "mod" && !constant;
     $("startLabel").textContent = src.startLabel;
     document.querySelectorAll(".fbox").forEach(b => { b.hidden = state.source !== "custom"; });
+    document.querySelectorAll(".tbox").forEach(b => { b.hidden = state.source !== "text"; });
     $("start").min = src.min; $("start").max = src.max;
     $("patternHint").textContent = constant
       ? `Right now: digits of ${src.name} in base ${N}, four at a time. Arp direction reorders each group of four. Notes at once stacks that many consecutive notes into a chord.`
@@ -1761,7 +1803,8 @@ body.simple .dlg .msg { color: var(--s-accent2); }
     const lit = new Set(step.notes.filter(n => n.term === t).map(n => n.pos));
     $("srcLabel").textContent = src.kind === "const"
       ? `${src.name} · digits ${t.i + 1}–${t.i + t.digits.length}`
-      : t.src === "custom" ? `f(${t.n.toLocaleString()})` : `${src.name} #${t.n.toLocaleString()}`;
+      : t.src === "custom" ? `f(${t.n.toLocaleString()})`
+        : t.src === "text" ? `Text · ${t.ch}` : `${src.name} #${t.n.toLocaleString()}`;
     $("prime").innerHTML = step.mod
       ? digitWindow(t.label, lit, true)
       : digitWindow(t.digits, lit, false) + `<sub>${step.base}</sub>`;
@@ -1932,6 +1975,9 @@ body.simple .dlg .msg { color: var(--s-accent2); }
         buildKeyboard(); updateHint();
         if (playing) restart(); else loadPreview();
         break;
+      case "text":
+        if (state.source === "text") { if (playing) restart(); else loadPreview(); }
+        break;
       case "formula":
         if (state.source === "custom") { if (playing) restart(); else loadPreview(); }
         break;
@@ -1945,7 +1991,7 @@ body.simple .dlg .msg { color: var(--s-accent2); }
   }
   function wireSettings() {
     KEYS.forEach(k => {
-      if (k === "formula") return; // committed by commitFormula, not on every keystroke
+      if (k === "formula" || k === "text") return; // committed on Enter or leaving the box, not on every keystroke
       const el = $(k), isNum = typeof DEFAULTS[k] === "number";
       const ev = el.tagName === "SELECT" || el.type === "number" ? "change" : "input";
       el.addEventListener(ev, () => { state[k] = isNum ? +el.value : el.value; onSetting(k); markEdited(k); });
@@ -1978,7 +2024,7 @@ body.simple .dlg .msg { color: var(--s-accent2); }
   }
 
   // ---------- memory: sounds, patterns and patches (a patch is the whole board). Saved ones live in localStorage. ----------
-  const PATTERN_KEYS = ["source", "formula", "start", "transpose", "mode", "scale", "dir", "voices", "octaves", "tempo"];
+  const PATTERN_KEYS = ["source", "text", "formula", "start", "transpose", "mode", "scale", "dir", "voices", "octaves", "tempo"];
   const SOUND_KEYS = KEYS.filter(k => !PATTERN_KEYS.includes(k) && k !== "vol");
   // Factory sounds and patterns list only what differs from DEFAULTS.
   const FACTORY_SOUNDS = {
@@ -2030,6 +2076,7 @@ body.simple .dlg .msg { color: var(--s-accent2); }
     "√2":                          { source: "sqrt2", tempo: 280, start: 1, octaves: 2 },
     "Collatz hailstones":          { source: "collatz", scale: "blues", tempo: 360, start: 27, octaves: 2 },
     "Recamán leaps (mod 14)":      { source: "recaman", mode: "mod", scale: "dorian", tempo: 260, start: 1, octaves: 2 },
+    "Text: Prime Melodies":        { source: "text", text: "Prime Melodies", octaves: 2, tempo: 240 },
     "Euler's n² + n + 41":         { source: "custom", formula: "f(n) = n^2 + n + 41", start: 0 },
     "Sine wave (mod 14)":          { source: "custom", formula: "f(n) = floor(6 * sin(n / 2)) + 7", mode: "mod", start: 1, octaves: 2, tempo: 280 },
     "Layers: g, h, f":             { source: "custom", formula: "g(x) = x^2 + 1\nh(x) = g(x) % 17\nf(n) = h(prime(n))", mode: "mod", start: 1, octaves: 3, tempo: 300 },
@@ -2159,7 +2206,7 @@ body.simple .dlg .msg { color: var(--s-accent2); }
     const chance = p => Math.random() < p;
     const opts = id => [...$(id).options].map(o => o.value);
     const v = {};
-    v.source = chance(0.12) ? "custom" : pick(opts("source").filter(x => x !== "custom"));
+    v.source = chance(0.12) ? "custom" : pick(opts("source").filter(x => x !== "custom" && x !== "text"));
     if (v.source === "custom") v.formula = randomFormula();
     const src = SOURCES[v.source];
     v.start = { primes: r(2, 100000), collatz: r(1, 1000), custom: r(0, 50) }[v.source] ?? (src.kind === "const" ? r(1, 2000) : r(1, 40));
@@ -2268,6 +2315,29 @@ body.simple .dlg .msg { color: var(--s-accent2); }
     $("aboutClose").addEventListener("click", () => $("about").close());
   }
 
+  // ---------- text boxes (the Sequencer one and the simple view one mirror each other) ----------
+  const textInputs = () => [$("text"), $("textPanel")];
+  function syncText() {
+    textInputs().forEach(i => { if (document.activeElement !== i) i.value = state.text; });
+    document.querySelectorAll(".tmsg").forEach(m => { m.textContent = textMsg(state.text); });
+  }
+  function commitText(v) {
+    if (v === state.text) return;
+    state.text = v;
+    onSetting("text"); markEdited("text");
+    syncText();
+  }
+  function initText() {
+    textInputs().forEach(inp => {
+      inp.addEventListener("input", () => {
+        textInputs().forEach(o => { if (o !== inp) o.value = inp.value; });
+        document.querySelectorAll(".tmsg").forEach(m => { m.textContent = textMsg(inp.value); });
+      });
+      inp.addEventListener("change", () => commitText(inp.value));
+      inp.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); commitText(inp.value); } });
+    });
+  }
+
   // ---------- formula boxes and the Advanced drawer ----------
   const FORMULA_EXAMPLES = [
     ["Euler's primes", "f(n) = n^2 + n + 41"],
@@ -2357,7 +2427,7 @@ body.simple .dlg .msg { color: var(--s-accent2); }
   // ---------- boot ----------
   buildControls();
   initKnobs(); initSteppers(); initBanks(); initOutputs();
-  wireSettings(); wireDialogs(); initFormula(); initTranspose(); initView();
+  wireSettings(); wireDialogs(); initFormula(); initText(); initTranspose(); initView();
   initMemory();
   buildKeyboard();
   updateHint();
