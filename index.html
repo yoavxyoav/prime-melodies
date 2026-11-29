@@ -1,0 +1,1407 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Prime Melodies</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&family=Share+Tech+Mono&display=swap">
+<style>
+/* Layout: a hardware synth that fills the screen on desktop. Header with patch memory, VFD screen + transport,
+   two module rows (sequencer / osc / amp envelope, then filter / filter env / two modulators), keyboard at the bottom.
+   Synth view is deliberately single-theme; the simple view follows the viewer's light/dark setting. */
+:root {
+  color-scheme: dark;
+  --room: #131519; --panel: #282C35; --module: #2F343F; --seam: #16191F;
+  --silk: #DDE0E7; --silk-dim: #8D93A2;
+  --scr-bg: #0D0A05; --scr-ink: #FFCB7A; --scr-dim: #7C5D2C; --scr-line: #2A2113;
+  --scr-amber: #FFB648; --scr-cyan: #6FE0D0;
+  --led-on: #FF4A3D; --led-off: #3B1D1B;
+  --s-bg: #F2F4F8; --s-surface: #FFFFFF; --s-ink: #151B2E; --s-muted: #5E6782; --s-line: #D9DEEA; --s-accent: #2E56E6; --s-accent2: #C2255C;
+  --display: "Barlow Condensed", "Arial Narrow", system-ui, sans-serif;
+  --body: "Barlow", system-ui, -apple-system, sans-serif;
+  --mono: "Share Tech Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --s-bg: #0F1320; --s-surface: #171C2C; --s-ink: #E7EAF3; --s-muted: #9AA3BE; --s-line: #2A3148; --s-accent: #7D9BFF; --s-accent2: #F06595; }
+  :root:not([data-theme="light"]) body.simple { color-scheme: dark; }
+}
+:root[data-theme="dark"] { --s-bg: #0F1320; --s-surface: #171C2C; --s-ink: #E7EAF3; --s-muted: #9AA3BE; --s-line: #2A3148; --s-accent: #7D9BFF; --s-accent2: #F06595; }
+:root[data-theme="dark"] body.simple { color-scheme: dark; }
+* { box-sizing: border-box; }
+body { background: var(--room); color: var(--silk); font-family: var(--body); font-size: 15px; line-height: 1.45; }
+.room {
+  padding-block: 12px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; justify-items: center;
+}
+
+/* ---------- case ---------- */
+.synth {
+  width: 100%; max-width: 1200px; display: grid; grid-template-columns: 20px minmax(0, 1fr) 20px;
+  border-radius: 12px; overflow: hidden; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55), 0 0 0 1px #0B0C0F;
+}
+.cheek {
+  background:
+    repeating-linear-gradient(178deg, rgba(0, 0, 0, 0.16) 0 2px, transparent 2px 11px),
+    linear-gradient(90deg, #3A2013, #6B3F26 45%, #4A2918);
+}
+.panel { background: linear-gradient(180deg, #2D313B, var(--panel) 40%, #23272F); padding: 10px 14px 12px; display: grid; gap: 9px; min-width: 0; }
+.brand { display: flex; align-items: center; gap: 6px 12px; flex-wrap: wrap; padding-bottom: 8px; border-bottom: 1px solid var(--seam); box-shadow: 0 1px 0 rgba(255, 255, 255, 0.04); }
+.logo { font: 700 1.35rem/1 var(--display); letter-spacing: 0.14em; color: var(--silk); margin: 0; text-transform: uppercase; white-space: nowrap; }
+.logo span { color: var(--scr-amber); }
+.model { font: 500 0.7rem var(--display); letter-spacing: 0.2em; color: var(--silk-dim); text-transform: uppercase; }
+.patchbar { margin-left: auto; display: flex; align-items: center; gap: 8px; min-width: 0; flex-wrap: wrap; }
+.patchbar .lcdfield.inline { grid-template-columns: auto minmax(150px, 210px); }
+.patchbar .status { width: 170px; }
+.power { display: flex; align-items: center; gap: 7px; font: 600 0.68rem var(--display); letter-spacing: 0.18em; color: var(--silk-dim); }
+.brand .hw { padding: 6px 10px; font-size: 0.72rem; }
+
+/* ---------- shared hardware bits ---------- */
+.module {
+  background: var(--module); border: 1px solid var(--seam); border-radius: 8px;
+  padding: 8px 11px 10px; display: grid; gap: 7px; align-content: start; min-width: 0;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+.mlabel { margin: 0; font: 700 0.74rem var(--display); letter-spacing: 0.22em; color: var(--silk); display: flex; align-items: center; gap: 10px; text-transform: uppercase; }
+.mlabel::after { content: ""; flex: 1; height: 1px; background: var(--silk-dim); opacity: 0.35; }
+.mini { font: 600 0.64rem var(--display); letter-spacing: 0.15em; color: var(--silk-dim); text-transform: uppercase; }
+.hw {
+  font: 600 0.74rem var(--display); letter-spacing: 0.12em; text-transform: uppercase; color: var(--silk);
+  background: linear-gradient(180deg, #4A505D, #363B46); border: 1px solid #111317; border-radius: 5px;
+  padding: 7px 10px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  box-shadow: 0 2px 0 #101216, inset 0 1px 0 rgba(255, 255, 255, 0.13);
+}
+.hw:hover { background: linear-gradient(180deg, #535967, #3C414D); }
+.hw:active { transform: translateY(1px); box-shadow: 0 1px 0 #101216, inset 0 1px 0 rgba(255, 255, 255, 0.08); }
+.hw:disabled { opacity: 0.35; cursor: default; transform: none; }
+.led { width: 7px; height: 7px; border-radius: 50%; flex: none; background: var(--led-off); box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.6); }
+.led.on, .hw.on .led { background: var(--led-on); box-shadow: 0 0 7px var(--led-on), inset 0 -1px 2px rgba(255, 255, 255, 0.35); }
+button:focus-visible, input:focus-visible, select:focus-visible, .dial:focus-visible { outline: 2px solid var(--scr-cyan); outline-offset: 2px; }
+.lcd, .lcdfield input, .lcdfield select, .status, .kval {
+  background: var(--scr-bg); color: var(--scr-ink); font-family: var(--mono);
+  border: 1px solid #08090B; border-radius: 4px; text-shadow: 0 0 6px rgba(255, 182, 72, 0.35);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.7);
+}
+.lcd option, .lcd optgroup, .lcdfield select option, .lcdfield select optgroup { background: #0D0A05; color: #FFCB7A; }
+
+/* ---------- top: screen + transport ---------- */
+.top { display: grid; grid-template-columns: minmax(0, 1fr) 240px; gap: 9px; min-height: 0; }
+.screen {
+  position: relative; overflow: hidden; border-radius: 8px; border: 2px solid #08090B; min-height: 0;
+  background: radial-gradient(120% 140% at 50% 40%, #15100A, var(--scr-bg) 70%);
+  box-shadow: inset 0 0 0 1px #3A2E1C, inset 0 0 40px rgba(255, 180, 70, 0.05);
+  display: grid; grid-template-columns: 200px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto;
+  color: var(--scr-ink); font-family: var(--mono);
+  --roll-ink: var(--scr-ink); --roll-dim: var(--scr-dim); --roll-line: var(--scr-line); --roll-a: var(--scr-amber); --roll-b: var(--scr-cyan);
+}
+.screen::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.2) 0 1px, transparent 1px 3px); }
+.readout { padding: 10px 14px; border-right: 1px solid var(--scr-line); display: grid; align-content: start; gap: 3px; min-width: 0; overflow: hidden; }
+.scr-label { font-size: 0.66rem; letter-spacing: 0.14em; color: var(--scr-dim); text-transform: uppercase; }
+.prime { font-size: 1.65rem; line-height: 1.1; word-break: break-all; font-variant-numeric: tabular-nums; }
+.prime span { color: var(--scr-dim); }
+.prime span.on { color: var(--scr-ink); text-shadow: 0 0 8px rgba(255, 182, 72, 0.6); }
+.prime sub { font-size: 0.8rem; color: var(--scr-dim); }
+.note { font-size: 2.5rem; line-height: 1.05; color: var(--scr-amber); text-shadow: 0 0 12px rgba(255, 182, 72, 0.5); min-height: 2.65rem; }
+.note.multi { font-size: 1.4rem; word-spacing: 0.1em; }
+.meta { font-size: 0.7rem; color: var(--scr-dim); text-transform: uppercase; overflow-wrap: anywhere; }
+.rollbox { position: relative; min-width: 0; min-height: 150px; }
+canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.ticker { grid-column: 1 / -1; display: flex; gap: 12px; align-items: center; padding: 6px 14px; border-top: 1px solid var(--scr-line); min-width: 0; overflow: hidden; white-space: nowrap; }
+.chips { display: flex; gap: 14px; font-size: 0.86rem; color: var(--scr-dim); overflow: hidden; min-width: 0; }
+.chip.cur { color: var(--scr-cyan); text-shadow: 0 0 8px rgba(111, 224, 208, 0.6); }
+
+.transport { overflow: auto; }
+.tbtns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.transport .play { font-size: 0.9rem; padding: 9px; }
+.lcdfield { display: grid; gap: 4px; min-width: 0; }
+.lcdfield.inline { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 10px; }
+.lcdfield input, .lcdfield select { font-size: 0.9rem; padding: 5px 8px; width: 100%; min-width: 0; }
+.status { font-size: 0.7rem; padding: 4px 8px; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ---------- knobs ---------- */
+.knobs { display: flex; gap: 4px; justify-content: space-around; flex-wrap: wrap; }
+.knob { --d: 36px; display: grid; justify-items: center; gap: 4px; width: 56px; }
+.dial { position: relative; width: var(--d); height: var(--d); margin-top: 7px; border-radius: 50%; touch-action: none; cursor: ns-resize; }
+.ticks { position: absolute; inset: -6px; pointer-events: none; }
+.ticks b { position: absolute; left: calc(50% - 1px); top: 0; width: 2px; height: 4px; background: var(--silk-dim); transform-origin: 1px calc(var(--d) / 2 + 6px); }
+.cap {
+  position: absolute; inset: 0; border-radius: 50%;
+  background: radial-gradient(circle at 35% 28%, #555B68, #1A1C22 62%, #101114);
+  box-shadow: 0 0 0 3px #3E4350, 0 0 0 4px #15171B, 0 4px 8px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+.cap i { position: absolute; left: calc(50% - 1.5px); top: 3px; width: 3px; height: 11px; border-radius: 2px; background: #F1EFEA; box-shadow: 0 0 3px rgba(255, 255, 255, 0.4); }
+.kval { font-size: 0.64rem; padding: 1px 4px; min-width: 54px; text-align: center; white-space: nowrap; }
+.klabel { font: 700 0.62rem var(--display); letter-spacing: 0.14em; color: var(--silk); white-space: nowrap; }
+
+/* ---------- selectors ---------- */
+.stepper, .bank { display: grid; gap: 4px; min-width: 0; align-content: start; }
+.srow { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 4px; }
+.srow .hw { padding: 4px 7px; font-size: 0.62rem; }
+.lcd { font-size: 0.8rem; padding: 4px 6px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+select.lcd { appearance: none; -webkit-appearance: none; cursor: pointer; text-align-last: center; width: 100%; min-width: 0; }
+select.lcd:disabled { color: var(--scr-dim); text-shadow: none; cursor: default; }
+.brow { display: flex; gap: 4px; }
+.brow .hw { flex: 1 1 0; min-width: 0; padding: 5px 3px; gap: 5px; }
+.bank.grid2 .brow { display: grid; grid-template-columns: 1fr 1fr; }
+.bank.vstack .brow { flex-direction: column; }
+.bank.off .brow { opacity: 0.5; }
+
+/* ---------- module rows ---------- */
+.modules { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(0, 0.6fr) minmax(0, 1.25fr); gap: 9px; }
+.modules2 { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr); gap: 9px; }
+.seq-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 12px; }
+.envrow { display: grid; grid-template-columns: minmax(80px, 120px) minmax(0, 1fr); gap: 10px; align-items: center; }
+.filtrow { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 8px; align-items: start; }
+.modrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: start; }
+.modrow .knobs { flex-wrap: nowrap; }
+.modsel { display: grid; gap: 6px; min-width: 0; }
+.envscreen { border-radius: 6px; border: 1px solid #08090B; padding: 4px; background: var(--scr-bg); box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.7); }
+.shape { display: block; width: 100%; height: auto; }
+.shape .axis { stroke: var(--scr-line); stroke-width: 1; }
+.shape .curve { fill: rgba(255, 182, 72, 0.14); stroke: var(--scr-amber); stroke-width: 2; stroke-linejoin: round; }
+.shape .gate { stroke: var(--scr-cyan); stroke-width: 1; stroke-dasharray: 3 3; }
+.shape text { fill: var(--scr-dim); font: 10px var(--mono); }
+.env .knobs, .fenv .knobs { justify-content: space-between; flex-wrap: nowrap; }
+
+/* ---------- keyboard ---------- */
+.kbwrap { overflow-x: auto; background: #111317; border-radius: 6px; padding: 7px 8px 8px; box-shadow: inset 0 4px 10px rgba(0, 0, 0, 0.7); }
+.keyboard { --wk: 34px; --bk: 21px; position: relative; display: flex; height: 64px; margin: 0 auto; }
+.key { padding: 0; cursor: pointer; font: inherit; }
+.key.white {
+  flex: none; width: var(--wk); height: 100%; position: relative;
+  background: linear-gradient(180deg, #F2F1EE, #D9D7D1); border: 1px solid #7E7B74; border-radius: 0 0 5px 5px;
+  display: flex; align-items: flex-end; justify-content: center; padding-bottom: 4px;
+}
+.key.black {
+  position: absolute; top: 0; width: var(--bk); height: 60%; z-index: 2;
+  background: linear-gradient(180deg, #2B2E35, #0E0F12); border: 1px solid #000; border-radius: 0 0 4px 4px;
+  display: flex; align-items: flex-end; justify-content: center; padding-bottom: 3px;
+}
+.key span { font: 0.66rem var(--mono); color: #6F6B62; pointer-events: none; }
+.key.black span { color: #A3A9B6; }
+.key.inscale.white span { color: #2E2A22; }
+.key.on.white { background: linear-gradient(180deg, #FFE3AE, var(--scr-amber)); }
+.key.on.black { background: linear-gradient(180deg, var(--scr-amber), #B97616); }
+.key.on span { color: #3A2508; }
+.key:focus-visible { outline: 2px solid var(--scr-cyan); outline-offset: -4px; }
+
+/* ---------- dialogs ---------- */
+dialog {
+  width: min(700px, calc(100vw - 32px)); max-height: calc(100dvh - 48px); padding: 0;
+  border: 1px solid #0B0C0F; border-radius: 12px; background: #22262E; color: var(--silk);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6);
+}
+dialog::backdrop { background: rgba(5, 6, 8, 0.6); }
+.dlg { padding: 18px 22px 20px; display: grid; gap: 11px; max-height: calc(100dvh - 50px); overflow: auto; }
+.dlg-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.dlg h2 { margin: 0; font: 700 1.1rem var(--display); letter-spacing: 0.16em; text-transform: uppercase; }
+.dlg h3 { margin: 6px 0 0; font: 700 0.85rem var(--display); letter-spacing: 0.16em; text-transform: uppercase; color: var(--scr-amber); }
+.dlg p, .dlg li { margin: 0; color: var(--silk-dim); max-width: 70ch; }
+.dlg b { color: var(--silk); font-weight: 600; }
+.dlg ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
+.save-dlg { width: min(420px, calc(100vw - 32px)); }
+.dlg-actions { display: flex; gap: 8px; justify-content: flex-end; }
+.dlg .msg { font-size: 0.85rem; color: var(--scr-amber); min-height: 1.2em; }
+.dlg .note-text { font-size: 0.82rem; }
+
+/* ---------- simple view ---------- */
+.simple-controls { display: none; }
+.sgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px 18px; }
+.sgroup { grid-column: 1 / -1; margin: 6px 0 0; font: 600 0.9rem var(--body); color: var(--s-ink); border-bottom: 1px solid var(--s-line); padding-bottom: 4px; }
+.sfield { display: grid; gap: 4px; font-size: 0.85rem; color: var(--s-muted); min-width: 0; }
+.sfield .lab { display: flex; justify-content: space-between; gap: 8px; }
+.sfield output { font-family: var(--mono); color: var(--s-ink); }
+.sfield select { font: inherit; font-size: 0.92rem; color: var(--s-ink); background: var(--s-bg); border: 1px solid var(--s-line); border-radius: 8px; padding: 7px 10px; width: 100%; }
+.sfield select:disabled { opacity: 0.45; }
+.sfield input[type=range] { width: 100%; accent-color: var(--s-accent); }
+
+body.simple { color-scheme: light; background: var(--s-bg); color: var(--s-ink); }
+body.simple .room { padding-block: 24px 40px; }
+body.simple .synth { display: block; max-width: 1000px; box-shadow: none; border-radius: 0; overflow: visible; }
+body.simple .cheek, body.simple .modules, body.simple .modules2, body.simple .knobs, body.simple .power, body.simple .model { display: none; }
+body.simple .simple-controls { display: grid; }
+body.simple .panel { background: none; padding: 0; gap: 16px; }
+body.simple .brand { border-bottom: 0; box-shadow: none; padding-bottom: 0; }
+body.simple .logo { font: 600 1.9rem/1.1 var(--body); letter-spacing: -0.01em; text-transform: none; color: var(--s-ink); }
+body.simple .logo span { color: var(--s-ink); }
+body.simple .module { background: var(--s-surface); border: 1px solid var(--s-line); border-radius: 12px; box-shadow: none; padding: 14px 16px; gap: 10px; }
+body.simple .mlabel { font: 600 0.95rem var(--body); letter-spacing: 0; text-transform: none; color: var(--s-ink); }
+body.simple .mlabel::after { display: none; }
+body.simple .mini { font: 500 0.85rem var(--body); letter-spacing: 0; text-transform: none; color: var(--s-muted); }
+body.simple .hw { font: 500 0.9rem var(--body); letter-spacing: 0; text-transform: none; color: var(--s-ink); background: var(--s-surface); border: 1px solid var(--s-line); box-shadow: none; border-radius: 8px; }
+body.simple .hw:hover { background: var(--s-bg); }
+body.simple .hw .led { display: none; }
+body.simple .transport .play { background: var(--s-accent); border-color: var(--s-accent); color: var(--s-surface); font-weight: 600; }
+body.simple .lcdfield input, body.simple .lcdfield select, body.simple .status { background: var(--s-bg); color: var(--s-ink); font-family: var(--body); text-shadow: none; box-shadow: none; border: 1px solid var(--s-line); border-radius: 8px; }
+body.simple .lcdfield select option, body.simple .lcdfield select optgroup { background: var(--s-surface); color: var(--s-ink); }
+body.simple .status { color: var(--s-muted); text-transform: none; font-size: 0.82rem; }
+body.simple .screen { background: var(--s-surface); border: 1px solid var(--s-line); box-shadow: none; border-radius: 12px; color: var(--s-ink); --roll-ink: var(--s-ink); --roll-dim: var(--s-muted); --roll-line: var(--s-line); --roll-a: var(--s-accent); --roll-b: var(--s-accent2); }
+body.simple .screen::after { display: none; }
+body.simple .rollbox { min-height: 240px; }
+body.simple .readout, body.simple .ticker { border-color: var(--s-line); }
+body.simple .scr-label, body.simple .meta, body.simple .chips, body.simple .prime span, body.simple .prime sub { color: var(--s-muted); }
+body.simple .prime span.on { color: var(--s-accent); text-shadow: none; }
+body.simple .note { font-family: var(--body); font-weight: 600; color: var(--s-accent); text-shadow: none; }
+body.simple .chip.cur { color: var(--s-accent2); text-shadow: none; }
+body.simple .kbwrap { background: var(--s-surface); border: 1px solid var(--s-line); box-shadow: none; }
+body.simple .key.on.white, body.simple .key.on.black { background: var(--s-accent); }
+body.simple .key.on span { color: var(--s-surface); }
+body.simple dialog { background: var(--s-surface); color: var(--s-ink); border-color: var(--s-line); }
+body.simple .dlg h3 { color: var(--s-accent); }
+body.simple .dlg p, body.simple .dlg li { color: var(--s-muted); }
+body.simple .dlg b { color: var(--s-ink); }
+body.simple .dlg .msg { color: var(--s-accent2); }
+
+/* ---------- fit the synth to the screen on desktop ---------- */
+@media (min-width: 901px) {
+  html, body { height: 100%; }
+  body:not(.simple) .room { height: 100%; }
+  body:not(.simple) .synth { height: 100%; min-height: 720px; }
+  body:not(.simple) .panel { grid-template-rows: auto minmax(0, 1fr) auto auto auto; }
+}
+@media (max-width: 1350px) { .model, .power { display: none; } }
+@media (max-width: 1080px) { .patchbar .status { display: none; } }
+@media (max-width: 900px) {
+  .top { grid-template-columns: 1fr; }
+  .rollbox { min-height: 220px; }
+  .modules, .modules2 { grid-template-columns: 1fr 1fr; }
+  .modules .seq { grid-column: 1 / -1; }
+  .patchbar { margin-left: 0; width: 100%; }
+  .patchbar .status { display: block; flex: 1 1 140px; width: auto; }
+}
+@media (max-width: 640px) {
+  .synth { grid-template-columns: 10px minmax(0, 1fr) 10px; }
+  .panel { padding: 12px 10px; }
+  .screen { grid-template-columns: 1fr; }
+  .readout { border-right: 0; border-bottom: 1px solid var(--scr-line); }
+  .rollbox { min-height: 190px; }
+  .modules, .modules2 { grid-template-columns: 1fr; }
+  .seq-grid { grid-template-columns: 1fr 1fr; }
+  .envrow { grid-template-columns: 1fr; }
+  .envscreen { max-width: 220px; }
+}
+@media (max-width: 420px) { .seq-grid { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<main class="room">
+  <div class="synth">
+    <div class="cheek" aria-hidden="true"></div>
+    <div class="panel">
+      <header class="brand">
+        <h1 class="logo">Prime <span>Melodies</span></h1>
+        <div class="model">Π-1 · number sequence synthesizer</div>
+        <div class="patchbar">
+          <label class="lcdfield inline" for="presetList"><span class="mini">Patch</span><select id="presetList"></select></label>
+          <button id="saveOpen" class="hw" type="button">Save as…</button>
+          <button id="deletePreset" class="hw" type="button">Delete</button>
+          <div id="presetMsg" class="status" role="status">Pick a patch to load it.</div>
+        </div>
+        <div class="power"><span class="led on"></span>POWER</div>
+        <button id="aboutOpen" class="hw" type="button">About</button>
+        <button id="viewToggle" class="hw" type="button">Simple view</button>
+      </header>
+
+      <div class="top">
+        <section class="screen" aria-label="Display">
+          <div class="readout">
+            <div id="srcLabel" class="scr-label"></div>
+            <div id="prime" class="prime"></div>
+            <div id="note" class="note"></div>
+            <div id="meta" class="meta"></div>
+          </div>
+          <div class="rollbox"><canvas id="roll" aria-label="Piano roll of recent notes"></canvas></div>
+          <div class="ticker"><span class="scr-label">Next</span><div id="chips" class="chips"></div></div>
+        </section>
+
+        <section class="module transport">
+          <h2 class="mlabel">Transport</h2>
+          <div class="tbtns">
+            <button id="play" class="hw play" type="button"><span class="led"></span><span id="playTxt">Play</span></button>
+            <button id="restart" class="hw" type="button">Restart</button>
+          </div>
+          <label class="lcdfield" for="start"><span id="startLabel" class="mini">Start at</span>
+            <input id="start" type="number" min="1" max="2000000" value="2">
+          </label>
+          <div class="knobs">
+            <div class="knob" data-for="tempo" data-label="TEMPO"></div>
+            <div class="knob" data-for="vol" data-label="VOLUME"></div>
+          </div>
+        </section>
+      </div>
+
+      <!-- The real controls, built from CONTROLS in the script. Synth view hides this block and drives it from the panel. -->
+      <section class="module simple-controls" aria-label="Settings">
+        <h2 class="mlabel">Settings</h2>
+        <div id="sgrid" class="sgrid"></div>
+      </section>
+
+      <div class="modules">
+        <section class="module seq">
+          <h2 class="mlabel">Sequencer</h2>
+          <div class="seq-grid">
+            <div class="stepper" data-for="source" data-label="Source"></div>
+            <div class="stepper" data-for="scale" data-label="Scale"></div>
+            <div class="stepper" data-for="dir" data-label="Arp direction"></div>
+            <div class="bank" data-for="mode" data-label="Mapping"></div>
+            <div class="bank" data-for="octaves" data-label="Octaves"></div>
+            <div class="bank" data-for="voices" data-label="Notes at once"></div>
+          </div>
+        </section>
+        <section class="module osc">
+          <h2 class="mlabel">Osc</h2>
+          <div class="bank grid2" data-for="wave" data-label="Waveform"></div>
+        </section>
+        <section class="module env">
+          <h2 class="mlabel">Amp envelope</h2>
+          <div class="envrow">
+            <div class="envscreen"><svg id="shape" class="shape" viewBox="0 0 160 90" role="img" aria-label="Amp envelope shape"></svg></div>
+            <div class="knobs">
+              <div class="knob" data-for="atk" data-label="ATTACK"></div>
+              <div class="knob" data-for="dec" data-label="DECAY"></div>
+              <div class="knob" data-for="sus" data-label="SUSTAIN"></div>
+              <div class="knob" data-for="rel" data-label="RELEASE"></div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <div class="modules2">
+        <section class="module filt">
+          <h2 class="mlabel">Filter</h2>
+          <div class="filtrow">
+            <div class="bank vstack" data-for="ftype" data-label="Type"></div>
+            <div class="knobs">
+              <div class="knob" data-for="cutoff" data-label="CUTOFF"></div>
+              <div class="knob" data-for="res" data-label="RESO"></div>
+              <div class="knob" data-for="famt" data-label="ENV AMT"></div>
+            </div>
+          </div>
+        </section>
+        <section class="module fenv">
+          <h2 class="mlabel">Filter envelope</h2>
+          <div class="knobs">
+            <div class="knob" data-for="fatk" data-label="ATTACK"></div>
+            <div class="knob" data-for="fdec" data-label="DECAY"></div>
+            <div class="knob" data-for="fsus" data-label="SUSTAIN"></div>
+            <div class="knob" data-for="frel" data-label="RELEASE"></div>
+          </div>
+        </section>
+        <section class="module mod">
+          <h2 class="mlabel">Mod 1</h2>
+          <div class="modrow">
+            <div class="modsel">
+              <div class="stepper" data-for="l1dest" data-label="Target"></div>
+              <div class="stepper" data-for="l1shape" data-label="Shape"></div>
+            </div>
+            <div class="knobs">
+              <div class="knob" data-for="l1rate" data-label="RATE"></div>
+              <div class="knob" data-for="l1depth" data-label="DEPTH"></div>
+            </div>
+          </div>
+        </section>
+        <section class="module mod">
+          <h2 class="mlabel">Mod 2</h2>
+          <div class="modrow">
+            <div class="modsel">
+              <div class="stepper" data-for="l2dest" data-label="Target"></div>
+              <div class="stepper" data-for="l2shape" data-label="Shape"></div>
+            </div>
+            <div class="knobs">
+              <div class="knob" data-for="l2rate" data-label="RATE"></div>
+              <div class="knob" data-for="l2depth" data-label="DEPTH"></div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <div class="kbwrap"><div id="keyboard" class="keyboard" aria-label="Keyboard: click a key to hear it"></div></div>
+    </div>
+    <div class="cheek" aria-hidden="true"></div>
+  </div>
+
+  <dialog id="saveDlg" class="save-dlg" aria-labelledby="saveTitle">
+    <div class="dlg">
+      <h2 id="saveTitle">Save patch</h2>
+      <label class="lcdfield" for="presetName"><span class="mini">Name</span>
+        <input id="presetName" type="text" maxlength="40" autocomplete="off" placeholder="Slow blues chords">
+      </label>
+      <p class="note-text">Saved in this browser only. Using an existing name replaces that patch.</p>
+      <div id="saveMsg" class="msg" role="status"></div>
+      <div class="dlg-actions">
+        <button id="saveCancel" class="hw" type="button">Cancel</button>
+        <button id="savePreset" class="hw" type="button">Save</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="about" aria-labelledby="aboutTitle">
+    <div class="dlg">
+      <div class="dlg-head">
+        <h2 id="aboutTitle">About Prime Melodies</h2>
+        <button id="aboutClose" class="hw" type="button">Close</button>
+      </div>
+      <h3>How it plays</h3>
+      <p>Every number is written in the base that matches the scale: <b>base 7</b> for a seven-note scale, <b>base 5</b> for a pentatonic, <b>base 12</b> for chromatic. Each digit picks a note: <b>1 is C</b>, 2 is the scale's second note, and so on up to the last. A 0 digit plays the last note, because 0 and 7 are the same digit in base 7. The first note of each number is played a little louder.</p>
+      <p id="patternHint"></p>
+      <h3>Sources</h3>
+      <ul>
+        <li><b>Primes:</b> numbers with no divisors except 1 and themselves.</li>
+        <li><b>Fibonacci:</b> each term is the sum of the two before it (1, 1, 2, 3, 5, 8…). The ratio between neighbours approaches the golden ratio φ. Taken mod N, the sequence repeats in a fixed cycle (its Pisano period), so the MOD mapping loops.</li>
+        <li><b>Lucas:</b> the same rule as Fibonacci, starting from 2 and 1.</li>
+        <li><b>Squares</b> (1, 4, 9, 16…) and <b>triangular numbers</b> (1, 3, 6, 10…).</li>
+        <li><b>Recamán:</b> start at 0; at step n, go back n if that lands on a new positive number, otherwise go forward n.</li>
+        <li><b>Collatz:</b> halve an even number, triple an odd one and add 1, until you reach 1. Then the next starting number begins. The default start, 27, takes 111 steps and climbs as high as 9232 on the way.</li>
+        <li><b>π, e, φ, √2:</b> digits of each constant, calculated exactly in the scale's base and played in groups of four. The MOD mapping is off for these, because each is one endless number rather than a list of terms.</li>
+      </ul>
+      <h3>Sound</h3>
+      <p><b>Amp envelope</b> shapes each note's loudness: Attack, Decay, Sustain level, Release. <span id="gateHint"></span></p>
+      <p><b>Filter:</b> every note runs through its own low-pass, high-pass or band-pass filter. Cutoff runs from 40 Hz to 18 kHz, Reso boosts the frequencies right at the cutoff, and Env amount sweeps the cutoff up by as much as 6 octaves, following the filter envelope.</p>
+      <p><b>Mod 1 and Mod 2</b> are low-frequency oscillators (0.1 to 20 Hz). Point each at pitch (vibrato), filter cutoff (wah and wobble), volume (tremolo) or pan (left-right movement), and set how fast and how deep.</p>
+      <h3>Controls</h3>
+      <p>Space always plays and pauses, except while you type a patch name. Drag a knob up or down (hold Shift for fine steps), scroll on it, or focus it and use the arrow keys. Double-click a knob to reset it. Click the screen-style boxes to pick from a list, or step with the arrows. Click a key on the keyboard to hear it. Picking a patch loads it straight away; Delete asks once more before removing one of yours.</p>
+    </div>
+  </dialog>
+</main>
+
+<script>
+(() => {
+  const MAX = 2000000;
+  const composite = new Uint8Array(MAX + 1);
+  composite[0] = composite[1] = 1;
+  for (let i = 2; i * i <= MAX; i++) if (!composite[i]) for (let j = i * i; j <= MAX; j += i) composite[j] = 1;
+  const nextPrime = n => { for (let k = Math.max(2, n); k <= MAX; k++) if (!composite[k]) return k; return null; };
+  const countUpTo = p => { let c = 0; for (let k = 2; k <= p; k++) if (!composite[k]) c++; return c; };
+
+  const SCALES = {
+    major:     [0, 2, 4, 5, 7, 9, 11],
+    minor:     [0, 2, 3, 5, 7, 8, 10],
+    dorian:    [0, 2, 3, 5, 7, 9, 10],
+    harmonic:  [0, 2, 3, 5, 7, 8, 11],
+    pentaMaj:  [0, 2, 4, 7, 9],
+    pentaMin:  [0, 3, 5, 7, 10],
+    hirajoshi: [0, 2, 3, 7, 8],
+    blues:     [0, 3, 5, 6, 7, 10],
+    whole:     [0, 2, 4, 6, 8, 10],
+    chromatic: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
+  };
+  // min/max/def describe the "Start at" field for each source
+  const SOURCES = {
+    primes:     { name: "Prime",      kind: "int",   min: 2, max: MAX,     def: 2,  startLabel: "Start at number" },
+    fib:        { name: "Fibonacci",  kind: "int",   min: 1, max: 2000,    def: 1,  startLabel: "Start at term" },
+    lucas:      { name: "Lucas",      kind: "int",   min: 1, max: 2000,    def: 1,  startLabel: "Start at term" },
+    squares:    { name: "Square",     kind: "int",   min: 1, max: MAX,     def: 1,  startLabel: "Start at term" },
+    triangular: { name: "Triangular", kind: "int",   min: 1, max: MAX,     def: 1,  startLabel: "Start at term" },
+    recaman:    { name: "Recamán",    kind: "int",   min: 1, max: 1000000, def: 1,  startLabel: "Start at term" },
+    collatz:    { name: "Collatz",    kind: "int",   min: 1, max: 1000000, def: 27, startLabel: "Start at number" },
+    pi:         { name: "π",          kind: "const", min: 1, max: 20000,   def: 1,  startLabel: "Start at digit" },
+    e:          { name: "e",          kind: "const", min: 1, max: 20000,   def: 1,  startLabel: "Start at digit" },
+    phi:        { name: "φ",          kind: "const", min: 1, max: 20000,   def: 1,  startLabel: "Start at digit" },
+    sqrt2:      { name: "√2",         kind: "const", min: 1, max: 20000,   def: 1,  startLabel: "Start at digit" },
+  };
+  const CHUNK = 4; // constants are played four digits per group
+  const NAMES = ["C", "C♯", "D", "E♭", "E", "F", "F♯", "G", "A♭", "A", "B♭", "B"];
+  const GATE = 0.9; // a note is held for 90% of its step, then released
+  const $ = id => document.getElementById(id);
+
+  const state = {
+    source: "primes", mode: "digits", scale: "major", dir: "written", voices: 1, octaves: 1, tempo: 220, vol: 70, start: 2,
+    wave: "triangle", atk: 10, dec: 150, sus: 50, rel: 200,
+    ftype: "lowpass", cutoff: 100, res: 0, famt: 0, fatk: 0, fdec: 300, fsus: 100, frel: 300,
+    l1dest: "off", l1shape: "sine", l1rate: 50, l1depth: 30,
+    l2dest: "off", l2shape: "triangle", l2rate: 30, l2depth: 30,
+  };
+  const DEFAULTS = Object.freeze({ ...state }); // a patch only needs the keys it changes
+  const KEYS = Object.keys(state);
+
+  // Knob/slider values are 0-100 where the real quantity is logarithmic.
+  const cutoffHz = v => 40 * Math.pow(450, v / 100);  // 40 Hz .. 18 kHz
+  const lfoHz = v => 0.1 * Math.pow(200, v / 100);    // 0.1 .. 20 Hz
+  const resQ = v => 0.7 + (v / 100) ** 2 * 24;
+  const ms = v => `${v} MS`, pct = v => `${v}%`;
+  const hzText = hz => (hz >= 1000 ? `${(hz / 1000).toFixed(hz >= 10000 ? 0 : 1)}K HZ` : `${hz < 10 ? hz.toFixed(hz < 1 ? 2 : 1) : Math.round(hz)} HZ`);
+  const FMT = {
+    tempo: v => `${v}/MIN`, vol: pct, atk: ms, dec: ms, sus: pct, rel: ms,
+    cutoff: v => hzText(cutoffHz(v)), res: pct, famt: v => `${(v * 0.06).toFixed(1)} OCT`, fatk: ms, fdec: ms, fsus: pct, frel: ms,
+    l1rate: v => hzText(lfoHz(v)), l1depth: pct, l2rate: v => hzText(lfoHz(v)), l2depth: pct,
+  };
+
+  // Every setting, in the order the simple view lists them. [value, text, short text for the panel]
+  const MOD_TARGETS = [["off", "Off", "OFF"], ["pitch", "Pitch (vibrato)", "PITCH"], ["cutoff", "Filter cutoff", "CUTOFF"], ["volume", "Volume (tremolo)", "VOLUME"], ["pan", "Pan", "PAN"]];
+  const MOD_SHAPES = [["sine", "Sine", "SINE"], ["triangle", "Triangle", "TRI"], ["square", "Square", "SQUARE"], ["sawtooth", "Saw", "SAW"]];
+  const CONTROLS = [
+    { group: "Sequence" },
+    { id: "source", label: "Source", options: [["primes", "Primes", "PRIMES"], ["fib", "Fibonacci", "FIBONACCI"], ["lucas", "Lucas numbers", "LUCAS"], ["squares", "Square numbers", "SQUARES"], ["triangular", "Triangular numbers", "TRIANGULAR"], ["recaman", "Recamán sequence", "RECAMÁN"], ["collatz", "Collatz hailstones", "COLLATZ"], ["pi", "Digits of π", "π DIGITS"], ["e", "Digits of e", "e DIGITS"], ["phi", "Digits of φ (golden ratio)", "φ DIGITS"], ["sqrt2", "Digits of √2", "√2 DIGITS"]] },
+    { id: "mode", label: "Mapping", options: [["digits", "Each digit is a note", "DIGITS"], ["mod", "Each term is one note (mod)", "MOD N"]] },
+    { id: "scale", label: "Scale", options: [["major", "Major (7)", "MAJOR · 7"], ["minor", "Natural minor (7)", "MINOR · 7"], ["dorian", "Dorian (7)", "DORIAN · 7"], ["harmonic", "Harmonic minor (7)", "HARM MINOR · 7"], ["pentaMaj", "Major pentatonic (5)", "MAJ PENTA · 5"], ["pentaMin", "Minor pentatonic (5)", "MIN PENTA · 5"], ["hirajoshi", "Hirajoshi (5)", "HIRAJOSHI · 5"], ["blues", "Blues (6)", "BLUES · 6"], ["whole", "Whole tone (6)", "WHOLE TONE · 6"], ["chromatic", "Chromatic (12)", "CHROMATIC · 12"]] },
+    { id: "dir", label: "Arpeggio direction", options: [["written", "As written", "AS WRITTEN"], ["reverse", "Reversed", "REVERSED"], ["up", "Up (low to high)", "UP"], ["down", "Down (high to low)", "DOWN"], ["updown", "Up and down", "UP + DOWN"], ["random", "Random", "RANDOM"]] },
+    { id: "voices", label: "Notes at once", options: [["1", "1 (single notes)", "1"], ["2", "2"], ["3", "3"], ["4", "4"], ["5", "5"]] },
+    { id: "octaves", label: "Octaves", options: [["1", "1"], ["2", "2"], ["3", "3"], ["4", "4"]] },
+    { id: "tempo", label: "Tempo", range: [40, 600, 10] },
+    { id: "vol", label: "Volume", range: [0, 100, 1] },
+    { group: "Oscillator and amp envelope" },
+    { id: "wave", label: "Waveform", options: [["triangle", "Soft (triangle)", "SOFT"], ["sine", "Pure (sine)", "PURE"], ["square", "Chiptune (square)", "CHIP"], ["sawtooth", "Buzzy (saw)", "BUZZ"]] },
+    { id: "atk", label: "Attack", range: [0, 1000, 5] },
+    { id: "dec", label: "Decay", range: [0, 1500, 10] },
+    { id: "sus", label: "Sustain", range: [0, 100, 1] },
+    { id: "rel", label: "Release", range: [10, 3000, 10] },
+    { group: "Filter" },
+    { id: "ftype", label: "Filter type", options: [["lowpass", "Low-pass", "LP"], ["highpass", "High-pass", "HP"], ["bandpass", "Band-pass", "BP"]] },
+    { id: "cutoff", label: "Cutoff", range: [0, 100, 1] },
+    { id: "res", label: "Resonance", range: [0, 100, 1] },
+    { id: "famt", label: "Envelope amount", range: [0, 100, 1] },
+    { id: "fatk", label: "Filter attack", range: [0, 2000, 10] },
+    { id: "fdec", label: "Filter decay", range: [0, 2000, 10] },
+    { id: "fsus", label: "Filter sustain", range: [0, 100, 1] },
+    { id: "frel", label: "Filter release", range: [10, 3000, 10] },
+    { group: "Modulators" },
+    { id: "l1dest", label: "Mod 1 target", options: MOD_TARGETS },
+    { id: "l1shape", label: "Mod 1 shape", options: MOD_SHAPES },
+    { id: "l1rate", label: "Mod 1 rate", range: [0, 100, 1] },
+    { id: "l1depth", label: "Mod 1 depth", range: [0, 100, 1] },
+    { id: "l2dest", label: "Mod 2 target", options: MOD_TARGETS },
+    { id: "l2shape", label: "Mod 2 shape", options: MOD_SHAPES },
+    { id: "l2rate", label: "Mod 2 rate", range: [0, 100, 1] },
+    { id: "l2depth", label: "Mod 2 depth", range: [0, 100, 1] },
+  ];
+  function buildControls() {
+    const grid = $("sgrid");
+    CONTROLS.forEach(c => {
+      if (c.group) { const h = document.createElement("h3"); h.className = "sgroup"; h.textContent = c.group; grid.append(h); return; }
+      const lab = document.createElement("label");
+      lab.className = "sfield"; lab.htmlFor = c.id;
+      if (c.options) {
+        lab.innerHTML = `<span class="lab">${c.label}</span><select id="${c.id}">` +
+          c.options.map(([v, t, s]) => `<option value="${v}"${s ? ` data-short="${s}"` : ""}${String(state[c.id]) === v ? " selected" : ""}>${t}</option>`).join("") + `</select>`;
+      } else {
+        const [min, max, step] = c.range;
+        lab.innerHTML = `<span class="lab">${c.label} <output data-for="${c.id}"></output></span>` +
+          `<input id="${c.id}" type="range" min="${min}" max="${max}" step="${step}" value="${state[c.id]}">`;
+      }
+      grid.append(lab);
+    });
+  }
+
+  const notesInScale = () => SCALES[state.scale].length;
+  const modBase = () => notesInScale() * state.octaves;
+  const digitChar = d => d.toString(notesInScale()).toUpperCase();
+  const baseShift = () => -12 * Math.floor((state.octaves - 1) / 2);
+  const isConst = () => SOURCES[state.source].kind === "const";
+  const fmtLabel = s => (s.length > 12 ? `${s.slice(0, 5)}…${s.slice(-4)}` : s);
+
+  // value is 1..N (digits) or 1..N*octaves (mod); 1 is the scale's first note.
+  // Digits: each term is lifted by (term number mod octaves), so consecutive terms climb through the range.
+  // Mod: values above N land in higher octaves directly.
+  const semiFor = (value, n, mod) => {
+    const sc = SCALES[state.scale], i = value - 1;
+    const oct = mod ? Math.floor(i / sc.length) : n % state.octaves;
+    return sc[i % sc.length] + 12 * oct;
+  };
+  const nameFor = semi => NAMES[semi % 12] + (4 + Math.floor((semi + baseShift()) / 12));
+
+  // ---------- constants, calculated exactly in any base with BigInt ----------
+  function isqrt(n) {
+    if (n < 2n) return n;
+    let x = 1n << BigInt(Math.ceil(n.toString(2).length / 2));
+    for (;;) { const y = (x + n / x) >> 1n; if (y >= x) return x; x = y; }
+  }
+  // First `count` base-N digits of the constant, integer digit first (all four constants are below 5, the smallest base).
+  function computeConst(name, N, count) {
+    const guard = 8, S = BigInt(N) ** BigInt(count + guard - 1);
+    let v;
+    if (name === "e") {
+      let sum = 0n, term = S;
+      for (let k = 1n; term > 0n; k++) { sum += term; term /= k; }
+      v = sum;
+    } else if (name === "phi") {
+      v = (S + isqrt(5n * S * S)) / 2n;
+    } else if (name === "sqrt2") {
+      v = isqrt(2n * S * S);
+    } else { // pi, Machin's formula: pi = 16 atan(1/5) - 4 atan(1/239)
+      const atanInv = x => {
+        const X = BigInt(x), X2 = X * X;
+        let term = S / X, sum = term, k = 1n, sign = -1n;
+        while (term > 0n) { term /= X2; k += 2n; sum += sign * (term / k); sign = -sign; }
+        return sum;
+      };
+      v = 16n * atanInv(5) - 4n * atanInv(239);
+    }
+    return v.toString(N).toUpperCase().slice(0, count);
+  }
+  const constCache = new Map();
+  function constDigits(name, N, len) {
+    const key = name + "/" + N;
+    let s = constCache.get(key) || "";
+    if (s.length < len) { s = computeConst(name, N, Math.max(len + 400, s.length * 2, 1200)); constCache.set(key, s); }
+    return s;
+  }
+
+  // ---------- number sources: each yields terms { n, src, big, label, sub?, i? } ----------
+  function* termsFrom(src, start) {
+    const int = (n, big, sub) => ({ n, src, big, label: big.toString(), sub });
+    switch (src) {
+      case "primes": {
+        let p = nextPrime(start), n = p ? countUpTo(p) : 0;
+        while (p !== null) { yield int(n, BigInt(p)); p = nextPrime(p + 1); n++; }
+        return;
+      }
+      case "fib": case "lucas": {
+        let a = src === "fib" ? 1n : 2n, b = 1n;
+        for (let n = 1; ; n++) { if (n >= start) yield int(n, a); [a, b] = [b, a + b]; }
+      }
+      case "squares": for (let n = start; ; n++) yield int(n, BigInt(n) * BigInt(n));
+      case "triangular": for (let n = start; ; n++) yield int(n, BigInt(n) * BigInt(n + 1) / 2n);
+      case "recaman": {
+        const seen = new Set([0]);
+        let a = 0;
+        for (let n = 1; ; n++) {
+          if (n >= start) yield int(n, BigInt(a));
+          const back = a - n;
+          a = back > 0 && !seen.has(back) ? back : a + n;
+          seen.add(a);
+        }
+      }
+      case "collatz": {
+        let n = 1;
+        for (let s = start; ; s++) {
+          let x = s;
+          for (;;) { yield int(n++, BigInt(x), `hailstone of ${s}`); if (x === 1) break; x = x % 2 ? 3 * x + 1 : x / 2; }
+        }
+      }
+      default: { // constants: groups of CHUNK digits starting at digit `start`
+        for (let i = start - 1; ; i += CHUNK) yield { n: Math.floor(i / CHUNK) + 1, src, big: null, i, label: `${SOURCES[src].name} ${i + 1}` };
+      }
+    }
+  }
+
+  // Reorder one term's notes according to the arpeggio direction.
+  function order(group) {
+    const byPitch = (a, b) => a.semi - b.semi;
+    switch (state.dir) {
+      case "reverse": return group.slice().reverse();
+      case "up": return group.slice().sort(byPitch);
+      case "down": return group.slice().sort(byPitch).reverse();
+      case "updown": {
+        const up = group.slice().sort(byPitch);
+        return up.concat(up.slice(1, -1).reverse().map(n => ({ ...n })));
+      }
+      case "random": {
+        const g = group.slice();
+        for (let i = g.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [g[i], g[j]] = [g[j], g[i]]; }
+        return g;
+      }
+      default: return group;
+    }
+  }
+
+  // A stream of steps. Each step is 1-5 notes sounded together. Terms are turned into notes as late as possible,
+  // so scale, mapping and direction changes apply from the next term on.
+  function makeStream(src, start) {
+    const it = termsFrom(src, start), ahead = [], buf = [];
+    const pull = () => {
+      while (ahead.length < 14) { const r = it.next(); if (r.done) break; ahead.push(r.value); }
+      return ahead.shift() || null;
+    };
+    function refill() {
+      const term = pull();
+      if (!term) return false;
+      term.upcoming = ahead.slice(0, 13).map(t => t.label);
+      const N = notesInScale();
+      term.digits = term.big !== null
+        ? term.big.toString(N).toUpperCase()
+        : constDigits(term.src, N, term.i + CHUNK).slice(term.i, term.i + CHUNK);
+      const mod = state.mode === "mod" && term.big !== null;
+      let group;
+      if (mod) {
+        const m = modBase();
+        group = [{ term, pos: -1, value: Number(term.big % BigInt(m)) || m }];
+      } else {
+        group = [...term.digits].map((c, pos) => { const d = parseInt(c, N); return { term, pos, value: d === 0 ? N : d }; });
+      }
+      group.forEach(x => { x.semi = semiFor(x.value, term.n, mod); x.mod = mod; });
+      group = order(group);
+      group.forEach((x, i) => { x.accent = i === 0 && group.length > 1; });
+      buf.push(...group);
+      return true;
+    }
+    return {
+      nextStep() {
+        const notes = [];
+        while (notes.length < state.voices) {
+          if (!buf.length && !refill()) break;
+          notes.push(buf.shift());
+        }
+        return notes.length ? { notes, base: notesInScale(), mod: notes[0].mod } : null;
+      },
+    };
+  }
+
+  // ---------- audio: voice = osc -> filter -> amp; master -> tremolo -> pan -> out; two LFOs ----------
+  let ctx = null, master = null, trem = null, panner = null, timer = null, nextTime = 0, stream = null;
+  let playing = false, preview = true;
+  const queue = [], history = [], lfos = [];
+  let current = null;
+
+  const volGain = () => 1.1 * (state.vol / 100) ** 2; // squared so the knob feels even to the ear
+  const lfoKey = (i, k) => state[`l${i + 1}${k}`];
+  // How far each LFO swings its target: cents for pitch and cutoff, gain for volume, -1..1 for pan.
+  function lfoAmount(i) {
+    const d = lfoKey(i, "depth") / 100;
+    switch (lfoKey(i, "dest")) {
+      case "pitch": return 1200 * d * d; // up to an octave either way; small depths stay subtle
+      case "cutoff": return 4800 * d;    // up to 4 octaves either way
+      case "volume": return d / 2;
+      case "pan": return d;
+      default: return 0;
+    }
+  }
+  function updateTremBase() {
+    if (!ctx) return;
+    const swing = [0, 1].reduce((a, i) => a + (lfoKey(i, "dest") === "volume" ? lfoAmount(i) : 0), 0);
+    trem.gain.setTargetAtTime(1 - swing, ctx.currentTime, 0.02);
+  }
+  // Pitch and cutoff are per voice, so new notes attach themselves in playNote; volume and pan are global.
+  function routeLfo(i) {
+    if (!ctx) return;
+    const L = lfos[i], dest = lfoKey(i, "dest");
+    L.amt.disconnect();
+    L.amt.gain.setTargetAtTime(lfoAmount(i), ctx.currentTime, 0.02);
+    if (dest === "volume") L.amt.connect(trem.gain);
+    if (dest === "pan" && panner) L.amt.connect(panner.pan);
+    updateTremBase();
+  }
+  function updateLfo(i, what) {
+    if (!ctx) return;
+    const L = lfos[i];
+    if (what === "rate") L.osc.frequency.setTargetAtTime(lfoHz(lfoKey(i, "rate")), ctx.currentTime, 0.02);
+    else if (what === "shape") L.osc.type = lfoKey(i, "shape");
+    else if (what === "depth") { L.amt.gain.setTargetAtTime(lfoAmount(i), ctx.currentTime, 0.02); updateTremBase(); }
+    else routeLfo(i);
+  }
+  function applyAudioState() {
+    if (!ctx) return;
+    master.gain.setTargetAtTime(volGain(), ctx.currentTime, 0.02);
+    [0, 1].forEach(i => { lfos[i].osc.type = lfoKey(i, "shape"); lfos[i].osc.frequency.value = lfoHz(lfoKey(i, "rate")); routeLfo(i); });
+  }
+  function ensureAudio() {
+    if (ctx) return;
+    ctx = new (window.AudioContext || window.webkitAudioContext)();
+    master = ctx.createGain(); master.gain.value = volGain();
+    trem = ctx.createGain(); trem.gain.value = 1;
+    master.connect(trem);
+    panner = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
+    if (panner) trem.connect(panner).connect(ctx.destination); else trem.connect(ctx.destination);
+    [0, 1].forEach(i => {
+      const osc = ctx.createOscillator(), amt = ctx.createGain();
+      amt.gain.value = 0;
+      osc.connect(amt); osc.start();
+      lfos[i] = { osc, amt };
+    });
+    applyAudioState();
+  }
+
+  // Schedules an ADSR on `param`. `at(level)` maps an envelope level (0..1) to the param's value.
+  // If the gate closes mid-attack or mid-decay, the release starts from wherever the level is at that moment.
+  function adsr(param, t, gate, A, D, S, R, at) {
+    const levelAt = x => x < A ? x / A : x < A + D ? 1 + (S - 1) * (x - A) / D : S;
+    param.setValueAtTime(at(0), t);
+    if (gate <= A) {
+      param.linearRampToValueAtTime(at(levelAt(gate)), t + gate);
+    } else {
+      param.linearRampToValueAtTime(at(1), t + A);
+      if (gate <= A + D) param.linearRampToValueAtTime(at(levelAt(gate)), t + gate);
+      else { param.linearRampToValueAtTime(at(S), t + A + D); param.setValueAtTime(at(S), t + gate); }
+    }
+    param.linearRampToValueAtTime(at(0), t + gate + R);
+  }
+  const secs = (v, min) => Math.max(min, v / 1000);
+
+  function playNote(semi, t, stepDur, accent, voiceScale) {
+    const o = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+    o.type = state.wave;
+    o.frequency.value = 261.63 * Math.pow(2, (semi + baseShift()) / 12);
+    f.type = state.ftype;
+    f.Q.value = resQ(state.res);
+    const gate = stepDur * GATE;
+    const quiet = state.wave === "square" || state.wave === "sawtooth" ? 0.5 : 1;
+    const peak = (accent ? 0.32 : 0.2) * quiet * voiceScale;
+    const R = secs(state.rel, 0.01);
+    adsr(g.gain, t, gate, secs(state.atk, 0.003), secs(state.dec, 0.001), state.sus / 100, R, l => peak * l);
+    const base = cutoffHz(state.cutoff), oct = state.famt * 0.06;
+    adsr(f.frequency, t, gate, secs(state.fatk, 0.003), secs(state.fdec, 0.001), state.fsus / 100, secs(state.frel, 0.01),
+      l => Math.min(18000, base * Math.pow(2, oct * l)));
+    o.connect(f).connect(g).connect(master);
+    const links = [];
+    lfos.forEach((L, i) => {
+      const dest = lfoKey(i, "dest");
+      if (dest === "pitch") { L.amt.connect(o.detune); links.push([L.amt, o.detune]); }
+      if (dest === "cutoff") { L.amt.connect(f.detune); links.push([L.amt, f.detune]); }
+    });
+    // Unhook the LFOs when the note ends. routeLfo may already have cut a link, and disconnecting it again throws.
+    o.onended = () => links.forEach(([node, param]) => { try { node.disconnect(param); } catch { /* already disconnected */ } });
+    o.start(t); o.stop(t + gate + R + 0.03);
+  }
+
+  function schedule() {
+    const spb = 60 / state.tempo;
+    while (nextTime < ctx.currentTime + 0.12) {
+      const step = stream.nextStep();
+      if (!step) { stop(); return; }
+      step.time = nextTime;
+      const voiceScale = 1 / Math.sqrt(step.notes.length);
+      step.notes.forEach(n => playNote(n.semi, nextTime, spb, n.accent, voiceScale));
+      queue.push(step);
+      nextTime += spb;
+    }
+  }
+
+  function play() {
+    ensureAudio();
+    ctx.resume();
+    if (!stream) stream = makeStream(state.source, state.start);
+    if (preview) { history.length = 0; preview = false; }
+    nextTime = ctx.currentTime + 0.06;
+    timer = setInterval(schedule, 25);
+    schedule();
+    playing = true;
+    $("play").classList.add("on"); $("playTxt").textContent = "Pause";
+  }
+  function stop() {
+    clearInterval(timer); timer = null;
+    queue.length = 0;
+    playing = false;
+    $("play").classList.remove("on"); $("playTxt").textContent = "Play";
+  }
+  // Start over from the "Start at" value and play.
+  function restart() {
+    stop();
+    stream = makeStream(state.source, state.start);
+    history.length = 0; preview = false; lastTermShown = null;
+    play();
+  }
+
+  // ---------- panel controls (knobs, steppers with dropdowns, switch banks) ----------
+  const fire = (el, type) => el.dispatchEvent(new Event(type, { bubbles: true }));
+
+  function syncKnob(k) {
+    const input = $(k.dataset.for), min = +input.min, max = +input.max, v = +input.value;
+    k.querySelector(".cap").style.transform = `rotate(${-135 + 270 * (v - min) / (max - min)}deg)`;
+    const text = FMT[k.dataset.for](v);
+    k.querySelector(".kval").textContent = text;
+    const dial = k.querySelector(".dial");
+    dial.setAttribute("aria-valuenow", v); dial.setAttribute("aria-valuetext", text);
+  }
+  function initKnobs() {
+    document.querySelectorAll(".knob").forEach(k => {
+      const input = $(k.dataset.for), min = +input.min, max = +input.max, step = +input.step || 1;
+      const ticks = Array.from({ length: 11 }, (_, i) => `<b style="transform:rotate(${-135 + 27 * i}deg)"></b>`).join("");
+      k.innerHTML = `<div class="dial" tabindex="0" role="slider" aria-label="${k.dataset.label}" aria-valuemin="${min}" aria-valuemax="${max}">` +
+        `<div class="ticks">${ticks}</div><div class="cap"><i></i></div></div><div class="kval"></div><div class="klabel">${k.dataset.label}</div>`;
+      const dial = k.querySelector(".dial");
+      const set = v => {
+        v = Math.min(max, Math.max(min, Math.round(v / step) * step));
+        if (v !== +input.value) { input.value = v; fire(input, "input"); }
+      };
+      let drag = null;
+      dial.addEventListener("pointerdown", e => { dial.setPointerCapture(e.pointerId); drag = { y: e.clientY, acc: +input.value }; dial.focus(); e.preventDefault(); });
+      dial.addEventListener("pointermove", e => {
+        if (!drag) return;
+        drag.acc = Math.min(max, Math.max(min, drag.acc + (drag.y - e.clientY) * (max - min) * (e.shiftKey ? 0.001 : 0.006)));
+        drag.y = e.clientY;
+        set(drag.acc);
+      });
+      const end = () => { drag = null; };
+      dial.addEventListener("pointerup", end); dial.addEventListener("pointercancel", end);
+      dial.addEventListener("wheel", e => {
+        e.preventDefault();
+        const notch = e.shiftKey ? step : Math.max(step, Math.round((max - min) / 60 / step) * step);
+        set(+input.value + (e.deltaY < 0 ? notch : -notch));
+      }, { passive: false });
+      dial.addEventListener("keydown", e => {
+        const big = Math.max(step, Math.round((max - min) / 20 / step) * step);
+        const moves = { ArrowUp: step, ArrowRight: step, ArrowDown: -step, ArrowLeft: -step, PageUp: big, PageDown: -big };
+        if (e.key in moves) { e.preventDefault(); set(+input.value + moves[e.key] * (e.shiftKey ? 10 : 1)); }
+        else if (e.key === "Home") { e.preventDefault(); set(min); }
+        else if (e.key === "End") { e.preventDefault(); set(max); }
+      });
+      dial.addEventListener("dblclick", () => set(+input.defaultValue));
+      input.addEventListener("input", () => syncKnob(k));
+    });
+  }
+
+  const shortText = opt => opt.dataset.short || opt.text;
+  // A stepper is ◀ [dropdown] ▶. The dropdown mirrors the real select, so it can be clicked or stepped.
+  function syncStepper(st) {
+    const sel = $(st.dataset.for), proxy = st.querySelector("select");
+    proxy.selectedIndex = sel.selectedIndex;
+    proxy.disabled = sel.disabled;
+    st.querySelectorAll("button").forEach(b => { b.disabled = sel.disabled; });
+  }
+  function initSteppers() {
+    document.querySelectorAll(".stepper").forEach(st => {
+      const sel = $(st.dataset.for), label = st.dataset.label;
+      st.innerHTML = `<div class="mini">${label}</div><div class="srow">` +
+        `<button type="button" class="hw" aria-label="Previous ${label}">◀</button>` +
+        `<select class="lcd" aria-label="${label}">${[...sel.options].map(o => `<option>${shortText(o)}</option>`).join("")}</select>` +
+        `<button type="button" class="hw" aria-label="Next ${label}">▶</button></div>`;
+      const [prev, next] = st.querySelectorAll("button"), proxy = st.querySelector("select");
+      const pick = i => { if (sel.disabled || i === sel.selectedIndex) return; sel.selectedIndex = i; fire(sel, "change"); };
+      const n = sel.options.length;
+      prev.addEventListener("click", () => pick((sel.selectedIndex - 1 + n) % n));
+      next.addEventListener("click", () => pick((sel.selectedIndex + 1) % n));
+      proxy.addEventListener("change", () => pick(proxy.selectedIndex));
+      sel.addEventListener("change", () => syncStepper(st));
+    });
+  }
+
+  function syncBank(bk) {
+    const sel = $(bk.dataset.for);
+    bk.classList.toggle("off", sel.disabled);
+    bk.querySelectorAll("button").forEach(b => {
+      const on = +b.dataset.i === sel.selectedIndex;
+      b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on));
+      b.disabled = sel.disabled;
+    });
+  }
+  function initBanks() {
+    document.querySelectorAll(".bank").forEach(bk => {
+      const sel = $(bk.dataset.for);
+      bk.innerHTML = `<div class="mini">${bk.dataset.label}</div><div class="brow">` +
+        [...sel.options].map((o, i) => `<button type="button" class="hw" data-i="${i}" title="${o.text}"><span class="led"></span>${shortText(o)}</button>`).join("") +
+        `</div>`;
+      bk.querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
+        sel.selectedIndex = +b.dataset.i; fire(sel, "change");
+      }));
+      sel.addEventListener("change", () => syncBank(bk));
+    });
+  }
+  function syncOutputs() {
+    document.querySelectorAll("output[data-for]").forEach(o => { o.textContent = FMT[o.dataset.for](+$(o.dataset.for).value); });
+  }
+  function initOutputs() {
+    document.querySelectorAll("output[data-for]").forEach(o => $(o.dataset.for).addEventListener("input", syncOutputs));
+  }
+  function syncAll() {
+    document.querySelectorAll(".knob").forEach(syncKnob);
+    document.querySelectorAll(".stepper").forEach(syncStepper);
+    document.querySelectorAll(".bank").forEach(syncBank);
+    syncOutputs();
+  }
+
+  // ---------- views ----------
+  const canvas = $("roll"), g2 = canvas.getContext("2d");
+  const css = name => getComputedStyle(canvas).getPropertyValue(name).trim(); // each view sets its own --roll-* colours
+
+  function buildKeyboard() {
+    const kb = $("keyboard"), sc = SCALES[state.scale], N = sc.length;
+    const BLACK = new Set([1, 3, 6, 8, 10]);
+    kb.innerHTML = "";
+    let whites = 0;
+    for (let s = 0; s <= 12 * state.octaves; s++) {
+      const pc = s % 12, black = BLACK.has(pc);
+      const key = document.createElement("button");
+      key.type = "button"; key.className = "key " + (black ? "black" : "white");
+      key.dataset.semi = s;
+      key.setAttribute("aria-label", nameFor(s));
+      const deg = sc.indexOf(pc);
+      if (deg >= 0) { key.classList.add("inscale"); key.innerHTML = `<span>${digitChar((deg + 1) % N)}</span>`; }
+      if (black) key.style.left = `calc(${whites} * var(--wk) - var(--bk) / 2)`;
+      else whites++;
+      kb.appendChild(key);
+    }
+    kb.dataset.whites = whites;
+    sizeKeyboard();
+  }
+  function sizeKeyboard() {
+    const kb = $("keyboard"), wrap = kb.parentElement, whites = +kb.dataset.whites || 8;
+    const wk = Math.max(24, Math.min(60, Math.floor((wrap.clientWidth - 18) / whites)));
+    kb.style.setProperty("--wk", wk + "px");
+    kb.style.setProperty("--bk", Math.round(wk * 0.62) + "px");
+    kb.style.width = whites * wk + "px";
+  }
+
+  function updateHint() {
+    const N = notesInScale(), src = SOURCES[state.source], constant = isConst();
+    $("mode").disabled = constant;
+    $("dir").disabled = state.mode === "mod" && !constant;
+    $("startLabel").textContent = src.startLabel;
+    $("start").min = src.min; $("start").max = src.max;
+    $("patternHint").textContent = constant
+      ? `Right now: digits of ${src.name} in base ${N}, four at a time. Arp direction reorders each group of four. Notes at once stacks that many consecutive notes into a chord.`
+      : state.mode === "mod"
+        ? `Right now: each term is reduced mod ${modBase()} (${N} notes × ${state.octaves} octave${state.octaves > 1 ? "s" : ""}) and plays one note. Arp direction needs several digits per term, so it is off. Notes at once stacks consecutive terms into chords.`
+        : `Right now: each term is written in base ${N}. Arp direction reorders its digits. Notes at once stacks that many consecutive notes into one chord.` +
+          (state.octaves > 1 ? ` With ${state.octaves} octaves, each new term moves up an octave and wraps back to the bottom.` : "");
+    document.querySelectorAll(".stepper").forEach(syncStepper);
+    document.querySelectorAll(".bank").forEach(syncBank);
+  }
+
+  function digitWindow(digits, lit, allOn) {
+    const W = 14;
+    let a = 0, b = digits.length;
+    if (b > W) {
+      const focus = lit.size ? Math.min(...lit) : 0;
+      a = Math.max(0, Math.min(focus - 4, b - W)); b = a + W;
+    }
+    let html = a > 0 ? "<span>…</span>" : "";
+    for (let i = a; i < b; i++) html += `<span class="${allOn || lit.has(i) ? "on" : ""}">${digits[i]}</span>`;
+    return html + (b < digits.length ? "<span>…</span>" : "");
+  }
+
+  let lastTermShown = null;
+  function showCurrent(step) {
+    if (!step) return;
+    const first = step.notes[0], t = first.term, src = SOURCES[t.src];
+    const lit = new Set(step.notes.filter(n => n.term === t).map(n => n.pos));
+    $("srcLabel").textContent = src.kind === "const"
+      ? `${src.name} · digits ${t.i + 1}–${t.i + t.digits.length}`
+      : `${src.name} #${t.n.toLocaleString()}`;
+    $("prime").innerHTML = step.mod
+      ? digitWindow(t.label, lit, true)
+      : digitWindow(t.digits, lit, false) + `<sub>${step.base}</sub>`;
+    const noteEl = $("note");
+    noteEl.textContent = step.notes.map(n => NAMES[n.semi % 12]).join(" ");
+    noteEl.classList.toggle("multi", step.notes.length > 1);
+    const name = nameFor(first.semi);
+    let meta;
+    if (step.notes.length > 1) {
+      const labels = [...new Set(step.notes.map(n => fmtLabel(n.term.label)))];
+      meta = `${step.notes.length}-note chord · ${labels.join(", ")}`;
+    } else if (step.mod) {
+      const m = modBase();
+      meta = `${fmtLabel(t.label)} mod ${m} = ${first.value === m ? 0 : first.value} → ${name}`;
+    } else if (src.kind === "const") {
+      meta = `base ${step.base} · digit ${t.digits[first.pos]} → ${name}`;
+    } else {
+      meta = `${fmtLabel(t.label)} in base ${step.base} · digit ${t.digits[first.pos]} → ${name}` + (t.sub ? ` · ${t.sub}` : "");
+    }
+    $("meta").textContent = meta;
+    const semis = new Set(step.notes.map(n => n.semi));
+    document.querySelectorAll("#keyboard .key").forEach(k => k.classList.toggle("on", semis.has(+k.dataset.semi)));
+    if (t !== lastTermShown) {
+      lastTermShown = t;
+      $("chips").innerHTML = [t.label, ...t.upcoming].map((l, i) => `<span class="chip${i === 0 ? " cur" : ""}">${fmtLabel(l)}</span>`).join("");
+    }
+  }
+
+  function resize() {
+    const dpr = window.devicePixelRatio || 1, r = canvas.getBoundingClientRect();
+    canvas.width = Math.round(r.width * dpr); canvas.height = Math.round(r.height * dpr);
+    g2.setTransform(dpr, 0, 0, dpr, 0, 0);
+    draw();
+  }
+
+  function draw() {
+    const W = canvas.clientWidth, H = canvas.clientHeight;
+    if (!W || !H) return;
+    const ink = css("--roll-ink"), muted = css("--roll-dim"), line = css("--roll-line"), a1 = css("--roll-a"), a2 = css("--roll-b");
+    g2.clearRect(0, 0, W, H);
+    const left = 46, right = 12, top = 12, bottom = 32;
+    const plotW = W - left - right, plotH = H - top - bottom;
+    const sc = SCALES[state.scale], maxSemi = 12 * state.octaves;
+    const y = s => top + plotH - (s / maxSemi) * plotH;
+    const rowGap = plotH / (sc.length * state.octaves);
+
+    // scale rows; when rows get tight, only the Cs are labelled
+    g2.font = "11px " + css("--mono");
+    g2.textBaseline = "middle";
+    for (let o = 0; o < state.octaves; o++) for (const stepSemi of sc) {
+      const s = stepSemi + 12 * o;
+      g2.strokeStyle = line; g2.lineWidth = 1;
+      g2.beginPath(); g2.moveTo(left, Math.round(y(s)) + 0.5); g2.lineTo(W - right, Math.round(y(s)) + 0.5); g2.stroke();
+      if (rowGap >= 13 || stepSemi === 0) { g2.fillStyle = muted; g2.textAlign = "right"; g2.fillText(nameFor(s), left - 8, y(s)); }
+    }
+
+    const cols = Math.max(12, Math.floor(plotW / 22));
+    const slot = plotW / cols;
+    const shown = history.slice(-cols);
+    const offset = cols - shown.length;
+    const alphaFor = age => preview ? 0.55 : Math.max(0.3, 1 - age / cols);
+    const h = Math.max(3, Math.min(10, rowGap - 2));
+
+    // notes: every note in a step shares one column; colour alternates with the term it came from
+    shown.forEach((step, i) => {
+      const x = left + (offset + i) * slot;
+      const fresh = !preview && i === shown.length - 1;
+      g2.globalAlpha = alphaFor(shown.length - 1 - i);
+      step.notes.forEach(n => {
+        g2.fillStyle = n.term.n % 2 ? a1 : a2;
+        g2.shadowColor = g2.fillStyle; g2.shadowBlur = fresh ? 12 : 4;
+        g2.beginPath(); g2.roundRect(x + 2, y(n.semi) - h / 2, Math.max(4, slot - 4), h, 3); g2.fill();
+      });
+    });
+    g2.shadowBlur = 0;
+
+    // brackets along the bottom, grouped by the term of each step's first note
+    g2.textAlign = "center"; g2.textBaseline = "alphabetic";
+    let i = 0;
+    while (i < shown.length) {
+      const term = shown[i].notes[0].term;
+      let j = i;
+      while (j + 1 < shown.length && shown[j + 1].notes[0].term === term) j++;
+      const x0 = left + (offset + i) * slot + 3, x1 = left + (offset + j + 1) * slot - 3;
+      g2.globalAlpha = alphaFor(shown.length - 1 - j);
+      g2.strokeStyle = term.n % 2 ? a1 : a2; g2.lineWidth = 2;
+      g2.beginPath(); g2.moveTo(x0, H - 21); g2.lineTo(x1, H - 21); g2.stroke();
+      const label = fmtLabel(term.label);
+      if (g2.measureText(label).width <= x1 - x0 + 6) { g2.fillStyle = ink; g2.fillText(label, (x0 + x1) / 2, H - 6); }
+      i = j + 1;
+    }
+    g2.globalAlpha = 1;
+  }
+
+  function drawEnvelope() {
+    const A = state.atk, D = state.dec, R = state.rel, hold = Math.max(120, (A + D + R) * 0.3);
+    const total = A + D + hold + R, W = 160, H = 90, pad = 8, base = H - 14;
+    const x = t => pad + (t / total) * (W - 2 * pad);
+    const lvl = v => base - v * (base - pad);
+    const s = state.sus / 100;
+    const pts = [[x(0), base], [x(A), lvl(1)], [x(A + D), lvl(s)], [x(A + D + hold), lvl(s)], [x(total), base]];
+    const path = pts.map(p => p.map(n => n.toFixed(1)).join(",")).join(" ");
+    const gx = x(A + D + hold).toFixed(1);
+    $("shape").innerHTML =
+      `<line class="axis" x1="${pad}" y1="${base}" x2="${W - pad}" y2="${base}"/>` +
+      `<line class="gate" x1="${gx}" y1="${pad}" x2="${gx}" y2="${base}"/>` +
+      `<polygon class="curve" points="${path}"/>` +
+      [["A", A / 2], ["D", A + D / 2], ["S", A + D + hold / 2], ["R", A + D + hold + R / 2]]
+        .map(([t, at]) => `<text x="${x(at).toFixed(1)}" y="${H - 2}" text-anchor="middle">${t}</text>`).join("");
+    const held = Math.round(60000 / state.tempo * GATE);
+    $("gateHint").textContent = `At the current tempo (${state.tempo} steps per minute) each note is held for ${held} ms before its release starts.` +
+      (A + D > held ? " Attack plus decay is longer than that, so notes release before they reach the sustain level." : "");
+  }
+
+  function loadPreview() {
+    stop();
+    stream = null; preview = true; history.length = 0;
+    const s = makeStream(state.source, state.start);
+    for (let k = 0; k < 40; k++) { const st = s.nextStep(); if (!st) break; history.push(st); }
+    current = history[0] || null;
+    lastTermShown = null;
+    showCurrent(current);
+    draw();
+  }
+
+  function frame() {
+    if (ctx && playing) {
+      let changed = false;
+      while (queue.length && queue[0].time <= ctx.currentTime) {
+        current = queue.shift(); history.push(current); changed = true;
+        if (history.length > 200) history.splice(0, history.length - 200);
+      }
+      if (changed) { showCurrent(current); draw(); }
+    }
+    requestAnimationFrame(frame);
+  }
+
+  // While stopped, a change rebuilds the preview. While playing, it applies from the next term on
+  // and the roll keeps showing what was actually played.
+  function settingsChanged() {
+    buildKeyboard(); updateHint();
+    if (!playing) loadPreview(); else draw();
+  }
+  function clampStart(v) {
+    const s = SOURCES[state.source];
+    v = Math.floor(+v);
+    if (!Number.isFinite(v)) v = s.def;
+    return Math.min(s.max, Math.max(s.min, v));
+  }
+
+  // ---------- wiring: every control writes its value into state, then its side effect runs ----------
+  function onSetting(k) {
+    switch (k) {
+      case "tempo": case "atk": case "dec": case "sus": case "rel": drawEnvelope(); break;
+      case "vol": if (ctx) master.gain.setTargetAtTime(volGain(), ctx.currentTime, 0.02); break;
+      case "scale": case "octaves": case "dir": case "voices": case "mode": settingsChanged(); break;
+      case "source":
+        state.start = SOURCES[state.source].def; $("start").value = state.start;
+        buildKeyboard(); updateHint();
+        if (playing) restart(); else loadPreview();
+        break;
+      case "start":
+        state.start = clampStart(state.start); $("start").value = state.start;
+        if (playing) restart(); else loadPreview();
+        break;
+      default:
+        if (/^l[12]/.test(k)) updateLfo(+k[1] - 1, k.slice(2)); // filter settings need nothing: new notes read them
+    }
+  }
+  function wireSettings() {
+    KEYS.forEach(k => {
+      const el = $(k), isNum = typeof DEFAULTS[k] === "number";
+      const ev = el.tagName === "SELECT" || el.type === "number" ? "change" : "input";
+      el.addEventListener(ev, () => { state[k] = isNum ? +el.value : el.value; onSetting(k); });
+    });
+    $("play").addEventListener("click", () => (playing ? stop() : play()));
+    $("restart").addEventListener("click", restart);
+
+    const tryKey = key => {
+      if (!key) return;
+      ensureAudio(); ctx.resume();
+      playNote(+key.dataset.semi, ctx.currentTime + 0.01, 0.45, false, 1);
+      key.classList.add("on");
+      setTimeout(() => key.classList.remove("on"), 260);
+    };
+    $("keyboard").addEventListener("pointerdown", e => tryKey(e.target.closest(".key")));
+    $("keyboard").addEventListener("click", e => { if (e.detail === 0) tryKey(e.target.closest(".key")); });
+
+    // Space always plays/pauses, whatever has focus, except while typing text (a patch name).
+    const typing = el => el && (el.tagName === "TEXTAREA" || (el.tagName === "INPUT" && el.type === "text"));
+    window.addEventListener("keydown", e => {
+      if (e.code !== "Space" || typing(e.target)) return;
+      e.preventDefault(); e.stopPropagation();
+      if (!e.repeat) (playing ? stop() : play());
+    }, true);
+    // A focused button would otherwise "click" on Space release.
+    window.addEventListener("keyup", e => { if (e.code === "Space" && !typing(e.target)) { e.preventDefault(); e.stopPropagation(); } }, true);
+
+    new ResizeObserver(resize).observe(canvas);
+    new ResizeObserver(sizeKeyboard).observe(document.querySelector(".kbwrap"));
+  }
+
+  // ---------- patches: factory (built in) + saved (localStorage, this browser only) ----------
+  // Factory patches list only what differs from DEFAULTS.
+  const STORE = "prime-melody-presets";
+  const FACTORY = {
+    "Music box":              { wave: "sine", tempo: 260, octaves: 2, atk: 0, dec: 400, sus: 0, rel: 700 },
+    "Pentatonic rain":        { scale: "pentaMaj", wave: "sine", tempo: 360, start: 1009, octaves: 3, dir: "random", atk: 5, dec: 220, sus: 15, rel: 1200, vol: 65, l1dest: "pan", l1rate: 20, l1depth: 60 },
+    "Blues chords":           { scale: "blues", wave: "sawtooth", tempo: 110, start: 101, octaves: 2, dir: "up", voices: 3, atk: 30, dec: 350, sus: 55, rel: 450, vol: 60, cutoff: 55, res: 35, famt: 40, fatk: 20, fdec: 400, fsus: 30, frel: 400, l1dest: "cutoff", l1rate: 25, l1depth: 25 },
+    "Acid primes":            { scale: "minor", wave: "sawtooth", tempo: 480, octaves: 2, atk: 0, dec: 200, sus: 60, rel: 60, vol: 55, cutoff: 25, res: 80, famt: 70, fatk: 0, fdec: 180, fsus: 0, frel: 100, l1dest: "cutoff", l1shape: "triangle", l1rate: 20, l1depth: 30 },
+    "Chiptune run":           { scale: "minor", wave: "square", tempo: 540, octaves: 2, dir: "updown", atk: 0, dec: 70, sus: 35, rel: 30, vol: 55, l1dest: "pitch", l1rate: 70, l1depth: 15 },
+    "Hirajoshi garden":       { scale: "hirajoshi", tempo: 140, start: 2003, octaves: 2, dir: "down", voices: 2, atk: 150, dec: 700, sus: 40, rel: 1800 },
+    "Whole-tone dream":       { scale: "whole", wave: "sine", tempo: 190, start: 7919, octaves: 3, voices: 2, atk: 250, dec: 500, sus: 55, rel: 1400, vol: 65, l1dest: "pitch", l1rate: 45, l1depth: 12 },
+    "Dirichlet pad (mod 12)": { mode: "mod", scale: "chromatic", tempo: 70, start: 5, voices: 4, atk: 700, dec: 900, sus: 70, rel: 2600, vol: 65, cutoff: 60, famt: 20, fatk: 800, fdec: 1200, fsus: 50, frel: 2000 },
+    "A million and up":       { scale: "dorian", tempo: 300, start: 1000000, atk: 5, dec: 180, sus: 40, rel: 250 },
+    "Golden ratio":           { source: "phi", scale: "pentaMaj", wave: "sine", tempo: 240, start: 1, octaves: 2, atk: 10, dec: 300, sus: 30, rel: 900, l1dest: "pan", l1rate: 15, l1depth: 70 },
+    "Fibonacci spiral":       { source: "fib", tempo: 300, start: 1, octaves: 3, dir: "up", atk: 5, dec: 200, sus: 40, rel: 400 },
+    "Pisano loop (mod 7)":    { source: "fib", mode: "mod", tempo: 200, start: 1, atk: 5, dec: 250, sus: 30, rel: 300 },
+    "Wobble Fibonacci":       { source: "fib", scale: "pentaMin", wave: "square", tempo: 200, start: 1, octaves: 2, atk: 5, dec: 300, sus: 70, rel: 200, vol: 55, cutoff: 35, res: 60, famt: 20, l1dest: "cutoff", l1rate: 55, l1depth: 65 },
+    "π in hirajoshi":         { source: "pi", scale: "hirajoshi", tempo: 180, start: 1, octaves: 2, voices: 2, atk: 80, dec: 600, sus: 40, rel: 1500 },
+    "e chiptune":             { source: "e", scale: "minor", wave: "square", tempo: 480, start: 1, octaves: 2, dir: "updown", atk: 0, dec: 90, sus: 30, rel: 40, vol: 55 },
+    "Tremolo e":              { source: "e", scale: "dorian", tempo: 160, start: 1, voices: 2, atk: 100, dec: 500, sus: 60, rel: 1200, l1dest: "volume", l1rate: 62, l1depth: 70, l2dest: "pan", l2rate: 25, l2depth: 80 },
+    "√2 music box":           { source: "sqrt2", wave: "sine", tempo: 280, start: 1, octaves: 2, atk: 0, dec: 450, sus: 0, rel: 800 },
+    "Collatz hailstones":     { source: "collatz", scale: "blues", wave: "sawtooth", tempo: 360, start: 27, octaves: 2, atk: 5, dec: 150, sus: 40, rel: 200, vol: 55, cutoff: 50, res: 40, famt: 35, fdec: 250, fsus: 20 },
+    "Recamán leaps (mod 14)": { source: "recaman", mode: "mod", scale: "dorian", tempo: 260, start: 1, octaves: 2, atk: 5, dec: 300, sus: 30, rel: 500 },
+  };
+  const say = msg => { $("presetMsg").textContent = msg; };
+  function readPresets() {
+    try { return JSON.parse(localStorage.getItem(STORE) || "{}") || {}; } catch { return null; }
+  }
+  function writePresets(p) {
+    try { localStorage.setItem(STORE, JSON.stringify(p)); return true; } catch { return false; }
+  }
+  function refreshPresetList(selected) {
+    const list = $("presetList"), names = Object.keys(readPresets() || {}).sort((a, b) => a.localeCompare(b));
+    list.innerHTML = "";
+    list.append(new Option("Choose a patch…", ""));
+    const factory = document.createElement("optgroup"); factory.label = "Factory";
+    Object.keys(FACTORY).forEach(n => factory.append(new Option(n, "f:" + n)));
+    const saved = document.createElement("optgroup"); saved.label = names.length ? "Saved" : "Saved (none yet)";
+    names.forEach(n => saved.append(new Option(n, "u:" + n)));
+    list.append(factory, saved);
+    list.value = selected && [...list.options].some(o => o.value === selected) ? selected : "";
+    updatePatchButtons();
+  }
+  function updatePatchButtons() { $("deletePreset").disabled = !$("presetList").value.startsWith("u:"); }
+  function applyConfig(raw) {
+    const cfg = { ...DEFAULTS, ...raw }; // anything a patch doesn't mention (older patches included) gets the default
+    KEYS.forEach(k => {
+      const el = $(k), isNum = typeof DEFAULTS[k] === "number";
+      el.value = cfg[k];
+      // a select ignores values it has no option for, so read back what actually took
+      state[k] = isNum ? +el.value : el.value;
+    });
+    state.start = clampStart(state.start); $("start").value = state.start;
+    applyAudioState();
+    drawEnvelope();
+    syncAll();
+    if (playing) { buildKeyboard(); updateHint(); restart(); } else settingsChanged();
+  }
+  const storageError = "Could not save: this browser is blocking storage for this page (a private window can do this).";
+  function savePreset() {
+    const name = $("presetName").value.trim(), msg = $("saveMsg");
+    if (!name) { msg.textContent = "Type a name first."; $("presetName").focus(); return; }
+    const p = readPresets();
+    if (!p) { msg.textContent = storageError; return; }
+    const existed = name in p;
+    p[name] = Object.fromEntries(KEYS.map(k => [k, state[k]]));
+    if (!writePresets(p)) { msg.textContent = storageError; return; }
+    refreshPresetList("u:" + name);
+    say(existed ? `Replaced "${name}".` : `Saved "${name}".`);
+    $("saveDlg").close();
+  }
+  function loadPreset(v) {
+    const name = v.slice(2), isFactory = v.startsWith("f:");
+    const cfg = isFactory ? FACTORY[name] : (readPresets() || {})[name];
+    if (!cfg) { say("That patch is gone. Pick another."); refreshPresetList(); return; }
+    applyConfig(cfg);
+    say(`Loaded "${name}".`);
+  }
+  let deleteArmed = null;
+  function deletePreset() {
+    const v = $("presetList").value, btn = $("deletePreset");
+    if (!v.startsWith("u:")) return;
+    if (deleteArmed !== v) {
+      deleteArmed = v; btn.textContent = "Sure?";
+      setTimeout(() => { if (deleteArmed === v) { deleteArmed = null; btn.textContent = "Delete"; } }, 3000);
+      return;
+    }
+    deleteArmed = null; btn.textContent = "Delete";
+    const name = v.slice(2), p = readPresets();
+    if (!p || !(name in p)) return;
+    delete p[name];
+    if (!writePresets(p)) { say(storageError); return; }
+    refreshPresetList();
+    say(`Deleted "${name}".`);
+  }
+  function wirePatches() {
+    $("presetList").addEventListener("change", e => {
+      updatePatchButtons();
+      deleteArmed = null; $("deletePreset").textContent = "Delete";
+      if (e.target.value) loadPreset(e.target.value);
+    });
+    $("deletePreset").addEventListener("click", deletePreset);
+    $("saveOpen").addEventListener("click", () => {
+      const v = $("presetList").value;
+      $("presetName").value = v.startsWith("u:") ? v.slice(2) : "";
+      $("saveMsg").textContent = "";
+      $("saveDlg").showModal();
+      $("presetName").focus();
+    });
+    $("savePreset").addEventListener("click", savePreset);
+    $("presetName").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); savePreset(); } });
+    $("saveCancel").addEventListener("click", () => $("saveDlg").close());
+    $("aboutOpen").addEventListener("click", () => $("about").showModal());
+    $("aboutClose").addEventListener("click", () => $("about").close());
+  }
+
+  // ---------- view toggle (remembered per browser) ----------
+  const VIEW_KEY = "prime-melody-view";
+  function setView(simple) {
+    document.body.classList.toggle("simple", simple);
+    $("viewToggle").textContent = simple ? "Synth view" : "Simple view";
+    try { localStorage.setItem(VIEW_KEY, simple ? "simple" : "synth"); } catch { /* storage blocked: the view just isn't remembered */ }
+    sizeKeyboard(); draw();
+  }
+  function initView() {
+    let pref = null;
+    try { pref = localStorage.getItem(VIEW_KEY); } catch { /* storage blocked: start in synth view */ }
+    setView(pref === "simple");
+    $("viewToggle").addEventListener("click", () => setView(!document.body.classList.contains("simple")));
+  }
+
+  // ---------- boot ----------
+  buildControls();
+  initKnobs(); initSteppers(); initBanks(); initOutputs();
+  wireSettings(); wirePatches(); initView();
+  refreshPresetList();
+  buildKeyboard();
+  updateHint();
+  drawEnvelope();
+  syncAll();
+  loadPreview();
+  resize();
+  requestAnimationFrame(frame);
+})();
+</script>
