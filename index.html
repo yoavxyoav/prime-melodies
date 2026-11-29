@@ -117,14 +117,19 @@ button:focus-visible, input:focus-visible, select:focus-visible, .dial:focus-vis
 .seqbtn.on { color: var(--scr-ink); border-color: var(--scr-amber); text-shadow: 0 0 6px rgba(255, 182, 72, 0.55); }
 .seqon { font-size: 0.62rem; }
 .seqhint { font: 0.62rem var(--mono); color: var(--scr-dim); text-transform: uppercase; min-height: 1.4em; }
+.seqhead { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.seqhead .mlabel { flex: 1 1 auto; min-width: 0; }
+.seqtabs { display: flex; gap: 4px; flex: none; }
+.seqtabs .hw { padding: 3px 8px; font-size: 0.62rem; gap: 5px; }
 .seq.edit2 { border-color: var(--scr-cyan); box-shadow: inset 0 0 0 1px rgba(111, 224, 208, 0.35); }
 .scr-label { font-size: 0.66rem; letter-spacing: 0.14em; color: var(--scr-dim); text-transform: uppercase; }
 .prime { font-size: 1.65rem; line-height: 1.1; word-break: break-all; font-variant-numeric: tabular-nums; }
 .prime span { color: var(--scr-dim); }
 .prime span.on { color: var(--scr-ink); text-shadow: 0 0 8px rgba(255, 182, 72, 0.6); }
 .prime sub { font-size: 0.8rem; color: var(--scr-dim); }
-.note { font-size: 2.5rem; line-height: 1.05; color: var(--scr-amber); text-shadow: 0 0 12px rgba(255, 182, 72, 0.5); min-height: 2.65rem; }
+.note { font-size: 2.5rem; line-height: 1.05; color: var(--scr-amber); text-shadow: 0 0 12px rgba(255, 182, 72, 0.5); height: 2.65rem; line-height: 2.65rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .note.multi { font-size: 1.4rem; word-spacing: 0.1em; }
+.note.drum { font-size: 1.1rem; word-spacing: 0; }
 .note.rest { opacity: 0.25; text-shadow: none; }
 .meta { font-size: 0.7rem; color: var(--scr-dim); text-transform: uppercase; overflow-wrap: anywhere; }
 .rollbox { position: relative; min-width: 0; min-height: 150px; }
@@ -367,6 +372,8 @@ body.simple .dlg .msg { color: var(--s-accent2); }
   .rollbox { min-height: 220px; }
   .modules, .modules2 { grid-template-columns: 1fr 1fr; }
   .modules .seq { grid-column: 1 / -1; }
+  .envrow { grid-template-columns: 1fr; }
+  .envscreen { max-width: 260px; justify-self: center; width: 100%; }
 }
 /* ---------- phone: edge to edge, finger-sized controls, a play bar that stays at the bottom ---------- */
 .dock { display: none; }
@@ -388,7 +395,8 @@ body.simple .dlg .msg { color: var(--s-accent2); }
   .screen { grid-template-columns: 1fr; }
   .readout { border-right: 0; border-bottom: 1px solid var(--scr-line); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
   .seqsel { margin-top: 0; align-content: start; }
-  .note { font-size: 2.1rem; min-height: 2.3rem; }
+  .note { font-size: 2.1rem; height: 2.4rem; line-height: 2.4rem; }
+  .note.drum { font-size: 1rem; }
   .rollbox { min-height: 190px; }
   .modules, .modules2 { grid-template-columns: 1fr; }
   .seq-grid { grid-template-columns: 1fr; }
@@ -417,7 +425,7 @@ body.simple .dlg .msg { color: var(--s-accent2); }
   }
   .dock .hw { min-height: 46px; padding: 0 14px; font-size: 0.8rem; }
   .dock .dplay { min-width: 104px; font-size: 0.9rem; }
-  .dock .dnote { min-height: 46px; display: grid; place-items: center; font-size: 1.15rem; padding: 0 8px; }
+  .dock .dnote { height: 46px; line-height: 44px; text-align: center; font-size: 1.15rem; padding: 0 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .dock .dnote.rest { opacity: 0.4; }
   body.simple .dock { background: var(--s-surface); border-top-color: var(--s-line); box-shadow: 0 -6px 18px rgba(0, 0, 0, 0.12); }
   body.simple .dock .dplay { background: var(--s-accent); border-color: var(--s-accent); color: var(--s-surface); font-weight: 600; }
@@ -524,7 +532,13 @@ button { touch-action: manipulation; }
 
       <div class="modules">
         <section class="module seq">
-          <h2 class="mlabel">Sequencer</h2>
+          <div class="seqhead">
+            <h2 class="mlabel">Sequencer</h2>
+            <div class="seqtabs" role="group" aria-label="Which sequencer to edit">
+              <button type="button" class="hw" data-seq="1" title="Edit sequencer 1"><span class="led"></span>Seq 1</button>
+              <button type="button" class="hw" data-seq="2" title="Edit sequencer 2"><span class="led"></span>Seq 2</button>
+            </div>
+          </div>
           <div class="seq-grid">
             <div class="stepper" data-for="source" data-label="Source"></div>
             <div class="stepper" data-for="scale" data-label="Scale"></div>
@@ -2179,7 +2193,9 @@ button { touch-action: manipulation; }
       : digitWindow(t.digits, lit, false) + `<sub>${step.base}</sub>`;
     const noteEl = $("note");
     noteEl.textContent = step.notes.map(n => noteLabel(n.semi)).join(" ");
+    noteEl.title = noteEl.textContent;
     noteEl.classList.toggle("multi", step.notes.length > 1 || isDrums());
+    noteEl.classList.toggle("drum", isDrums());
     const name = noteName(first.semi);
     let meta;
     if (step.notes.length > 1) {
@@ -2591,11 +2607,34 @@ button { touch-action: manipulation; }
     if (kind === "sound") return; // only the sound changed: the sequence carries on where it is
     if (playing) { buildKeyboard(); updateHint(); restart(); } else settingsChanged();
   }
+  // With seq 2 feeding osc 2, a sound goes into the oscillator of the sequencer being edited: the sound's osc 1
+  // waveform, level, pan, send and amp envelope. Filter, mods and effects are shared, so they stay as they are.
+  const OSC_MAP = [["wave", "wave2"], ["vol1", "vol2"], ["pan1", "pan2"], ["send1", "send2"], ["atk", "a2atk"], ["dec", "a2dec"], ["sus", "a2sus"], ["rel", "a2rel"]];
+  const soundTarget = () => (seq2On() ? editSeq : 0); // 0 = the whole sound
+  const memItem = (kind, v) => (v.startsWith("f:") ? MEM[kind].factory[v.slice(2)] : (readMem(kind) || {})[v.slice(2)]);
+  const soundVal = (raw, k) => (k in raw && typeof raw[k] === typeof DEFAULTS[k] ? raw[k] : DEFAULTS[k]);
+  const drumSound = v => { const it = memItem("sound", v); return !!it && soundVal(it, "wave") === "drums"; };
+  function applyOscSound(raw, osc) {
+    touched();
+    OSC_MAP.forEach(([a, b]) => { state[osc === 1 ? a : b] = soundVal(raw, a); });
+    if (osc === 1) state.kit = soundVal(raw, "kit");
+    refreshControls();
+    applyAudioState();
+    drawEnvelope();
+    syncAll();
+    syncSeqUI();
+  }
   function loadMem(kind, v) {
-    const m = MEM[kind], name = v.slice(2);
-    const item = v.startsWith("f:") ? m.factory[name] : (readMem(kind) || {})[name];
+    const m = MEM[kind];
+    const item = memItem(kind, v);
     if (!item) { m.loaded = null; refreshMem(kind); return; }
-    applyValues(kind, itemValues(kind, item));
+    const osc = kind === "sound" ? soundTarget() : 0;
+    if (osc === 2 && drumSound(v)) { // osc 2 has no drums
+      showMem(kind);
+      $("seqHint").textContent = "Osc 2 can't play drums: load drums into osc 1";
+      return;
+    }
+    if (osc) applyOscSound(item, osc); else applyValues(kind, itemValues(kind, item));
     m.loaded = v; m.edited = false; showMem(kind);
     if (kind === "patch") {
       ["sound", "pattern"].forEach(part => { MEM[part].loaded = item[part] || null; MEM[part].edited = false; showMem(part); });
@@ -2605,7 +2644,8 @@ button { touch-action: manipulation; }
     }
   }
   function stepMem(kind, dir) {
-    const m = MEM[kind], vals = [...m.sel.options].map(o => o.value).filter(Boolean);
+    const m = MEM[kind], noDrums = kind === "sound" && soundTarget() === 2;
+    const vals = [...m.sel.options].map(o => o.value).filter(v => v && !(noDrums && drumSound(v)));
     if (!vals.length) return;
     const i = vals.indexOf(m.loaded);
     loadMem(kind, vals[i < 0 ? (dir > 0 ? 0 : vals.length - 1) : (i + dir + vals.length) % vals.length]);
@@ -2912,7 +2952,7 @@ button { touch-action: manipulation; }
 
   // ---------- two sequencers: which one the panel edits, and whether sequencer 2 feeds osc 2 ----------
   function syncSeqUI() {
-    document.querySelectorAll(".seqbtn[data-seq]").forEach(b => {
+    document.querySelectorAll("[data-seq]").forEach(b => {
       const on = +b.dataset.seq === editSeq;
       b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on));
     });
@@ -2923,7 +2963,7 @@ button { touch-action: manipulation; }
     panel.classList.toggle("edit2", editSeq === 2);
     panel.querySelector(".mlabel").textContent = `Sequencer ${editSeq}`;
     $("seqHint").textContent = two
-      ? (state.wave2 === "off" ? "Seq 2 is on, but osc 2 is off" : "Seq 1 → osc 1 · seq 2 → osc 2")
+      ? (state.wave2 === "off" ? "Seq 2 is on, but osc 2 is off" : `Seq 1 → osc 1 · seq 2 → osc 2 · sounds load into osc ${editSeq}`)
       : editSeq === 2 ? "Seq 2 is off: osc 2 follows seq 1" : "Both oscillators follow seq 1";
   }
   function setEditSeq(i) {
@@ -2941,7 +2981,7 @@ button { touch-action: manipulation; }
     syncSeqUI();
   }
   function initSeq() {
-    document.querySelectorAll(".seqbtn[data-seq]").forEach(b => b.addEventListener("click", () => setEditSeq(+b.dataset.seq)));
+    document.querySelectorAll("[data-seq]").forEach(b => b.addEventListener("click", () => setEditSeq(+b.dataset.seq)));
     $("seq2On").addEventListener("click", toggleSeq2);
     syncSeqUI();
   }
