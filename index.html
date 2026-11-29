@@ -47,14 +47,19 @@ body { background: var(--room); color: var(--silk); font-family: var(--body); fo
     repeating-linear-gradient(178deg, rgba(0, 0, 0, 0.16) 0 2px, transparent 2px 11px),
     linear-gradient(90deg, #3A2013, #6B3F26 45%, #4A2918);
 }
-.panel { background: linear-gradient(180deg, #2D313B, var(--panel) 40%, #23272F); padding: 10px 14px 12px; display: grid; gap: 9px; min-width: 0; }
+.panel { background: linear-gradient(180deg, #2D313B, var(--panel) 40%, #23272F); padding: 10px 14px 12px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 9px; min-width: 0; }
 .brand { display: flex; align-items: center; gap: 6px 12px; flex-wrap: wrap; padding-bottom: 8px; border-bottom: 1px solid var(--seam); box-shadow: 0 1px 0 rgba(255, 255, 255, 0.04); }
 .logo { font: 700 1.35rem/1 var(--display); letter-spacing: 0.14em; color: var(--silk); margin: 0; text-transform: uppercase; white-space: nowrap; }
 .logo span { color: var(--scr-amber); }
 .model { font: 500 0.7rem var(--display); letter-spacing: 0.2em; color: var(--silk-dim); text-transform: uppercase; }
-.patchbar { margin-left: auto; display: flex; align-items: center; gap: 8px; min-width: 0; flex-wrap: wrap; }
-.patchbar .lcdfield.inline { grid-template-columns: auto minmax(150px, 210px); }
-.patchbar .status { width: 170px; }
+.brand .grow { flex: 1 1 0; }
+/* Memory: three banks (patch = the whole board, sound, pattern), each ◀ list ▶ save delete. Always its own row. */
+.membar { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 6px 16px; min-width: 0; }
+.mem { flex: 1 1 250px; display: flex; align-items: center; gap: 4px; min-width: 0; }
+.mem .mini { width: 52px; flex: none; }
+.mem select.lcd { flex: 1 1 0; width: 0; min-width: 0; font-size: 0.76rem; }
+.mem .hw { padding: 4px 7px; font-size: 0.62rem; flex: none; }
+.mem .del.armed { color: var(--led-on); }
 .power { display: flex; align-items: center; gap: 7px; font: 600 0.68rem var(--display); letter-spacing: 0.18em; color: var(--silk-dim); }
 .brand .hw { padding: 6px 10px; font-size: 0.72rem; }
 
@@ -112,7 +117,13 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
 .chips { display: flex; gap: 14px; font-size: 0.86rem; color: var(--scr-dim); overflow: hidden; min-width: 0; }
 .chip.cur { color: var(--scr-cyan); text-shadow: 0 0 8px rgba(111, 224, 208, 0.6); }
 
-.transport { overflow: auto; }
+.side { display: grid; gap: 9px; align-content: start; min-height: 0; overflow: auto; }
+.fxgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.fxcol { display: grid; gap: 2px; justify-items: center; min-width: 0; }
+.fxcol .stepper { width: 100%; justify-items: center; }
+.fx .srow { grid-template-columns: minmax(0, 1fr); width: 100%; }
+.fx .srow .hw { display: none; }
+.fx select.lcd { font-size: 0.7rem; padding: 4px 2px; }
 .tbtns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .transport .play { font-size: 0.9rem; padding: 9px; }
 .lcdfield { display: grid; gap: 4px; min-width: 0; }
@@ -205,6 +216,7 @@ dialog::backdrop { background: rgba(5, 6, 8, 0.6); }
 .dlg-actions { display: flex; gap: 8px; justify-content: flex-end; }
 .dlg .msg { font-size: 0.85rem; color: var(--scr-amber); min-height: 1.2em; }
 .dlg .note-text { font-size: 0.82rem; }
+.dlg .credit { margin-top: 6px; padding-top: 10px; border-top: 1px solid var(--seam); }
 
 /* ---------- simple view ---------- */
 .simple-controls { display: none; }
@@ -237,6 +249,10 @@ body.simple .transport .play { background: var(--s-accent); border-color: var(--
 body.simple .lcdfield input, body.simple .lcdfield select, body.simple .status { background: var(--s-bg); color: var(--s-ink); font-family: var(--body); text-shadow: none; box-shadow: none; border: 1px solid var(--s-line); border-radius: 8px; }
 body.simple .lcdfield select option, body.simple .lcdfield select optgroup { background: var(--s-surface); color: var(--s-ink); }
 body.simple .status { color: var(--s-muted); text-transform: none; font-size: 0.82rem; }
+body.simple select.lcd { background: var(--s-bg); color: var(--s-ink); font: 500 0.9rem var(--body); text-shadow: none; box-shadow: none; border: 1px solid var(--s-line); border-radius: 8px; padding: 6px 8px; }
+body.simple select.lcd option, body.simple select.lcd optgroup { background: var(--s-surface); color: var(--s-ink); }
+body.simple .mem .mini { width: auto; }
+body.simple .fx { display: none; }
 body.simple .screen { background: var(--s-surface); border: 1px solid var(--s-line); box-shadow: none; border-radius: 12px; color: var(--s-ink); --roll-ink: var(--s-ink); --roll-dim: var(--s-muted); --roll-line: var(--s-line); --roll-a: var(--s-accent); --roll-b: var(--s-accent2); }
 body.simple .screen::after { display: none; }
 body.simple .rollbox { min-height: 240px; }
@@ -262,14 +278,11 @@ body.simple .dlg .msg { color: var(--s-accent2); }
   body:not(.simple) .panel { grid-template-rows: auto minmax(0, 1fr) auto auto auto; }
 }
 @media (max-width: 1350px) { .model, .power { display: none; } }
-@media (max-width: 1080px) { .patchbar .status { display: none; } }
 @media (max-width: 900px) {
   .top { grid-template-columns: 1fr; }
   .rollbox { min-height: 220px; }
   .modules, .modules2 { grid-template-columns: 1fr 1fr; }
   .modules .seq { grid-column: 1 / -1; }
-  .patchbar { margin-left: 0; width: 100%; }
-  .patchbar .status { display: block; flex: 1 1 140px; width: auto; }
 }
 @media (max-width: 640px) {
   .synth { grid-template-columns: 10px minmax(0, 1fr) 10px; }
@@ -293,15 +306,15 @@ body.simple .dlg .msg { color: var(--s-accent2); }
       <header class="brand">
         <h1 class="logo">Prime <span>Melodies</span></h1>
         <div class="model">Π-1 · number sequence synthesizer</div>
-        <div class="patchbar">
-          <label class="lcdfield inline" for="presetList"><span class="mini">Patch</span><select id="presetList"></select></label>
-          <button id="saveOpen" class="hw" type="button">Save as…</button>
-          <button id="deletePreset" class="hw" type="button">Delete</button>
-          <div id="presetMsg" class="status" role="status">Pick a patch to load it.</div>
-        </div>
+        <span class="grow"></span>
         <div class="power"><span class="led on"></span>POWER</div>
         <button id="aboutOpen" class="hw" type="button">About</button>
         <button id="viewToggle" class="hw" type="button">Simple view</button>
+        <div class="membar">
+          <div class="mem" data-kind="patch"></div>
+          <div class="mem" data-kind="sound"></div>
+          <div class="mem" data-kind="pattern"></div>
+        </div>
       </header>
 
       <div class="top">
@@ -316,6 +329,7 @@ body.simple .dlg .msg { color: var(--s-accent2); }
           <div class="ticker"><span class="scr-label">Next</span><div id="chips" class="chips"></div></div>
         </section>
 
+        <div class="side">
         <section class="module transport">
           <h2 class="mlabel">Transport</h2>
           <div class="tbtns">
@@ -330,6 +344,15 @@ body.simple .dlg .msg { color: var(--s-accent2); }
             <div class="knob" data-for="vol" data-label="VOLUME"></div>
           </div>
         </section>
+        <section class="module fx">
+          <h2 class="mlabel">Effects</h2>
+          <div class="fxgrid">
+            <div class="fxcol"><div class="stepper" data-for="dlyType" data-label="Delay"></div><div class="knob" data-for="dlyAmt" data-label="AMOUNT"></div></div>
+            <div class="fxcol"><div class="stepper" data-for="revType" data-label="Reverb"></div><div class="knob" data-for="revAmt" data-label="AMOUNT"></div></div>
+            <div class="fxcol"><div class="stepper" data-for="choType" data-label="Chorus"></div><div class="knob" data-for="choAmt" data-label="AMOUNT"></div></div>
+          </div>
+        </section>
+        </div>
       </div>
 
       <!-- The real controls, built from CONTROLS in the script. Synth view hides this block and drives it from the panel. -->
@@ -426,9 +449,9 @@ body.simple .dlg .msg { color: var(--s-accent2); }
     <div class="dlg">
       <h2 id="saveTitle">Save patch</h2>
       <label class="lcdfield" for="presetName"><span class="mini">Name</span>
-        <input id="presetName" type="text" maxlength="40" autocomplete="off" placeholder="Slow blues chords">
+        <input id="presetName" type="text" maxlength="40" autocomplete="off" placeholder="My favourite">
       </label>
-      <p class="note-text">Saved in this browser only. Using an existing name replaces that patch.</p>
+      <p id="saveNote" class="note-text"></p>
       <div id="saveMsg" class="msg" role="status"></div>
       <div class="dlg-actions">
         <button id="saveCancel" class="hw" type="button">Cancel</button>
@@ -460,8 +483,12 @@ body.simple .dlg .msg { color: var(--s-accent2); }
       <p><b>Amp envelope</b> shapes each note's loudness: Attack, Decay, Sustain level, Release. <span id="gateHint"></span></p>
       <p><b>Filter:</b> every note runs through its own low-pass, high-pass or band-pass filter. Cutoff runs from 40 Hz to 18 kHz, Reso boosts the frequencies right at the cutoff, and Env amount sweeps the cutoff up by as much as 6 octaves, following the filter envelope.</p>
       <p><b>Mod 1 and Mod 2</b> are low-frequency oscillators (0.1 to 20 Hz). Point each at pitch (vibrato), filter cutoff (wah and wobble), volume (tremolo) or pan (left-right movement), and set how fast and how deep.</p>
+      <p><b>Effects</b> run on everything, in the order chorus, delay, reverb. <b>Delay:</b> slapback (one quick echo), echo, ping-pong (echoes bounce left and right) or tape (echoes get darker and wobble). Its time follows the tempo: one and a half steps. <b>Reverb:</b> room, plate, hall or space, from shortest to longest. <b>Chorus:</b> chorus, ensemble (three voices, wider) or flanger (a sweeping jet sound). Amount sets how much of each you hear; 0 turns it off.</p>
+      <h3>Sounds, patterns and patches</h3>
+      <p>A <b>sound</b> is how it sounds: oscillator, envelopes, filter, modulators and effects. A <b>pattern</b> is the maths: source, start, scale, mapping, arpeggio, octaves, notes at once and tempo. A <b>patch</b> is the whole board, sound and pattern together (and volume). Mix any sound with any pattern. Pick from a list or step with ◀ ▶; + saves what you have now under a name, and ✕ deletes one of yours (click it twice). Change a knob after loading and the name shows "edited". Saved items live in this browser only.</p>
       <h3>Controls</h3>
-      <p>Space always plays and pauses, except while you type a patch name. Drag a knob up or down (hold Shift for fine steps), scroll on it, or focus it and use the arrow keys. Double-click a knob to reset it. Click the screen-style boxes to pick from a list, or step with the arrows. Click a key on the keyboard to hear it. Picking a patch loads it straight away; Delete asks once more before removing one of yours.</p>
+      <p>Space always plays and pauses, except while you type a name. Drag a knob up or down (hold Shift for fine steps), scroll on it, or focus it and use the arrow keys. Double-click a knob to reset it. Click the screen-style boxes to pick from a list, or step with the arrows. Click a key on the keyboard to hear it.</p>
+      <p class="credit">By <b>Yoav Vollansky</b></p>
     </div>
   </dialog>
 </main>
@@ -512,6 +539,7 @@ body.simple .dlg .msg { color: var(--s-accent2); }
     ftype: "lowpass", cutoff: 100, res: 0, famt: 0, fatk: 0, fdec: 300, fsus: 100, frel: 300,
     l1dest: "off", l1shape: "sine", l1rate: 50, l1depth: 30,
     l2dest: "off", l2shape: "triangle", l2rate: 30, l2depth: 30,
+    dlyType: "echo", dlyAmt: 0, revType: "hall", revAmt: 0, choType: "chorus", choAmt: 0,
   };
   const DEFAULTS = Object.freeze({ ...state }); // a patch only needs the keys it changes
   const KEYS = Object.keys(state);
@@ -526,6 +554,7 @@ body.simple .dlg .msg { color: var(--s-accent2); }
     tempo: v => `${v}/MIN`, vol: pct, atk: ms, dec: ms, sus: pct, rel: ms,
     cutoff: v => hzText(cutoffHz(v)), res: pct, famt: v => `${(v * 0.06).toFixed(1)} OCT`, fatk: ms, fdec: ms, fsus: pct, frel: ms,
     l1rate: v => hzText(lfoHz(v)), l1depth: pct, l2rate: v => hzText(lfoHz(v)), l2depth: pct,
+    dlyAmt: pct, revAmt: pct, choAmt: pct,
   };
 
   // Every setting, in the order the simple view lists them. [value, text, short text for the panel]
@@ -565,6 +594,13 @@ body.simple .dlg .msg { color: var(--s-accent2); }
     { id: "l2shape", label: "Mod 2 shape", options: MOD_SHAPES },
     { id: "l2rate", label: "Mod 2 rate", range: [0, 100, 1] },
     { id: "l2depth", label: "Mod 2 depth", range: [0, 100, 1] },
+    { group: "Effects" },
+    { id: "dlyType", label: "Delay type", options: [["slap", "Slapback", "SLAP"], ["echo", "Echo", "ECHO"], ["pingpong", "Ping-pong", "PING-PONG"], ["tape", "Tape echo", "TAPE"]] },
+    { id: "dlyAmt", label: "Delay amount", range: [0, 100, 1] },
+    { id: "revType", label: "Reverb type", options: [["room", "Room", "ROOM"], ["plate", "Plate", "PLATE"], ["hall", "Hall", "HALL"], ["space", "Space", "SPACE"]] },
+    { id: "revAmt", label: "Reverb amount", range: [0, 100, 1] },
+    { id: "choType", label: "Chorus type", options: [["chorus", "Chorus", "CHORUS"], ["ensemble", "Ensemble", "ENSEMBLE"], ["flanger", "Flanger", "FLANGER"]] },
+    { id: "choAmt", label: "Chorus amount", range: [0, 100, 1] },
   ];
   function buildControls() {
     const grid = $("sgrid");
@@ -738,7 +774,7 @@ body.simple .dlg .msg { color: var(--s-accent2); }
     };
   }
 
-  // ---------- audio: voice = osc -> filter -> amp; master -> tremolo -> pan -> out; two LFOs ----------
+  // ---------- audio: voice = osc -> filter -> amp; master -> tremolo -> pan -> chorus -> delay -> reverb -> out; two LFOs ----------
   let ctx = null, master = null, trem = null, panner = null, timer = null, nextTime = 0, stream = null;
   let playing = false, preview = true;
   const queue = [], history = [], lfos = [];
@@ -780,10 +816,131 @@ body.simple .dlg .msg { color: var(--s-accent2); }
     else if (what === "depth") { L.amt.gain.setTargetAtTime(lfoAmount(i), ctx.currentTime, 0.02); updateTremBase(); }
     else routeLfo(i);
   }
+
+  // ---------- effects ----------
+  // Each effect is an insert: input -> dry -> out, plus input -> send -> (the effect's own nodes) -> ret -> out.
+  // Changing the type rebuilds only the nodes between send and ret; changing the amount only moves gains.
+  const fx = {};
+  // Chorus voices: [base delay s, sweep depth s, LFO Hz, pan]. Flanger feeds back, so its delay stays above
+  // one audio block (about 3 ms), the shortest delay a feedback loop allows.
+  const CHORUS = {
+    chorus: { voices: [[0.018, 0.003, 0.7, -0.6], [0.024, 0.0035, 0.93, 0.6]] },
+    ensemble: { voices: [[0.012, 0.0025, 0.55, -0.85], [0.019, 0.003, 0.8, 0], [0.026, 0.0035, 1.15, 0.85]] },
+    flanger: { voices: [[0.005, 0.0022, 0.2, 0]], fb: [0.35, 0.4] },
+  };
+  const DELAY_FB = { slap: [0.05, 0.15], echo: [0.25, 0.45], pingpong: [0.3, 0.4], tape: [0.3, 0.45] }; // feedback = a + b * amount
+  // Reverb impulse: noise that decays to -60 dB over `len` seconds, after `pre` seconds of silence,
+  // getting darker as it decays (`damp`).
+  const REVERBS = { room: { len: 0.8, pre: 0.004, damp: 0.35 }, plate: { len: 1.8, pre: 0, damp: 0.1 }, hall: { len: 3, pre: 0.02, damp: 0.5 }, space: { len: 7, pre: 0.035, damp: 0.6 } };
+  const impulses = {};
+  function impulse(type) {
+    if (impulses[type]) return impulses[type];
+    const p = REVERBS[type], sr = ctx.sampleRate, pre = Math.floor(sr * p.pre), n = pre + Math.floor(sr * p.len);
+    const buf = ctx.createBuffer(2, n, sr);
+    for (let ch = 0; ch < 2; ch++) {
+      const data = buf.getChannelData(ch);
+      let y = 0;
+      for (let i = pre; i < n; i++) {
+        const x = (i - pre) / (n - pre);
+        const c = Math.max(0.04, 0.9 - p.damp * 0.85 * x); // one-pole low-pass that closes as the tail decays
+        y += c * (Math.random() * 2 - 1 - y);
+        data[i] = y * Math.exp(-6.9 * x);
+      }
+    }
+    return (impulses[type] = buf); // the convolver normalises loudness, so every type sits at a similar level
+  }
+  const fxAmt = k => state[k + "Amt"] / 100;
+  const delaySecs = () => (state.dlyType === "slap" ? 0.09 : Math.min(2, Math.max(0.06, 1.5 * 60 / state.tempo)));
+  function makeSlot(input) {
+    const s = { dry: ctx.createGain(), send: ctx.createGain(), ret: ctx.createGain(), out: ctx.createGain(), type: null, nodes: [], oscs: [], mods: [], fbs: [], delays: [] };
+    s.ret.gain.value = 0;
+    input.connect(s.dry).connect(s.out); input.connect(s.send); s.ret.connect(s.out);
+    return s;
+  }
+  function panned(src, pan, add) {
+    if (!pan || !ctx.createStereoPanner) return src;
+    const p = add(ctx.createStereoPanner()); p.pan.value = pan;
+    src.connect(p);
+    return p;
+  }
+  function lfoInto(param, hz, depth, s, add, scaled) {
+    const o = add(ctx.createOscillator()), g = add(ctx.createGain());
+    o.frequency.value = hz; g.gain.value = depth;
+    o.connect(g).connect(param); o.start();
+    s.oscs.push(o);
+    if (scaled) s.mods.push([g, depth]);
+  }
+  const BUILD = {
+    cho(s, type, add) {
+      const V = CHORUS[type];
+      V.voices.forEach(([d, depth, hz, pan]) => {
+        const dl = add(ctx.createDelay(0.1)); dl.delayTime.value = d;
+        lfoInto(dl.delayTime, hz, depth, s, add, true);
+        s.send.connect(dl);
+        if (V.fb) { const fb = add(ctx.createGain()); dl.connect(fb).connect(dl); s.fbs.push([fb, ...V.fb]); }
+        panned(dl, pan, add).connect(s.ret);
+      });
+    },
+    dly(s, type, add) {
+      const [a, b] = DELAY_FB[type];
+      const line = () => { const d = add(ctx.createDelay(2.5)); d.delayTime.value = delaySecs(); s.delays.push(d); return d; };
+      if (type === "pingpong") {
+        // Left echoes, then right, then left again: only the right-to-left leg loses level.
+        const L = line(), R = line(), back = add(ctx.createGain());
+        s.send.connect(L); L.connect(R); R.connect(back).connect(L);
+        s.fbs.push([back, a, b]);
+        panned(L, -1, add).connect(s.ret); panned(R, 1, add).connect(s.ret);
+        return;
+      }
+      const d = line(), fb = add(ctx.createGain());
+      s.fbs.push([fb, a, b]);
+      s.send.connect(d);
+      let tap = d;
+      if (type === "tape") {
+        const lp = add(ctx.createBiquadFilter()), hp = add(ctx.createBiquadFilter());
+        lp.type = "lowpass"; lp.frequency.value = 2600; hp.type = "highpass"; hp.frequency.value = 180;
+        d.connect(lp).connect(hp); tap = hp;
+        lfoInto(d.delayTime, 0.55, 0.0025, s, add, false); // wow: the "tape" speed drifts
+      }
+      tap.connect(fb).connect(d); tap.connect(s.ret);
+    },
+    rev(s, type, add) {
+      const c = add(ctx.createConvolver());
+      c.buffer = impulse(type);
+      s.send.connect(c); c.connect(s.ret);
+    },
+  };
+  function setFxAmt(k) {
+    if (!ctx) return;
+    const s = fx[k], a = fxAmt(k), t = ctx.currentTime;
+    const wet = k === "dly" ? 0.65 * a : k === "rev" ? 0.9 * a : (s.type === "flanger" ? 0.8 : 1) * a;
+    s.ret.gain.setTargetAtTime(wet, t, 0.03);
+    s.dry.gain.setTargetAtTime(k === "dly" ? 1 : 1 - 0.3 * a, t, 0.03);
+    s.mods.forEach(([g, depth]) => g.gain.setTargetAtTime(depth * (0.4 + 0.6 * a), t, 0.03));
+    s.fbs.forEach(([g, base, span]) => g.gain.setTargetAtTime(base + span * a, t, 0.03));
+  }
+  function buildFx(k) {
+    if (!ctx) return;
+    const s = fx[k], type = state[k + "Type"];
+    if (s.type !== type) {
+      s.send.disconnect();
+      s.oscs.forEach(o => o.stop());
+      s.nodes.forEach(n => n.disconnect());
+      Object.assign(s, { type, nodes: [], oscs: [], mods: [], fbs: [], delays: [] });
+      BUILD[k](s, type, n => (s.nodes.push(n), n));
+    }
+    setFxAmt(k);
+  }
+  function updateDelayTime() {
+    if (ctx) fx.dly.delays.forEach(d => d.delayTime.setTargetAtTime(delaySecs(), ctx.currentTime, 0.05));
+  }
+
   function applyAudioState() {
     if (!ctx) return;
     master.gain.setTargetAtTime(volGain(), ctx.currentTime, 0.02);
     [0, 1].forEach(i => { lfos[i].osc.type = lfoKey(i, "shape"); lfos[i].osc.frequency.value = lfoHz(lfoKey(i, "rate")); routeLfo(i); });
+    ["cho", "dly", "rev"].forEach(buildFx);
+    updateDelayTime();
   }
   function ensureAudio() {
     if (ctx) return;
@@ -792,7 +949,9 @@ body.simple .dlg .msg { color: var(--s-accent2); }
     trem = ctx.createGain(); trem.gain.value = 1;
     master.connect(trem);
     panner = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
-    if (panner) trem.connect(panner).connect(ctx.destination); else trem.connect(ctx.destination);
+    const pre = panner ? trem.connect(panner) : trem;
+    fx.cho = makeSlot(pre); fx.dly = makeSlot(fx.cho.out); fx.rev = makeSlot(fx.dly.out);
+    fx.rev.out.connect(ctx.destination);
     [0, 1].forEach(i => {
       const osc = ctx.createOscillator(), amt = ctx.createGain();
       amt.gain.value = 0;
@@ -1211,7 +1370,14 @@ body.simple .dlg .msg { color: var(--s-accent2); }
   // ---------- wiring: every control writes its value into state, then its side effect runs ----------
   function onSetting(k) {
     switch (k) {
-      case "tempo": case "atk": case "dec": case "sus": case "rel": drawEnvelope(); break;
+      case "tempo": drawEnvelope(); updateDelayTime(); break;
+      case "atk": case "dec": case "sus": case "rel": drawEnvelope(); break;
+      case "dlyType": buildFx("dly"); updateDelayTime(); break;
+      case "revType": buildFx("rev"); break;
+      case "choType": buildFx("cho"); break;
+      case "dlyAmt": setFxAmt("dly"); break;
+      case "revAmt": setFxAmt("rev"); break;
+      case "choAmt": setFxAmt("cho"); break;
       case "vol": if (ctx) master.gain.setTargetAtTime(volGain(), ctx.currentTime, 0.02); break;
       case "scale": case "octaves": case "dir": case "voices": case "mode": settingsChanged(); break;
       case "source":
@@ -1231,7 +1397,7 @@ body.simple .dlg .msg { color: var(--s-accent2); }
     KEYS.forEach(k => {
       const el = $(k), isNum = typeof DEFAULTS[k] === "number";
       const ev = el.tagName === "SELECT" || el.type === "number" ? "change" : "input";
-      el.addEventListener(ev, () => { state[k] = isNum ? +el.value : el.value; onSetting(k); });
+      el.addEventListener(ev, () => { state[k] = isNum ? +el.value : el.value; onSetting(k); markEdited(k); });
     });
     $("play").addEventListener("click", () => (playing ? stop() : play()));
     $("restart").addEventListener("click", restart);
@@ -1260,117 +1426,230 @@ body.simple .dlg .msg { color: var(--s-accent2); }
     new ResizeObserver(sizeKeyboard).observe(document.querySelector(".kbwrap"));
   }
 
-  // ---------- patches: factory (built in) + saved (localStorage, this browser only) ----------
-  // Factory patches list only what differs from DEFAULTS.
-  const STORE = "prime-melody-presets";
-  const FACTORY = {
-    "Music box":              { wave: "sine", tempo: 260, octaves: 2, atk: 0, dec: 400, sus: 0, rel: 700 },
-    "Pentatonic rain":        { scale: "pentaMaj", wave: "sine", tempo: 360, start: 1009, octaves: 3, dir: "random", atk: 5, dec: 220, sus: 15, rel: 1200, vol: 65, l1dest: "pan", l1rate: 20, l1depth: 60 },
-    "Blues chords":           { scale: "blues", wave: "sawtooth", tempo: 110, start: 101, octaves: 2, dir: "up", voices: 3, atk: 30, dec: 350, sus: 55, rel: 450, vol: 60, cutoff: 55, res: 35, famt: 40, fatk: 20, fdec: 400, fsus: 30, frel: 400, l1dest: "cutoff", l1rate: 25, l1depth: 25 },
-    "Acid primes":            { scale: "minor", wave: "sawtooth", tempo: 480, octaves: 2, atk: 0, dec: 200, sus: 60, rel: 60, vol: 55, cutoff: 25, res: 80, famt: 70, fatk: 0, fdec: 180, fsus: 0, frel: 100, l1dest: "cutoff", l1shape: "triangle", l1rate: 20, l1depth: 30 },
-    "Chiptune run":           { scale: "minor", wave: "square", tempo: 540, octaves: 2, dir: "updown", atk: 0, dec: 70, sus: 35, rel: 30, vol: 55, l1dest: "pitch", l1rate: 70, l1depth: 15 },
-    "Hirajoshi garden":       { scale: "hirajoshi", tempo: 140, start: 2003, octaves: 2, dir: "down", voices: 2, atk: 150, dec: 700, sus: 40, rel: 1800 },
-    "Whole-tone dream":       { scale: "whole", wave: "sine", tempo: 190, start: 7919, octaves: 3, voices: 2, atk: 250, dec: 500, sus: 55, rel: 1400, vol: 65, l1dest: "pitch", l1rate: 45, l1depth: 12 },
-    "Dirichlet pad (mod 12)": { mode: "mod", scale: "chromatic", tempo: 70, start: 5, voices: 4, atk: 700, dec: 900, sus: 70, rel: 2600, vol: 65, cutoff: 60, famt: 20, fatk: 800, fdec: 1200, fsus: 50, frel: 2000 },
-    "A million and up":       { scale: "dorian", tempo: 300, start: 1000000, atk: 5, dec: 180, sus: 40, rel: 250 },
-    "Golden ratio":           { source: "phi", scale: "pentaMaj", wave: "sine", tempo: 240, start: 1, octaves: 2, atk: 10, dec: 300, sus: 30, rel: 900, l1dest: "pan", l1rate: 15, l1depth: 70 },
-    "Fibonacci spiral":       { source: "fib", tempo: 300, start: 1, octaves: 3, dir: "up", atk: 5, dec: 200, sus: 40, rel: 400 },
-    "Pisano loop (mod 7)":    { source: "fib", mode: "mod", tempo: 200, start: 1, atk: 5, dec: 250, sus: 30, rel: 300 },
-    "Wobble Fibonacci":       { source: "fib", scale: "pentaMin", wave: "square", tempo: 200, start: 1, octaves: 2, atk: 5, dec: 300, sus: 70, rel: 200, vol: 55, cutoff: 35, res: 60, famt: 20, l1dest: "cutoff", l1rate: 55, l1depth: 65 },
-    "π in hirajoshi":         { source: "pi", scale: "hirajoshi", tempo: 180, start: 1, octaves: 2, voices: 2, atk: 80, dec: 600, sus: 40, rel: 1500 },
-    "e chiptune":             { source: "e", scale: "minor", wave: "square", tempo: 480, start: 1, octaves: 2, dir: "updown", atk: 0, dec: 90, sus: 30, rel: 40, vol: 55 },
-    "Tremolo e":              { source: "e", scale: "dorian", tempo: 160, start: 1, voices: 2, atk: 100, dec: 500, sus: 60, rel: 1200, l1dest: "volume", l1rate: 62, l1depth: 70, l2dest: "pan", l2rate: 25, l2depth: 80 },
-    "√2 music box":           { source: "sqrt2", wave: "sine", tempo: 280, start: 1, octaves: 2, atk: 0, dec: 450, sus: 0, rel: 800 },
-    "Collatz hailstones":     { source: "collatz", scale: "blues", wave: "sawtooth", tempo: 360, start: 27, octaves: 2, atk: 5, dec: 150, sus: 40, rel: 200, vol: 55, cutoff: 50, res: 40, famt: 35, fdec: 250, fsus: 20 },
-    "Recamán leaps (mod 14)": { source: "recaman", mode: "mod", scale: "dorian", tempo: 260, start: 1, octaves: 2, atk: 5, dec: 300, sus: 30, rel: 500 },
+  // ---------- memory: sounds, patterns and patches (a patch is the whole board). Saved ones live in localStorage. ----------
+  const PATTERN_KEYS = ["source", "start", "mode", "scale", "dir", "voices", "octaves", "tempo"];
+  const SOUND_KEYS = KEYS.filter(k => !PATTERN_KEYS.includes(k) && k !== "vol");
+  // Factory sounds and patterns list only what differs from DEFAULTS.
+  const FACTORY_SOUNDS = {
+    "Soft triangle":  {},
+    "Music box":      { wave: "sine", atk: 0, dec: 400, sus: 0, rel: 700, revType: "room", revAmt: 30 },
+    "Pluck":          { atk: 5, dec: 180, sus: 40, rel: 250 },
+    "Raindrops":      { wave: "sine", atk: 5, dec: 220, sus: 15, rel: 1200, l1dest: "pan", l1rate: 20, l1depth: 60, dlyType: "pingpong", dlyAmt: 35, revType: "hall", revAmt: 35 },
+    "Floating bell":  { wave: "sine", atk: 10, dec: 300, sus: 30, rel: 900, l1dest: "pan", l1rate: 15, l1depth: 70, revType: "plate", revAmt: 30 },
+    "Slow bloom":     { atk: 150, dec: 700, sus: 40, rel: 1800, dlyType: "tape", dlyAmt: 30, revType: "plate", revAmt: 35 },
+    "Dream":          { wave: "sine", atk: 250, dec: 500, sus: 55, rel: 1400, l1dest: "pitch", l1rate: 45, l1depth: 12, choType: "ensemble", choAmt: 60, revType: "space", revAmt: 45 },
+    "Dark pad":       { atk: 700, dec: 900, sus: 70, rel: 2600, cutoff: 60, famt: 20, fatk: 800, fdec: 1200, fsus: 50, frel: 2000, choAmt: 50, revType: "hall", revAmt: 50 },
+    "Tremolo keys":   { atk: 100, dec: 500, sus: 60, rel: 1200, l1dest: "volume", l1rate: 62, l1depth: 70, l2dest: "pan", l2rate: 25, l2depth: 80, revType: "room", revAmt: 25 },
+    "Blues keys":     { wave: "sawtooth", atk: 30, dec: 350, sus: 55, rel: 450, cutoff: 55, res: 35, famt: 40, fatk: 20, fdec: 400, fsus: 30, frel: 400, l1dest: "cutoff", l1rate: 25, l1depth: 25, choAmt: 40, revType: "room", revAmt: 25 },
+    "Acid bass":      { wave: "sawtooth", atk: 0, dec: 200, sus: 60, rel: 60, cutoff: 25, res: 80, famt: 70, fatk: 0, fdec: 180, fsus: 0, frel: 100, l1dest: "cutoff", l1shape: "triangle", l1rate: 20, l1depth: 30, dlyAmt: 25 },
+    "Saw stab":       { wave: "sawtooth", atk: 5, dec: 150, sus: 40, rel: 200, cutoff: 50, res: 40, famt: 35, fdec: 250, fsus: 20 },
+    "Jet flanger":    { wave: "sawtooth", atk: 20, dec: 300, sus: 60, rel: 400, cutoff: 70, choType: "flanger", choAmt: 70 },
+    "Wobble":         { wave: "square", atk: 5, dec: 300, sus: 70, rel: 200, cutoff: 35, res: 60, famt: 20, l1dest: "cutoff", l1rate: 55, l1depth: 65 },
+    "Chip lead":      { wave: "square", atk: 0, dec: 70, sus: 35, rel: 30, l1dest: "pitch", l1rate: 70, l1depth: 15, dlyType: "slap", dlyAmt: 30 },
   };
-  const say = msg => { $("presetMsg").textContent = msg; };
-  function readPresets() {
-    try { return JSON.parse(localStorage.getItem(STORE) || "{}") || {}; } catch { return null; }
+  const FACTORY_PATTERNS = {
+    "Primes from 2":               {},
+    "Primes, two octaves":         { tempo: 260, octaves: 2 },
+    "A million and up":            { scale: "dorian", tempo: 300, start: 1000000 },
+    "Pentatonic rain":             { scale: "pentaMaj", tempo: 360, start: 1009, octaves: 3, dir: "random" },
+    "Blues chords":                { scale: "blues", tempo: 110, start: 101, octaves: 2, dir: "up", voices: 3 },
+    "Minor run":                   { scale: "minor", tempo: 480, octaves: 2 },
+    "Chiptune up and down":        { scale: "minor", tempo: 540, octaves: 2, dir: "updown" },
+    "Hirajoshi garden":            { scale: "hirajoshi", tempo: 140, start: 2003, octaves: 2, dir: "down", voices: 2 },
+    "Whole-tone primes":           { scale: "whole", tempo: 190, start: 7919, octaves: 3, voices: 2 },
+    "Dirichlet (mod 12)":          { mode: "mod", scale: "chromatic", tempo: 70, start: 5, voices: 4 },
+    "Fibonacci spiral":            { source: "fib", tempo: 300, start: 1, octaves: 3, dir: "up" },
+    "Fibonacci, minor pentatonic": { source: "fib", scale: "pentaMin", tempo: 200, start: 1, octaves: 2 },
+    "Pisano loop (mod 7)":         { source: "fib", mode: "mod", tempo: 200, start: 1 },
+    "Golden ratio":                { source: "phi", scale: "pentaMaj", tempo: 240, start: 1, octaves: 2 },
+    "π in hirajoshi":              { source: "pi", scale: "hirajoshi", tempo: 180, start: 1, octaves: 2, voices: 2 },
+    "e, up and down":              { source: "e", scale: "minor", tempo: 480, start: 1, octaves: 2, dir: "updown" },
+    "e in dorian":                 { source: "e", scale: "dorian", tempo: 160, start: 1, voices: 2 },
+    "√2":                          { source: "sqrt2", tempo: 280, start: 1, octaves: 2 },
+    "Collatz hailstones":          { source: "collatz", scale: "blues", tempo: 360, start: 27, octaves: 2 },
+    "Recamán leaps (mod 14)":      { source: "recaman", mode: "mod", scale: "dorian", tempo: 260, start: 1, octaves: 2 },
+  };
+  // A factory patch is [sound, pattern, volume if not the default].
+  const FACTORY_PATCHES = {
+    "Music box":              ["Music box", "Primes, two octaves"],
+    "Pentatonic rain":        ["Raindrops", "Pentatonic rain", 65],
+    "Blues chords":           ["Blues keys", "Blues chords", 60],
+    "Acid primes":            ["Acid bass", "Minor run", 55],
+    "Chiptune run":           ["Chip lead", "Chiptune up and down", 55],
+    "Hirajoshi garden":       ["Slow bloom", "Hirajoshi garden"],
+    "Whole-tone dream":       ["Dream", "Whole-tone primes", 65],
+    "Dirichlet pad (mod 12)": ["Dark pad", "Dirichlet (mod 12)", 65],
+    "Jet primes":             ["Jet flanger", "Primes from 2", 60],
+    "A million and up":       ["Pluck", "A million and up"],
+    "Golden ratio":           ["Floating bell", "Golden ratio"],
+    "Fibonacci spiral":       ["Pluck", "Fibonacci spiral"],
+    "Pisano loop (mod 7)":    ["Pluck", "Pisano loop (mod 7)"],
+    "Wobble Fibonacci":       ["Wobble", "Fibonacci, minor pentatonic", 55],
+    "π in hirajoshi":         ["Slow bloom", "π in hirajoshi"],
+    "e chiptune":             ["Chip lead", "e, up and down", 55],
+    "Tremolo e":              ["Tremolo keys", "e in dorian"],
+    "√2 music box":           ["Music box", "√2"],
+    "Collatz hailstones":     ["Saw stab", "Collatz hailstones", 55],
+    "Recamán leaps (mod 14)": ["Pluck", "Recamán leaps (mod 14)"],
+  };
+  const MEM = {
+    patch:   { label: "Patch", store: "prime-melodies-patches", keys: KEYS, factory: {},
+               note: "Saves the whole board: the sound, the pattern and the volume." },
+    sound:   { label: "Sound", store: "prime-melodies-sounds", keys: SOUND_KEYS, factory: FACTORY_SOUNDS,
+               note: "Saves the oscillator, both envelopes, the filter, the modulators and the effects." },
+    pattern: { label: "Pattern", store: "prime-melodies-patterns", keys: PATTERN_KEYS, factory: FACTORY_PATTERNS,
+               note: "Saves the source, start, mapping, scale, arpeggio, octaves, notes at once and tempo." },
+  };
+  // A stored patch is { values, sound, pattern }: every setting, plus the sound and pattern it was built from (or null).
+  Object.entries(FACTORY_PATCHES).forEach(([name, [snd, pat, vol]]) => {
+    MEM.patch.factory[name] = { values: { ...FACTORY_SOUNDS[snd], ...FACTORY_PATTERNS[pat], ...(vol ? { vol } : {}) }, sound: "f:" + snd, pattern: "f:" + pat };
+  });
+  const OLD_STORE = "prime-melody-presets"; // before the split, saved patches held the whole board under this key
+  const itemValues = (kind, item) => (kind === "patch" ? item.values : item);
+  const storageError = "Could not save: this browser is blocking storage for this page (a private window can do this).";
+
+  function readMem(kind) {
+    try {
+      const raw = localStorage.getItem(MEM[kind].store);
+      if (raw === null && kind === "patch") {
+        // First visit since the split: earlier saved patches show up as patches (and are kept on the next save).
+        const old = JSON.parse(localStorage.getItem(OLD_STORE) || "{}") || {};
+        return Object.fromEntries(Object.entries(old).map(([n, v]) => [n, { values: v, sound: null, pattern: null }]));
+      }
+      return JSON.parse(raw || "{}") || {};
+    } catch { return null; }
   }
-  function writePresets(p) {
-    try { localStorage.setItem(STORE, JSON.stringify(p)); return true; } catch { return false; }
+  function writeMem(kind, items) {
+    try { localStorage.setItem(MEM[kind].store, JSON.stringify(items)); return true; } catch { return false; }
   }
-  function refreshPresetList(selected) {
-    const list = $("presetList"), names = Object.keys(readPresets() || {}).sort((a, b) => a.localeCompare(b));
-    list.innerHTML = "";
-    list.append(new Option("Choose a patch…", ""));
+  const hasOption = (sel, v) => [...sel.options].some(o => o.value === v);
+
+  // Each bank remembers what was last loaded (`loaded`, e.g. "f:Music box") and whether a knob has moved since (`edited`).
+  // The list shows the loaded name, or "<name> · edited", or a prompt when nothing is loaded.
+  function showMem(kind) {
+    const m = MEM[kind];
+    if (m.loaded && !hasOption(m.sel, m.loaded)) m.loaded = null;
+    m.sel.options[0].text = m.loaded && m.edited ? `${m.loaded.slice(2)} · edited` : `Choose a ${m.label.toLowerCase()}…`;
+    m.sel.value = m.loaded && !m.edited ? m.loaded : "";
+    m.del.disabled = !(m.loaded && m.loaded.startsWith("u:"));
+    disarm(m);
+  }
+  function refreshMem(kind) {
+    const m = MEM[kind], names = Object.keys(readMem(kind) || {}).sort((a, b) => a.localeCompare(b));
+    m.sel.innerHTML = "";
+    m.sel.append(new Option("", ""));
     const factory = document.createElement("optgroup"); factory.label = "Factory";
-    Object.keys(FACTORY).forEach(n => factory.append(new Option(n, "f:" + n)));
+    Object.keys(m.factory).forEach(n => factory.append(new Option(n, "f:" + n)));
     const saved = document.createElement("optgroup"); saved.label = names.length ? "Saved" : "Saved (none yet)";
     names.forEach(n => saved.append(new Option(n, "u:" + n)));
-    list.append(factory, saved);
-    list.value = selected && [...list.options].some(o => o.value === selected) ? selected : "";
-    updatePatchButtons();
+    m.sel.append(factory, saved);
+    showMem(kind);
   }
-  function updatePatchButtons() { $("deletePreset").disabled = !$("presetList").value.startsWith("u:"); }
-  function applyConfig(raw) {
-    const cfg = { ...DEFAULTS, ...raw }; // anything a patch doesn't mention (older patches included) gets the default
-    KEYS.forEach(k => {
+  function markEdited(k) {
+    const kinds = k === "vol" ? ["patch"] : PATTERN_KEYS.includes(k) ? ["pattern", "patch"] : ["sound", "patch"];
+    kinds.forEach(kind => { const m = MEM[kind]; if (m.loaded && !m.edited) { m.edited = true; showMem(kind); } });
+  }
+
+  function applyValues(kind, raw) {
+    MEM[kind].keys.forEach(k => {
       const el = $(k), isNum = typeof DEFAULTS[k] === "number";
-      el.value = cfg[k];
-      // a select ignores values it has no option for, so read back what actually took
-      state[k] = isNum ? +el.value : el.value;
+      el.value = k in raw ? raw[k] : DEFAULTS[k];
+      state[k] = isNum ? +el.value : el.value; // a select ignores values it has no option for, so read back what took
     });
-    state.start = clampStart(state.start); $("start").value = state.start;
+    if (kind !== "sound") { state.start = clampStart(state.start); $("start").value = state.start; }
     applyAudioState();
     drawEnvelope();
     syncAll();
+    if (kind === "sound") return; // only the sound changed: the sequence carries on where it is
     if (playing) { buildKeyboard(); updateHint(); restart(); } else settingsChanged();
   }
-  const storageError = "Could not save: this browser is blocking storage for this page (a private window can do this).";
-  function savePreset() {
-    const name = $("presetName").value.trim(), msg = $("saveMsg");
+  function loadMem(kind, v) {
+    const m = MEM[kind], name = v.slice(2);
+    const item = v.startsWith("f:") ? m.factory[name] : (readMem(kind) || {})[name];
+    if (!item) { m.loaded = null; refreshMem(kind); return; }
+    applyValues(kind, itemValues(kind, item));
+    m.loaded = v; m.edited = false; showMem(kind);
+    if (kind === "patch") {
+      ["sound", "pattern"].forEach(part => { MEM[part].loaded = item[part] || null; MEM[part].edited = false; showMem(part); });
+    } else {
+      const P = MEM.patch; // the board no longer matches the loaded patch
+      if (P.loaded && !P.edited) { P.edited = true; showMem("patch"); }
+    }
+  }
+  function stepMem(kind, dir) {
+    const m = MEM[kind], vals = [...m.sel.options].map(o => o.value).filter(Boolean);
+    if (!vals.length) return;
+    const i = vals.indexOf(m.loaded);
+    loadMem(kind, vals[i < 0 ? (dir > 0 ? 0 : vals.length - 1) : (i + dir + vals.length) % vals.length]);
+  }
+
+  let saveKind = "patch";
+  function openSave(kind) {
+    const m = MEM[kind];
+    saveKind = kind;
+    $("saveTitle").textContent = `Save ${m.label.toLowerCase()}`;
+    $("saveNote").textContent = `${m.note} Saved in this browser only. Using an existing name replaces it.`;
+    $("presetName").value = m.loaded && m.loaded.startsWith("u:") ? m.loaded.slice(2) : "";
+    $("saveMsg").textContent = "";
+    $("saveDlg").showModal();
+    $("presetName").focus();
+  }
+  function saveMem() {
+    const kind = saveKind, m = MEM[kind], name = $("presetName").value.trim(), msg = $("saveMsg");
     if (!name) { msg.textContent = "Type a name first."; $("presetName").focus(); return; }
-    const p = readPresets();
-    if (!p) { msg.textContent = storageError; return; }
-    const existed = name in p;
-    p[name] = Object.fromEntries(KEYS.map(k => [k, state[k]]));
-    if (!writePresets(p)) { msg.textContent = storageError; return; }
-    refreshPresetList("u:" + name);
-    say(existed ? `Replaced "${name}".` : `Saved "${name}".`);
+    const items = readMem(kind);
+    if (!items) { msg.textContent = storageError; return; }
+    const values = Object.fromEntries(m.keys.map(k => [k, state[k]]));
+    const ref = part => (MEM[part].loaded && !MEM[part].edited ? MEM[part].loaded : null);
+    items[name] = kind === "patch" ? { values, sound: ref("sound"), pattern: ref("pattern") } : values;
+    if (!writeMem(kind, items)) { msg.textContent = storageError; return; }
+    m.loaded = "u:" + name; m.edited = false;
+    refreshMem(kind);
     $("saveDlg").close();
   }
-  function loadPreset(v) {
-    const name = v.slice(2), isFactory = v.startsWith("f:");
-    const cfg = isFactory ? FACTORY[name] : (readPresets() || {})[name];
-    if (!cfg) { say("That patch is gone. Pick another."); refreshPresetList(); return; }
-    applyConfig(cfg);
-    say(`Loaded "${name}".`);
+  function disarm(m) {
+    m.armed = null;
+    m.del.textContent = "✕"; m.del.classList.remove("armed");
   }
-  let deleteArmed = null;
-  function deletePreset() {
-    const v = $("presetList").value, btn = $("deletePreset");
-    if (!v.startsWith("u:")) return;
-    if (deleteArmed !== v) {
-      deleteArmed = v; btn.textContent = "Sure?";
-      setTimeout(() => { if (deleteArmed === v) { deleteArmed = null; btn.textContent = "Delete"; } }, 3000);
+  // ✕ deletes the loaded saved item, after a second click within 3 seconds.
+  function deleteMem(kind) {
+    const m = MEM[kind], v = m.loaded;
+    if (!v || !v.startsWith("u:")) return;
+    if (m.armed !== v) {
+      m.armed = v; m.del.textContent = "Sure?"; m.del.classList.add("armed");
+      setTimeout(() => { if (m.armed === v) disarm(m); }, 3000);
       return;
     }
-    deleteArmed = null; btn.textContent = "Delete";
-    const name = v.slice(2), p = readPresets();
-    if (!p || !(name in p)) return;
-    delete p[name];
-    if (!writePresets(p)) { say(storageError); return; }
-    refreshPresetList();
-    say(`Deleted "${name}".`);
+    disarm(m);
+    const items = readMem(kind);
+    if (!items || !(v.slice(2) in items)) return;
+    delete items[v.slice(2)];
+    if (!writeMem(kind, items)) { m.del.title = storageError; return; }
+    m.loaded = null; m.edited = false;
+    refreshMem(kind);
   }
-  function wirePatches() {
-    $("presetList").addEventListener("change", e => {
-      updatePatchButtons();
-      deleteArmed = null; $("deletePreset").textContent = "Delete";
-      if (e.target.value) loadPreset(e.target.value);
+  function initMemory() {
+    document.querySelectorAll(".mem").forEach(el => {
+      const kind = el.dataset.kind, m = MEM[kind], l = m.label.toLowerCase();
+      el.innerHTML = `<span class="mini">${m.label}</span>` +
+        `<button type="button" class="hw" aria-label="Previous ${l}">◀</button>` +
+        `<select class="lcd" aria-label="${m.label}"></select>` +
+        `<button type="button" class="hw" aria-label="Next ${l}">▶</button>` +
+        `<button type="button" class="hw" title="Save the current ${l} as…" aria-label="Save the current ${l} as…">+</button>` +
+        `<button type="button" class="hw del" title="Delete this saved ${l}" aria-label="Delete this saved ${l}">✕</button>`;
+      const [prev, next, save, del] = el.querySelectorAll("button");
+      Object.assign(m, { sel: el.querySelector("select"), del, loaded: null, edited: false, armed: null });
+      prev.addEventListener("click", () => stepMem(kind, -1));
+      next.addEventListener("click", () => stepMem(kind, 1));
+      m.sel.addEventListener("change", () => (m.sel.value ? loadMem(kind, m.sel.value) : showMem(kind)));
+      save.addEventListener("click", () => openSave(kind));
+      del.addEventListener("click", () => deleteMem(kind));
+      refreshMem(kind);
     });
-    $("deletePreset").addEventListener("click", deletePreset);
-    $("saveOpen").addEventListener("click", () => {
-      const v = $("presetList").value;
-      $("presetName").value = v.startsWith("u:") ? v.slice(2) : "";
-      $("saveMsg").textContent = "";
-      $("saveDlg").showModal();
-      $("presetName").focus();
-    });
-    $("savePreset").addEventListener("click", savePreset);
-    $("presetName").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); savePreset(); } });
+  }
+  function wireDialogs() {
+    $("savePreset").addEventListener("click", saveMem);
+    $("presetName").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); saveMem(); } });
     $("saveCancel").addEventListener("click", () => $("saveDlg").close());
     $("aboutOpen").addEventListener("click", () => $("about").showModal());
     $("aboutClose").addEventListener("click", () => $("about").close());
@@ -1394,8 +1673,8 @@ body.simple .dlg .msg { color: var(--s-accent2); }
   // ---------- boot ----------
   buildControls();
   initKnobs(); initSteppers(); initBanks(); initOutputs();
-  wireSettings(); wirePatches(); initView();
-  refreshPresetList();
+  wireSettings(); wireDialogs(); initView();
+  initMemory();
   buildKeyboard();
   updateHint();
   drawEnvelope();
