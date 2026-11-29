@@ -59,7 +59,8 @@ body { background: var(--room); color: var(--silk); font-family: var(--body); fo
 .membar { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 6px 16px; min-width: 0; }
 .mem { flex: 1 1 250px; display: flex; align-items: center; gap: 4px; min-width: 0; }
 .mem .mini { width: 52px; flex: none; }
-.mem select.lcd { flex: 1 1 0; width: 0; min-width: 0; font-size: 0.76rem; }
+.mem select.lcd { flex: 1 1 0; width: 0; min-width: 110px; font-size: 0.76rem; }
+.mem[data-kind="patch"] { flex: 1.7 1 400px; }
 .mem .hw { padding: 4px 7px; font-size: 0.62rem; flex: none; }
 .mem .del.armed { color: var(--led-on); }
 .power { display: flex; align-items: center; gap: 7px; font: 600 0.68rem var(--display); letter-spacing: 0.18em; color: var(--silk-dim); }
@@ -104,7 +105,19 @@ button:focus-visible, input:focus-visible, select:focus-visible, .dial:focus-vis
   --roll-ink: var(--scr-ink); --roll-dim: var(--scr-dim); --roll-line: var(--scr-line); --roll-a: var(--scr-amber); --roll-b: var(--scr-cyan);
 }
 .screen::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.2) 0 1px, transparent 1px 3px); }
-.readout { padding: 10px 14px; border-right: 1px solid var(--scr-line); display: grid; align-content: start; gap: 3px; min-width: 0; overflow: hidden; }
+.readout { padding: 10px 12px; border-right: 1px solid var(--scr-line); display: flex; flex-direction: column; gap: 10px; min-width: 0; overflow: hidden; }
+.readbox { display: grid; align-content: start; gap: 3px; min-width: 0; padding: 8px 10px; border: 1px solid var(--scr-line); border-radius: 6px; box-shadow: inset 0 0 14px rgba(255, 182, 72, 0.06); }
+.seqsel { margin-top: auto; display: grid; gap: 5px; }
+.seqbtns { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+.seqbtn {
+  font: 0.72rem var(--mono); letter-spacing: 0.06em; color: var(--scr-dim); background: transparent; cursor: pointer;
+  border: 1px solid var(--scr-line); border-radius: 4px; padding: 5px 4px; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+}
+.seqbtn:hover { color: var(--scr-ink); }
+.seqbtn.on { color: var(--scr-ink); border-color: var(--scr-amber); text-shadow: 0 0 6px rgba(255, 182, 72, 0.55); }
+.seqon { font-size: 0.62rem; }
+.seqhint { font: 0.62rem var(--mono); color: var(--scr-dim); text-transform: uppercase; min-height: 1.4em; }
+.seq.edit2 { border-color: var(--scr-cyan); box-shadow: inset 0 0 0 1px rgba(111, 224, 208, 0.35); }
 .scr-label { font-size: 0.66rem; letter-spacing: 0.14em; color: var(--scr-dim); text-transform: uppercase; }
 .prime { font-size: 1.65rem; line-height: 1.1; word-break: break-all; font-variant-numeric: tabular-nums; }
 .prime span { color: var(--scr-dim); }
@@ -311,6 +324,10 @@ body.simple .screen { background: var(--s-surface); border: 1px solid var(--s-li
 body.simple .screen::after { display: none; }
 body.simple .rollbox { min-height: 240px; }
 body.simple .readout, body.simple .ticker { border-color: var(--s-line); }
+body.simple .readbox { border-color: var(--s-line); box-shadow: none; }
+body.simple .seqbtn { font-family: var(--body); color: var(--s-muted); border-color: var(--s-line); text-shadow: none; }
+body.simple .seqbtn.on { color: var(--s-accent); border-color: var(--s-accent); }
+body.simple .seqhint { color: var(--s-muted); font-family: var(--body); text-transform: none; }
 body.simple .scr-label, body.simple .meta, body.simple .chips, body.simple .prime span, body.simple .prime sub { color: var(--s-muted); }
 body.simple .prime span.on { color: var(--s-accent); text-shadow: none; }
 body.simple .note { font-family: var(--body); font-weight: 600; color: var(--s-accent); text-shadow: none; }
@@ -377,10 +394,21 @@ body.simple .dlg .msg { color: var(--s-accent2); }
       <div class="top">
         <section class="screen" aria-label="Display">
           <div class="readout">
-            <div id="srcLabel" class="scr-label"></div>
-            <div id="prime" class="prime"></div>
-            <div id="note" class="note"></div>
-            <div id="meta" class="meta"></div>
+            <div class="readbox">
+              <div id="srcLabel" class="scr-label"></div>
+              <div id="prime" class="prime"></div>
+              <div id="note" class="note"></div>
+              <div id="meta" class="meta"></div>
+            </div>
+            <div class="seqsel" role="group" aria-label="Sequencers">
+              <span class="scr-label">Sequencer</span>
+              <div class="seqbtns">
+                <button type="button" class="seqbtn" data-seq="1" title="Edit sequencer 1 in the panel below">SEQ 1</button>
+                <button type="button" class="seqbtn" data-seq="2" title="Edit sequencer 2 in the panel below">SEQ 2</button>
+              </div>
+              <button type="button" id="seq2On" class="seqbtn seqon" aria-pressed="false" title="When on, sequencer 2 plays osc 2 and sequencer 1 plays osc 1"><span class="led"></span>SEQ 2 FEEDS OSC 2</button>
+              <div id="seqHint" class="seqhint"></div>
+            </div>
           </div>
           <div class="rollbox"><canvas id="roll" aria-label="Piano roll of recent notes"></canvas></div>
           <div class="ticker"><span class="scr-label">Next</span><div id="chips" class="chips"></div></div>
@@ -674,6 +702,7 @@ body.simple .dlg .msg { color: var(--s-accent2); }
       <h3>Sound</h3>
       <p><b>Amp envelope</b> shapes each note's loudness: Attack, Decay, Sustain level, Release. <span id="gateHint"></span></p>
       <p><b>GM drums:</b> instead of a pitched note, each note plays a General MIDI drum or percussion sound, all 47 of them (kick, snares, toms, hi-hats, cymbals, congas, bongos, cowbell, guiro, triangle…), made inside the page. The kit decides which drum each scale note plays; more octaves reach more drums. The envelopes, filter and pitch or cutoff modulators don't apply to drums, but volume, tremolo, pan and the effects do.</p>
+      <p><b>Two sequencers:</b> normally one sequencer plays both oscillators. Turn on <b>SEQ 2 FEEDS OSC 2</b> (under the readout) and sequencer 2 plays osc 2 on its own, with its own source, formula, start, scale, mapping, arpeggio, octaves and notes at once, step for step with sequencer 1, which then plays osc 1 (or the drums). SEQ 1 and SEQ 2 choose which one the Sequencer panel edits; tempo and transpose are shared. On the roll, sequencer 2's notes are outlines. A pattern loads into, and saves from, the sequencer being edited; a patch holds both.</p>
       <p><b>Oscillators:</b> Osc 1 and Osc 2 play together, each with its own amp envelope and its own small knobs: <b>VOL</b> (volume), <b>PAN</b> (left to right) and <b>FX</b> (how much of it goes through the effects; 0% skips them). Osc 2 can be shifted by whole semitones (<b>PITCH</b>) and detuned by cents (<b>FINE</b>) for a fatter sound. It also plays over GM drums, so drums and a bass line can come from the same numbers.</p>
       <p><b>Filter:</b> every note runs through its own low-pass, high-pass or band-pass filter. Cutoff runs from 40 Hz to 18 kHz, Reso boosts the frequencies right at the cutoff, and Env amount sweeps the cutoff up by as much as 6 octaves, following the filter envelope.</p>
       <p><b>Mod 1 and Mod 2</b> are low-frequency oscillators (0.1 to 20 Hz). Point each at pitch (vibrato), filter cutoff (wah and wobble), volume (tremolo) or pan (left-right movement), and set how fast and how deep.</p>
@@ -739,6 +768,10 @@ body.simple .dlg .msg { color: var(--s-accent2); }
     l2dest: "off", l2shape: "triangle", l2rate: 30, l2depth: 30,
     dlyType: "echo", dlyAmt: 0, revType: "hall", revAmt: 0, choType: "chorus", choAmt: 0,
   };
+  // Sequencer 2 has its own copy of every sequencer setting (s2source, s2scale…). When it's on, it feeds osc 2.
+  const SEQ_KEYS = ["source", "text", "formula", "start", "mode", "scale", "dir", "voices", "octaves"];
+  SEQ_KEYS.forEach(k => { state["s2" + k] = state[k]; });
+  state.seq2 = "off";
   const DEFAULTS = Object.freeze({ ...state }); // a patch only needs the keys it changes
   const KEYS = Object.keys(state);
 
@@ -856,23 +889,29 @@ body.simple .dlg .msg { color: var(--s-accent2); }
     });
   }
 
-  const notesInScale = () => SCALES[state.scale].length;
-  const modBase = () => notesInScale() * state.octaves;
-  const digitChar = d => d.toString(notesInScale()).toUpperCase();
-  const baseShift = () => -12 * Math.floor((state.octaves - 1) / 2);
-  const isConst = () => SOURCES[state.source].kind === "const";
+  // The Sequencer panel edits one sequencer at a time; sk() maps a setting to the edited one's key.
+  let editSeq = 1;
+  const sk = k => (editSeq === 2 && SEQ_KEYS.includes(k) ? "s2" + k : k);
+  const seqCfg = i => Object.fromEntries(SEQ_KEYS.map(k => [k, state[i === 2 ? "s2" + k : k]]));
+  const cur = () => seqCfg(editSeq);
+  const seq2On = () => state.seq2 === "on";
+  const notesInScale = (c = cur()) => SCALES[c.scale].length;
+  const modBase = (c = cur()) => notesInScale(c) * c.octaves;
+  const digitChar = d => d.toString(notesInScale(seqCfg(1))).toUpperCase();
+  const baseShift = (c = seqCfg(1)) => -12 * Math.floor((c.octaves - 1) / 2);
+  const isConst = (c = cur()) => SOURCES[c.source].kind === "const";
   const fmtLabel = s => (s.length > 12 ? `${s.slice(0, 5)}…${s.slice(-4)}` : s);
 
   // value is 1..N (digits) or 1..N*octaves (mod); 1 is the scale's first note.
   // Digits: each term is lifted by (term number mod octaves), so consecutive terms climb through the range.
   // Mod: values above N land in higher octaves directly.
-  const semiFor = (value, n, mod) => {
-    const sc = SCALES[state.scale], i = value - 1;
-    const oct = mod ? Math.floor(i / sc.length) : n % state.octaves;
+  const semiFor = (value, n, mod, c) => {
+    const sc = SCALES[c.scale], i = value - 1;
+    const oct = mod ? Math.floor(i / sc.length) : n % c.octaves;
     return sc[i % sc.length] + 12 * oct;
   };
   // Transpose moves every pitched note by whole semitones (drums don't move).
-  const nameFor = semi => { const s = semi + baseShift() + state.transpose; return NAMES[((s % 12) + 12) % 12] + (4 + Math.floor(s / 12)); };
+  const nameFor = (semi, base = baseShift()) => { const s = semi + base + state.transpose; return NAMES[((s % 12) + 12) % 12] + (4 + Math.floor(s / 12)); };
 
   // ---------- constants, calculated exactly in any base with BigInt ----------
   function isqrt(n) {
@@ -1190,7 +1229,7 @@ body.simple .dlg .msg { color: var(--s-accent2); }
         : `g(x) = ${pick(RANDOM_INNER)()}\nf(n) = ${pick(RANDOM_OUTER)()}`;
       try {
         const vals = formulaValues(prog, 1, 24).filter(v => v !== null);
-        if (vals.length >= 20 && new Set(vals.map(v => ((v % 7n) + 7n) % 7n)).size >= 4 && prog !== state.formula) return prog;
+        if (vals.length >= 20 && new Set(vals.map(v => ((v % 7n) + 7n) % 7n)).size >= 4 && prog !== state[sk("formula")]) return prog;
       } catch { /* try another */ }
     }
     return "f(n) = n^2 + n + 41";
@@ -1207,7 +1246,8 @@ body.simple .dlg .msg { color: var(--s-accent2); }
   const textMsg = str => (textTerms(str).length ? "" : "Type some letters or numbers.");
 
   // ---------- number sources: each yields terms { n, src, big, label, sub?, i? } ----------
-  function* termsFrom(src, start) {
+  function* termsFrom(c) {
+    const src = c.source, start = c.start;
     const int = (n, big, sub) => ({ n, src, big, label: big.toString(), sub });
     switch (src) {
       case "primes": {
@@ -1221,7 +1261,7 @@ body.simple .dlg .msg { color: var(--s-accent2); }
       }
       case "custom": {
         let f;
-        try { f = compileProgram(state.formula); } catch { return; } // the formula box shows what's wrong
+        try { f = compileProgram(c.formula); } catch { return; } // the formula box shows what's wrong
         for (let n = start; ; n++) {
           let v = null;
           try { v = toBig(f(BigInt(n))); } catch { /* too big */ }
@@ -1229,7 +1269,7 @@ body.simple .dlg .msg { color: var(--s-accent2); }
         }
       }
       case "text": { // loops round to the beginning
-        const toks = textTerms(state.text);
+        const toks = textTerms(c.text);
         if (!toks.length) return;
         for (let n = start; ; n++) {
           const tk = toks[(n - 1) % toks.length];
@@ -1262,9 +1302,9 @@ body.simple .dlg .msg { color: var(--s-accent2); }
   }
 
   // Reorder one term's notes according to the arpeggio direction.
-  function order(group) {
+  function order(group, dir) {
     const byPitch = (a, b) => a.semi - b.semi;
-    switch (state.dir) {
+    switch (dir) {
       case "reverse": return group.slice().reverse();
       case "up": return group.slice().sort(byPitch);
       case "down": return group.slice().sort(byPitch).reverse();
@@ -1283,8 +1323,8 @@ body.simple .dlg .msg { color: var(--s-accent2); }
 
   // A stream of steps. Each step is 1-5 notes sounded together. Terms are turned into notes as late as possible,
   // so scale, mapping and direction changes apply from the next term on.
-  function makeStream(src, start) {
-    const it = termsFrom(src, start), ahead = [], buf = [];
+  function makeStream(seq) {
+    const it = termsFrom(seqCfg(seq)), ahead = [], buf = [];
     const pull = () => {
       while (ahead.length < 14) { const r = it.next(); if (r.done) break; ahead.push(r.value); }
       return ahead.shift() || null;
@@ -1293,20 +1333,21 @@ body.simple .dlg .msg { color: var(--s-accent2); }
       const term = pull();
       if (!term) return false;
       term.upcoming = ahead.slice(0, 13).map(t => t.label);
-      const N = notesInScale();
+      const c = seqCfg(seq), N = notesInScale(c);
       term.digits = term.big !== null
         ? absB(term.big).toString(N).toUpperCase() // a formula can go negative: its digits are those of |value|
         : constDigits(term.src, N, term.i + CHUNK).slice(term.i, term.i + CHUNK);
-      const mod = state.mode === "mod" && term.big !== null;
+      const mod = c.mode === "mod" && term.big !== null;
       let group;
       if (mod) {
-        const m = modBase();
+        const m = modBase(c);
         group = [{ term, pos: -1, value: Number(OPS["%"](term.big, BigInt(m))) || m }];
       } else {
         group = [...term.digits].map((c, pos) => { const d = parseInt(c, N); return { term, pos, value: d === 0 ? N : d }; });
       }
-      group.forEach(x => { x.semi = semiFor(x.value, term.n, mod); x.mod = mod; });
-      group = order(group);
+      const base = baseShift(c);
+      group.forEach(x => { x.semi = semiFor(x.value, term.n, mod, c); x.mod = mod; x.base = base; x.seq = seq; });
+      group = order(group, c.dir);
       group.forEach((x, i) => { x.accent = i === 0 && group.length > 1; });
       buf.push(...group);
       return true;
@@ -1314,17 +1355,18 @@ body.simple .dlg .msg { color: var(--s-accent2); }
     return {
       nextStep() {
         const notes = [];
-        while (notes.length < state.voices) {
+        const c = seqCfg(seq);
+        while (notes.length < c.voices) {
           if (!buf.length && !refill()) break;
           notes.push(buf.shift());
         }
-        return notes.length ? { notes, base: notesInScale(), mod: notes[0].mod } : null;
+        return notes.length ? { notes, base: notesInScale(c), mod: notes[0].mod } : null;
       },
     };
   }
 
   // ---------- audio: voice = osc -> filter -> amp; master -> tremolo -> pan -> chorus -> delay -> reverb -> out; two LFOs ----------
-  let ctx = null, master = null, trem = null, panner = null, timer = null, nextTime = 0, stream = null;
+  let ctx = null, master = null, trem = null, panner = null, timer = null, nextTime = 0, stream = null, stream2 = null;
   let fxIn = null, dryIn = null; // each oscillator splits between these: through the effects, or around them
   let playing = false, preview = true;
   const queue = [], history = [], lfos = [];
@@ -1716,25 +1758,37 @@ body.simple .dlg .msg { color: var(--s-accent2); }
     o.start(t); o.stop(t + gate + R + 0.03);
   }
   const quietFor = w => (w === "square" || w === "sawtooth" ? 0.5 : 1);
-  function playNote(semi, t, stepDur, accent, voiceScale) {
+  // which: 0 = both oscillators, 1 = osc 1 (or the drums) only, 2 = osc 2 only. base = the note's sequencer pitch offset.
+  function playNote(semi, t, stepDur, accent, voiceScale, base = baseShift(), which = 0) {
     const vel = (accent ? 0.32 : 0.2) * voiceScale, gate = stepDur * GATE;
-    const freq = 261.63 * Math.pow(2, (semi + baseShift() + state.transpose) / 12);
+    const freq = 261.63 * Math.pow(2, (semi + base + state.transpose) / 12);
     // Drums have their own envelopes and filters; they go through osc 1's volume, pan and send.
-    if (isDrums()) GM[drumKey(semi)][2](t, (accent ? 1 : 0.75) * voiceScale);
+    if (which === 2) { /* osc 2 only */ }
+    else if (isDrums()) GM[drumKey(semi)][2](t, (accent ? 1 : 0.75) * voiceScale);
     else voiceOsc(state.wave, freq, t, gate, vel * quietFor(state.wave) * state.vol1 / 100,
       [secs(state.atk, 0.003), secs(state.dec, 0.001), state.sus / 100, secs(state.rel, 0.01)], state.pan1, state.send1);
-    if (state.wave2 !== "off") voiceOsc(state.wave2, freq * Math.pow(2, (state.pitch2 + state.fine2 / 100) / 12), t, gate,
+    if (state.wave2 !== "off" && which !== 1) voiceOsc(state.wave2, freq * Math.pow(2, (state.pitch2 + state.fine2 / 100) / 12), t, gate,
       vel * quietFor(state.wave2) * state.vol2 / 100,
       [secs(state.a2atk, 0.003), secs(state.a2dec, 0.001), state.a2sus / 100, secs(state.a2rel, 0.01)], state.pan2, state.send2);
   }
 
   // Plays the next step at audio time t, lasting spb seconds. False when the source has run out.
+  // With sequencer 2 on, sequencer 1 plays osc 1 (or the drums) and sequencer 2 plays osc 2, in lockstep.
   function playStepAt(t, spb) {
     const step = stream.nextStep();
     if (!step) return false;
     step.time = t;
+    const two = seq2On() && stream2;
     const voiceScale = 1 / Math.sqrt(step.notes.length);
-    step.notes.forEach(n => playNote(n.semi, t, spb, n.accent, voiceScale));
+    step.notes.forEach(n => playNote(n.semi, t, spb, n.accent, voiceScale, n.base, two ? 1 : 0));
+    if (two) {
+      const s2 = stream2.nextStep();
+      if (s2) {
+        const vs2 = 1 / Math.sqrt(s2.notes.length);
+        s2.notes.forEach(n => playNote(n.semi, t, spb, n.accent, vs2, n.base, 2));
+        step.extra = s2.notes; // drawn on the roll as outlines
+      }
+    }
     queue.push(step);
     if (sync.mode === "lead") sendTicks(t, spb);
     return true;
@@ -1750,7 +1804,8 @@ body.simple .dlg .msg { color: var(--s-accent2); }
   function play() {
     ensureAudio();
     ctx.resume();
-    if (!stream) stream = makeStream(state.source, state.start);
+    if (!stream) stream = makeStream(1);
+    if (seq2On() && !stream2) stream2 = makeStream(2);
     if (preview) { history.length = 0; preview = false; }
     playing = true;
     $("play").classList.add("on"); $("playTxt").textContent = "Pause";
@@ -1770,7 +1825,7 @@ body.simple .dlg .msg { color: var(--s-accent2); }
   // Start over from the "Start at" value and play.
   function restart() {
     stop();
-    stream = makeStream(state.source, state.start);
+    stream = makeStream(1); stream2 = seq2On() ? makeStream(2) : null;
     history.length = 0; preview = false; lastTermShown = null;
     play();
   }
@@ -1900,11 +1955,11 @@ body.simple .dlg .msg { color: var(--s-accent2); }
   const css = name => getComputedStyle(canvas).getPropertyValue(name).trim(); // each view sets its own --roll-* colours
 
   function buildKeyboard() {
-    const kb = $("keyboard"), sc = SCALES[state.scale], N = sc.length;
+    const c1 = seqCfg(1), kb = $("keyboard"), sc = SCALES[c1.scale], N = sc.length;
     const BLACK = new Set([1, 3, 6, 8, 10]);
     kb.innerHTML = "";
     let whites = 0;
-    for (let s = 0; s <= 12 * state.octaves; s++) {
+    for (let s = 0; s <= 12 * c1.octaves; s++) {
       const pc = s % 12, black = BLACK.has(pc);
       const key = document.createElement("button");
       key.type = "button"; key.className = "key " + (black ? "black" : "white");
@@ -1928,19 +1983,19 @@ body.simple .dlg .msg { color: var(--s-accent2); }
   }
 
   function updateHint() {
-    const N = notesInScale(), src = SOURCES[state.source], constant = isConst();
+    const c = cur(), N = notesInScale(c), src = SOURCES[c.source], constant = isConst(c);
     $("mode").disabled = constant;
-    $("dir").disabled = state.mode === "mod" && !constant;
+    $("dir").disabled = c.mode === "mod" && !constant;
     $("startLabel").textContent = src.startLabel;
-    document.querySelectorAll(".fbox").forEach(b => { b.hidden = state.source !== "custom"; });
-    document.querySelectorAll(".tbox").forEach(b => { b.hidden = state.source !== "text"; });
+    document.querySelectorAll(".fbox").forEach(b => { b.hidden = c.source !== "custom"; });
+    document.querySelectorAll(".tbox").forEach(b => { b.hidden = c.source !== "text"; });
     $("start").min = src.min; $("start").max = src.max;
     $("patternHint").textContent = constant
       ? `Right now: digits of ${src.name} in base ${N}, four at a time. Arp direction reorders each group of four. Notes at once stacks that many consecutive notes into a chord.`
-      : state.mode === "mod"
-        ? `Right now: each term is reduced mod ${modBase()} (${N} notes × ${state.octaves} octave${state.octaves > 1 ? "s" : ""}) and plays one note. Arp direction needs several digits per term, so it is off. Notes at once stacks consecutive terms into chords.`
+      : c.mode === "mod"
+        ? `Right now: each term is reduced mod ${modBase(c)} (${N} notes × ${c.octaves} octave${c.octaves > 1 ? "s" : ""}) and plays one note. Arp direction needs several digits per term, so it is off. Notes at once stacks consecutive terms into chords.`
         : `Right now: each term is written in base ${N}. Arp direction reorders its digits. Notes at once stacks that many consecutive notes into one chord.` +
-          (state.octaves > 1 ? ` With ${state.octaves} octaves, each new term moves up an octave and wraps back to the bottom.` : "");
+          (c.octaves > 1 ? ` With ${c.octaves} octaves, each new term moves up an octave and wraps back to the bottom.` : "");
     document.querySelectorAll(".stepper").forEach(syncStepper);
     document.querySelectorAll(".bank").forEach(syncBank);
   }
@@ -1978,7 +2033,7 @@ body.simple .dlg .msg { color: var(--s-accent2); }
       const labels = [...new Set(step.notes.map(n => fmtLabel(n.term.label)))];
       meta = `${step.notes.length}-note chord · ${labels.join(", ")}`;
     } else if (step.mod) {
-      const m = modBase();
+      const m = modBase(seqCfg(1));
       meta = `${fmtLabel(t.label)} mod ${m} = ${first.value === m ? 0 : first.value} → ${name}`;
     } else if (src.kind === "const") {
       meta = `base ${step.base} · digit ${t.digits[first.pos]} → ${name}`;
@@ -2008,14 +2063,14 @@ body.simple .dlg .msg { color: var(--s-accent2); }
     g2.clearRect(0, 0, W, H);
     const left = 46, right = 12, top = 12, bottom = 32;
     const plotW = W - left - right, plotH = H - top - bottom;
-    const sc = SCALES[state.scale], maxSemi = 12 * state.octaves;
+    const c1 = seqCfg(1), sc = SCALES[c1.scale], maxSemi = 12 * c1.octaves, base1 = baseShift(c1);
     const y = s => top + plotH - (s / maxSemi) * plotH;
-    const rowGap = plotH / (sc.length * state.octaves);
+    const rowGap = plotH / (sc.length * c1.octaves);
 
     // scale rows; when rows get tight, only the Cs are labelled
     g2.font = "11px " + css("--mono");
     g2.textBaseline = "middle";
-    for (let o = 0; o < state.octaves; o++) for (const stepSemi of sc) {
+    for (let o = 0; o < c1.octaves; o++) for (const stepSemi of sc) {
       const s = stepSemi + 12 * o;
       g2.strokeStyle = line; g2.lineWidth = 1;
       g2.beginPath(); g2.moveTo(left, Math.round(y(s)) + 0.5); g2.lineTo(W - right, Math.round(y(s)) + 0.5); g2.stroke();
@@ -2038,6 +2093,14 @@ body.simple .dlg .msg { color: var(--s-accent2); }
         g2.fillStyle = n.term.n % 2 ? a1 : a2;
         g2.shadowColor = g2.fillStyle; g2.shadowBlur = fresh ? 12 : 4;
         g2.beginPath(); g2.roundRect(x + 2, y(n.semi) - h / 2, Math.max(4, slot - 4), h, 3); g2.fill();
+      });
+      // sequencer 2's notes: outlines, placed by their real pitch (ones outside sequencer 1's range are left off)
+      (step.extra || []).forEach(n => {
+        const ys = n.semi + n.base - base1;
+        if (ys < 0 || ys > maxSemi) return;
+        g2.strokeStyle = n.term.n % 2 ? a2 : a1; g2.lineWidth = 1.5;
+        g2.shadowColor = g2.strokeStyle; g2.shadowBlur = fresh ? 8 : 2;
+        g2.beginPath(); g2.roundRect(x + 3, y(ys) - h / 2, Math.max(3, slot - 6), h, 3); g2.stroke();
       });
     });
     g2.shadowBlur = 0;
@@ -2088,8 +2151,13 @@ body.simple .dlg .msg { color: var(--s-accent2); }
   function loadPreview() {
     stop();
     stream = null; preview = true; history.length = 0;
-    const s = makeStream(state.source, state.start);
-    for (let k = 0; k < 40; k++) { const st = s.nextStep(); if (!st) break; history.push(st); }
+    const s = makeStream(1), s2 = seq2On() ? makeStream(2) : null;
+    for (let k = 0; k < 40; k++) {
+      const st = s.nextStep();
+      if (!st) break;
+      if (s2) { const x = s2.nextStep(); if (x) st.extra = x.notes; }
+      history.push(st);
+    }
     current = history[0] || null;
     lastTermShown = null;
     showCurrent(current);
@@ -2114,8 +2182,8 @@ body.simple .dlg .msg { color: var(--s-accent2); }
     buildKeyboard(); updateHint();
     if (!playing) loadPreview(); else draw();
   }
-  function clampStart(v) {
-    const s = SOURCES[state.source];
+  function clampStart(v, c = cur()) {
+    const s = SOURCES[c.source];
     v = Math.floor(+v);
     if (!Number.isFinite(v)) v = s.def;
     return Math.min(s.max, Math.max(s.min, v));
@@ -2128,7 +2196,7 @@ body.simple .dlg .msg { color: var(--s-accent2); }
       case "atk": case "dec": case "sus": case "rel":
       case "a2atk": case "a2dec": case "a2sus": case "a2rel": drawEnvelope(); break;
       case "vol1": case "pan1": case "send1": updateDrumChain(); break;
-      case "wave2": syncAll(); break;
+      case "wave2": syncAll(); syncSeqUI(); break;
       case "wave": syncAll(); break;
       case "dlyType": buildFx("dly"); updateDelayTime(); break;
       case "revType": buildFx("rev"); break;
@@ -2140,18 +2208,18 @@ body.simple .dlg .msg { color: var(--s-accent2); }
       case "transpose": syncTranspose(); if (current) showCurrent(current); draw(); break;
       case "scale": case "octaves": case "dir": case "voices": case "mode": settingsChanged(); break;
       case "source":
-        state.start = SOURCES[state.source].def; $("start").value = state.start;
+        state[sk("start")] = SOURCES[cur().source].def; $("start").value = state[sk("start")];
         buildKeyboard(); updateHint();
         if (playing) restart(); else loadPreview();
         break;
       case "text":
-        if (state.source === "text") { if (playing) restart(); else loadPreview(); }
+        if (cur().source === "text") { if (playing) restart(); else loadPreview(); }
         break;
       case "formula":
-        if (state.source === "custom") { if (playing) restart(); else loadPreview(); }
+        if (cur().source === "custom") { if (playing) restart(); else loadPreview(); }
         break;
       case "start":
-        state.start = clampStart(state.start); $("start").value = state.start;
+        state[sk("start")] = clampStart(state[sk("start")]); $("start").value = state[sk("start")];
         if (playing) restart(); else loadPreview();
         break;
       default:
@@ -2162,8 +2230,9 @@ body.simple .dlg .msg { color: var(--s-accent2); }
     KEYS.forEach(k => {
       if (k === "formula" || k === "text") return; // committed on Enter or leaving the box, not on every keystroke
       const el = $(k), isNum = typeof DEFAULTS[k] === "number";
+      if (!el) return; // sequencer 2's settings have no controls of their own; the panel edits them through sk()
       const ev = el.tagName === "SELECT" || el.type === "number" ? "change" : "input";
-      el.addEventListener(ev, () => { state[k] = isNum ? +el.value : el.value; onSetting(k); markEdited(k); });
+      el.addEventListener(ev, () => { state[sk(k)] = isNum ? +el.value : el.value; onSetting(k); markEdited(k); });
     });
     $("play").addEventListener("click", () => (playing ? stop() : play()));
     $("restart").addEventListener("click", restart);
@@ -2171,7 +2240,7 @@ body.simple .dlg .msg { color: var(--s-accent2); }
     const tryKey = key => {
       if (!key) return;
       ensureAudio(); ctx.resume();
-      playNote(+key.dataset.semi, ctx.currentTime + 0.01, 0.45, false, 1);
+      playNote(+key.dataset.semi, ctx.currentTime + 0.01, 0.45, false, 1, baseShift(), seq2On() ? 1 : 0);
       key.classList.add("on");
       setTimeout(() => key.classList.remove("on"), 260);
     };
@@ -2194,7 +2263,7 @@ body.simple .dlg .msg { color: var(--s-accent2); }
 
   // ---------- memory: sounds, patterns and patches (a patch is the whole board). Saved ones live in localStorage. ----------
   const PATTERN_KEYS = ["source", "text", "formula", "start", "transpose", "mode", "scale", "dir", "voices", "octaves", "tempo"];
-  const SOUND_KEYS = KEYS.filter(k => !PATTERN_KEYS.includes(k) && k !== "vol");
+  const SOUND_KEYS = KEYS.filter(k => !PATTERN_KEYS.includes(k) && k !== "vol" && k !== "seq2" && !k.startsWith("s2"));
   // Factory sounds and patterns list only what differs from DEFAULTS.
   const FACTORY_SOUNDS = {
     "Soft triangle":  {},
@@ -2335,21 +2404,33 @@ body.simple .dlg .msg { color: var(--s-accent2); }
     showMem(kind);
   }
   function markEdited(k) {
-    const kinds = k === "vol" ? ["patch"] : PATTERN_KEYS.includes(k) ? ["pattern", "patch"] : ["sound", "patch"];
+    const kinds = k === "vol" || k === "seq2" ? ["patch"] : PATTERN_KEYS.includes(k) ? ["pattern", "patch"] : ["sound", "patch"];
     kinds.forEach(kind => { const m = MEM[kind]; if (m.loaded && !m.edited) { m.edited = true; showMem(kind); } });
   }
 
-  function applyValues(kind, raw) {
-    if (raw.source === "text") unlockText(false); // a saved pattern that uses text brings the secret back
-    MEM[kind].keys.forEach(k => {
-      const el = $(k), isNum = typeof DEFAULTS[k] === "number";
-      el.value = k in raw ? raw[k] : DEFAULTS[k];
-      state[k] = isNum ? +el.value : el.value; // a select ignores values it has no option for, so read back what took
+  // Puts every control back in step with state, showing the sequencer being edited.
+  function refreshControls() {
+    KEYS.forEach(k => {
+      const el = $(k);
+      if (!el) return;
+      el.value = state[sk(k)];
+      state[sk(k)] = typeof DEFAULTS[k] === "number" ? +el.value : el.value; // a select ignores values it has no option for
     });
-    if (kind !== "sound") { state.start = clampStart(state.start); $("start").value = state.start; }
+  }
+  function applyValues(kind, raw) {
+    if (raw.source === "text" || raw.s2source === "text") unlockText(false); // a saved pattern that uses text brings the secret back
+    MEM[kind].keys.forEach(k => {
+      const target = kind === "pattern" ? sk(k) : k; // a pattern goes into the sequencer being edited
+      const v = k in raw ? raw[k] : DEFAULTS[k];
+      state[target] = typeof v === typeof DEFAULTS[k] ? v : DEFAULTS[k];
+    });
+    refreshControls();
+    [1, 2].forEach(i => { const key = i === 2 ? "s2start" : "start"; state[key] = clampStart(state[key], seqCfg(i)); });
+    $("start").value = state[sk("start")];
     applyAudioState();
     drawEnvelope();
     syncAll();
+    syncSeqUI();
     if (kind === "sound") return; // only the sound changed: the sequence carries on where it is
     if (playing) { buildKeyboard(); updateHint(); restart(); } else settingsChanged();
   }
@@ -2484,7 +2565,7 @@ body.simple .dlg .msg { color: var(--s-accent2); }
     if (!name) { msg.textContent = "Type a name first."; $("presetName").focus(); return; }
     const items = readMem(kind);
     if (!items) { msg.textContent = storageError; return; }
-    const values = Object.fromEntries(m.keys.map(k => [k, state[k]]));
+    const values = Object.fromEntries(m.keys.map(k => [k, state[kind === "pattern" ? sk(k) : k]]));
     const ref = part => (MEM[part].loaded && !MEM[part].edited ? MEM[part].loaded : null);
     items[name] = kind === "patch" ? { values, sound: ref("sound"), pattern: ref("pattern") } : values;
     if (!writeMem(kind, items)) { msg.textContent = storageError; return; }
@@ -2549,12 +2630,12 @@ body.simple .dlg .msg { color: var(--s-accent2); }
   // ---------- text boxes (the Sequencer one and the simple view one mirror each other) ----------
   const textInputs = () => [$("text"), $("textPanel")];
   function syncText() {
-    textInputs().forEach(i => { if (document.activeElement !== i) i.value = state.text; });
-    document.querySelectorAll(".tmsg").forEach(m => { m.textContent = textMsg(state.text); });
+    textInputs().forEach(i => { if (document.activeElement !== i) i.value = state[sk("text")]; });
+    document.querySelectorAll(".tmsg").forEach(m => { m.textContent = textMsg(state[sk("text")]); });
   }
   function commitText(v) {
-    if (v === state.text) return;
-    state.text = v;
+    if (v === state[sk("text")]) return;
+    state[sk("text")] = v;
     onSetting("text"); markEdited("text");
     syncText();
   }
@@ -2571,7 +2652,7 @@ body.simple .dlg .msg { color: var(--s-accent2); }
       if (proxy) proxy.append(new Option("YOUR TEXT"));
     }
     if (!open) return;
-    if (state.source !== "text") { $("source").value = "text"; fire($("source"), "change"); }
+    if (cur().source !== "text") { $("source").value = "text"; fire($("source"), "change"); }
     $("meta").textContent = "IDDQD · text unlocked: paste anything";
     const box = document.body.classList.contains("simple") ? $("text") : $("textPanel");
     box.focus(); box.select();
@@ -2595,6 +2676,42 @@ body.simple .dlg .msg { color: var(--s-accent2); }
     });
   }
 
+  // ---------- two sequencers: which one the panel edits, and whether sequencer 2 feeds osc 2 ----------
+  function syncSeqUI() {
+    document.querySelectorAll(".seqbtn[data-seq]").forEach(b => {
+      const on = +b.dataset.seq === editSeq;
+      b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on));
+    });
+    const two = seq2On();
+    $("seq2On").classList.toggle("on", two); $("seq2On").setAttribute("aria-pressed", String(two));
+    $("seq2On").querySelector(".led").classList.toggle("on", two);
+    const panel = document.querySelector(".module.seq");
+    panel.classList.toggle("edit2", editSeq === 2);
+    panel.querySelector(".mlabel").textContent = `Sequencer ${editSeq}`;
+    $("seqHint").textContent = two
+      ? (state.wave2 === "off" ? "Seq 2 is on, but osc 2 is off" : "Seq 1 → osc 1 · seq 2 → osc 2")
+      : editSeq === 2 ? "Seq 2 is off: osc 2 follows seq 1" : "Both oscillators follow seq 1";
+  }
+  function setEditSeq(i) {
+    if (i === editSeq) return;
+    editSeq = i;
+    MEM.pattern.loaded = null; MEM.pattern.edited = false; showMem("pattern"); // the pattern list describes the edited sequencer
+    refreshControls();
+    syncAll(); updateHint(); syncSeqUI();
+  }
+  function toggleSeq2() {
+    state.seq2 = seq2On() ? "off" : "on";
+    markEdited("seq2");
+    if (seq2On()) setEditSeq(2);
+    if (playing) stream2 = seq2On() ? makeStream(2) : null; else loadPreview();
+    syncSeqUI();
+  }
+  function initSeq() {
+    document.querySelectorAll(".seqbtn[data-seq]").forEach(b => b.addEventListener("click", () => setEditSeq(+b.dataset.seq)));
+    $("seq2On").addEventListener("click", toggleSeq2);
+    syncSeqUI();
+  }
+
   // ---------- formula boxes and the Advanced drawer ----------
   const FORMULA_EXAMPLES = [
     ["Euler's primes", "f(n) = n^2 + n + 41"],
@@ -2605,12 +2722,13 @@ body.simple .dlg .msg { color: var(--s-accent2); }
     ["Primitive root", "f(n) = powmod(3, n, 17)"],
     ["Digit sums", "f(n) = digitsum(n^2) * 3"],
   ];
-  const formulaStart = () => (state.source === "custom" ? state.start : SOURCES.custom.def);
+  const formulaStart = () => (cur().source === "custom" ? cur().start : SOURCES.custom.def);
   const oneLine = src => src.split("\n").map(l => l.trim()).filter(Boolean).join("  ·  ");
   function syncFormula() {
-    $("formula").value = state.formula;
-    document.querySelectorAll(".fsum").forEach(b => { b.textContent = oneLine(state.formula) || "(empty)"; });
-    const msg = checkFormula(state.formula, formulaStart());
+    const fm = state[sk("formula")];
+    $("formula").value = fm;
+    document.querySelectorAll(".fsum").forEach(b => { b.textContent = oneLine(fm) || "(empty)"; });
+    const msg = checkFormula(fm, formulaStart());
     document.querySelectorAll(".fmsg").forEach(m => { m.textContent = msg; });
   }
   // Use a new formula (switching the source to it if needed). Returns "" or what's wrong with it.
@@ -2618,10 +2736,10 @@ body.simple .dlg .msg { color: var(--s-accent2); }
     src = src.trim();
     const err = checkFormula(src, formulaStart());
     if (err) return err;
-    const changed = src !== state.formula;
-    state.formula = src;
-    if (state.source !== "custom") {
-      $("source").value = "custom"; state.source = "custom";
+    const changed = src !== state[sk("formula")];
+    state[sk("formula")] = src;
+    if (cur().source !== "custom") {
+      $("source").value = "custom"; state[sk("source")] = "custom";
       onSetting("source"); markEdited("source");
     } else if (changed) {
       onSetting("formula");
@@ -2641,7 +2759,7 @@ body.simple .dlg .msg { color: var(--s-accent2); }
     if (err) $("fdMsg").textContent = err; else previewDrawer();
   }
   function openDrawer() {
-    $("fdText").value = state.formula;
+    $("fdText").value = state[sk("formula")];
     previewDrawer();
     $("fdrawer").showModal();
     $("fdText").focus();
@@ -2655,7 +2773,7 @@ body.simple .dlg .msg { color: var(--s-accent2); }
     $("fdRandom").addEventListener("click", () => { $("fdText").value = randomFormula(); applyDrawer(); });
     // Close keeps a valid edit; Escape throws it away.
     $("fdClose").addEventListener("click", () => {
-      if ($("fdText").value.trim() !== state.formula) commitFormula($("fdText").value);
+      if ($("fdText").value.trim() !== state[sk("formula")]) commitFormula($("fdText").value);
       $("fdrawer").close();
     });
     FORMULA_EXAMPLES.forEach(([name, prog]) => {
@@ -2744,7 +2862,7 @@ body.simple .dlg .msg { color: var(--s-accent2); }
     if (st === 0xFA || st === 0xFB) { // start, continue
       if (!ctx) { syncSay("Live started, but click Play here once first (browsers only allow sound after a click)."); return; }
       ticks = 0;
-      if (st === 0xFA) { stream = makeStream(state.source, state.start); history.length = 0; lastTermShown = null; }
+      if (st === 0xFA) { stream = makeStream(1); stream2 = seq2On() ? makeStream(2) : null; history.length = 0; lastTermShown = null; }
       play();
       return;
     }
@@ -2883,7 +3001,7 @@ body.simple .dlg .msg { color: var(--s-accent2); }
   // ---------- boot ----------
   buildControls();
   initKnobs(); initSteppers(); initBanks(); initOutputs();
-  wireSettings(); wireDialogs(); initFormula(); initText(); initTranspose(); initSettings(); initView();
+  wireSettings(); wireDialogs(); initFormula(); initText(); initTranspose(); initSettings(); initSeq(); initView();
   initMemory();
   buildKeyboard();
   updateHint();
