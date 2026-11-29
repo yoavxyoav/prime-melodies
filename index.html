@@ -162,7 +162,6 @@ select.lcd:disabled { color: var(--scr-dim); text-shadow: none; cursor: default;
 .brow { display: flex; gap: 4px; }
 .brow .hw { flex: 1 1 0; min-width: 0; padding: 5px 3px; gap: 5px; }
 .bank.grid2 .brow { display: grid; grid-template-columns: 1fr 1fr; }
-.bank.grid2 .brow .hw:last-child:nth-child(odd) { grid-column: 1 / -1; }
 .kitsel .srow { grid-template-columns: minmax(0, 1fr); }
 .kitsel .srow .hw { display: none; }
 .bank.vstack .brow { flex-direction: column; }
@@ -198,9 +197,21 @@ dialog.drawer[open] { animation: slidein 0.18s ease-out; }
 .dlg code { font-family: var(--mono); color: var(--scr-ink); }
 
 /* ---------- module rows ---------- */
-.modules { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(0, 0.6fr) minmax(0, 1.25fr); gap: 9px; }
+.modules { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.95fr) minmax(0, 1.3fr); gap: 9px; }
+.oscgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.osccol { display: grid; gap: 6px; align-content: start; min-width: 0; }
+.osccol .bank.vstack .brow .hw { justify-content: flex-start; padding: 4px 7px; }
+.knobs.tiny { gap: 2px; justify-content: space-between; flex-wrap: nowrap; }
+.knobs.tiny .knob { --d: 22px; width: 38px; gap: 2px; }
+.knobs.tiny .dial { margin-top: 5px; }
+.knobs.tiny .ticks { inset: -4px; }
+.knobs.tiny .ticks b { height: 3px; transform-origin: 1px calc(var(--d) / 2 + 4px); }
+.knobs.tiny .cap i { height: 7px; top: 2px; width: 2px; left: calc(50% - 1px); }
+.knobs.tiny .kval { font-size: 0.56rem; min-width: 36px; padding: 1px 2px; }
+.knobs.tiny .klabel { font-size: 0.56rem; letter-spacing: 0.1em; }
+.dim { opacity: 0.45; }
 .modules2 { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr); gap: 9px; }
-.seq-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 12px; }
+.seq-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; }
 .envrow { display: grid; grid-template-columns: minmax(80px, 120px) minmax(0, 1fr); gap: 10px; align-items: center; }
 .filtrow { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 8px; align-items: start; }
 .modrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: start; }
@@ -252,6 +263,9 @@ dialog::backdrop { background: rgba(5, 6, 8, 0.6); }
 .dlg ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
 .save-dlg { width: min(420px, calc(100vw - 32px)); }
 .dlg-actions { display: flex; gap: 8px; justify-content: flex-end; }
+.dlg-actions.start { justify-content: flex-start; }
+.dlg-actions:has(> [hidden]:only-child) { display: none; }
+.setgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
 .dlg .msg { font-size: 0.85rem; color: var(--scr-amber); min-height: 1.2em; }
 .dlg .note-text { font-size: 0.82rem; }
 .dlg .credit { margin-top: 6px; padding-top: 10px; border-top: 1px solid var(--seam); }
@@ -350,6 +364,7 @@ body.simple .dlg .msg { color: var(--s-accent2); }
         <div class="model">Π-1 · number sequence synthesizer</div>
         <span class="grow"></span>
         <div class="power"><span class="led on"></span>POWER</div>
+        <button id="settingsOpen" class="hw" type="button">Settings</button>
         <button id="aboutOpen" class="hw" type="button">About</button>
         <button id="viewToggle" class="hw" type="button">Simple view</button>
         <div class="membar">
@@ -436,19 +451,51 @@ body.simple .dlg .msg { color: var(--s-accent2); }
           </div>
         </section>
         <section class="module osc">
-          <h2 class="mlabel">Osc</h2>
-          <div class="bank grid2" data-for="wave" data-label="Waveform"></div>
-          <div class="stepper kitsel" data-for="kit" data-label="Drum kit"></div>
+          <h2 class="mlabel">Oscillators</h2>
+          <div class="oscgrid">
+            <div class="osccol">
+              <div class="bank vstack" data-for="wave" data-label="Osc 1"></div>
+              <div class="stepper kitsel" data-for="kit" data-label="Drum kit"></div>
+              <div class="knobs tiny">
+                <div class="knob" data-for="vol1" data-label="VOL"></div>
+                <div class="knob" data-for="pan1" data-label="PAN"></div>
+                <div class="knob" data-for="send1" data-label="FX"></div>
+              </div>
+            </div>
+            <div class="osccol">
+              <div class="bank vstack" data-for="wave2" data-label="Osc 2"></div>
+              <div class="knobs tiny osc2dim">
+                <div class="knob" data-for="pitch2" data-label="PITCH"></div>
+                <div class="knob" data-for="fine2" data-label="FINE"></div>
+              </div>
+              <div class="knobs tiny osc2dim">
+                <div class="knob" data-for="vol2" data-label="VOL"></div>
+                <div class="knob" data-for="pan2" data-label="PAN"></div>
+                <div class="knob" data-for="send2" data-label="FX"></div>
+              </div>
+            </div>
+          </div>
         </section>
         <section class="module env">
-          <h2 class="mlabel">Amp envelope</h2>
+          <h2 class="mlabel">Amp envelopes</h2>
+          <div class="mini">Osc 1</div>
           <div class="envrow">
-            <div class="envscreen"><svg id="shape" class="shape" viewBox="0 0 160 90" role="img" aria-label="Amp envelope shape"></svg></div>
+            <div class="envscreen"><svg id="shape" class="shape" viewBox="0 0 160 90" role="img" aria-label="Osc 1 amp envelope shape"></svg></div>
             <div class="knobs">
               <div class="knob" data-for="atk" data-label="ATTACK"></div>
               <div class="knob" data-for="dec" data-label="DECAY"></div>
               <div class="knob" data-for="sus" data-label="SUSTAIN"></div>
               <div class="knob" data-for="rel" data-label="RELEASE"></div>
+            </div>
+          </div>
+          <div class="mini osc2dim">Osc 2</div>
+          <div class="envrow osc2dim">
+            <div class="envscreen"><svg id="shape2" class="shape" viewBox="0 0 160 90" role="img" aria-label="Osc 2 amp envelope shape"></svg></div>
+            <div class="knobs">
+              <div class="knob" data-for="a2atk" data-label="ATTACK"></div>
+              <div class="knob" data-for="a2dec" data-label="DECAY"></div>
+              <div class="knob" data-for="a2sus" data-label="SUSTAIN"></div>
+              <div class="knob" data-for="a2rel" data-label="RELEASE"></div>
             </div>
           </div>
         </section>
@@ -523,6 +570,44 @@ body.simple .dlg .msg { color: var(--s-accent2); }
     </div>
   </dialog>
 
+  <dialog id="settingsDlg" aria-labelledby="settingsTitle">
+    <div class="dlg">
+      <div class="dlg-head">
+        <h2 id="settingsTitle">Settings</h2>
+        <button id="settingsClose" class="hw" type="button">Close</button>
+      </div>
+      <h3>Audio output</h3>
+      <p>Send the sound to any output, for example a virtual cable such as BlackHole or Loopback, then pick that cable as an audio input on a track in Ableton Live. Works in Chrome and Edge.</p>
+      <label class="lcdfield" for="outSel"><span class="mini">Output</span><select id="outSel"></select></label>
+      <div class="dlg-actions start"><button id="outNames" class="hw" type="button" hidden>Show device names</button></div>
+      <div id="outMsg" class="msg" role="status"></div>
+      <h3>Sync with Ableton Live</h3>
+      <p>Ableton Link needs network access that web pages aren't allowed, so this syncs over <b>MIDI clock</b> instead (Chrome, Edge or Firefox). On a Mac, open Audio MIDI Setup → MIDI Studio, double-click IAC Driver and tick "Device is online"; then pick it below.</p>
+      <ul>
+        <li><b>Follow Live:</b> in Live → Settings → Link, Tempo &amp; MIDI, turn on <b>Sync</b> for the IAC <i>output</i>. Click Play here once, then Live's play and stop drive Prime Melodies, at Live's tempo.</li>
+        <li><b>Lead Live:</b> turn on <b>Sync</b> for the IAC <i>input</i> and press <b>EXT</b> in Live's control bar. Press Play here and Live follows this tempo.</li>
+      </ul>
+      <div class="setgrid">
+        <label class="lcdfield" for="syncMode"><span class="mini">Sync</span>
+          <select id="syncMode"><option value="off">Off</option><option value="follow">Follow Live</option><option value="lead">Lead Live</option></select>
+        </label>
+        <label class="lcdfield" for="syncPort"><span class="mini">MIDI port</span><select id="syncPort"></select></label>
+        <label class="lcdfield" for="syncSpb"><span class="mini">Steps per beat</span>
+          <select id="syncSpb"><option value="1">1 (quarter notes)</option><option value="2">2 (eighths)</option><option value="3">3 (triplets)</option><option value="4">4 (sixteenths)</option><option value="6">6 (sixteenth triplets)</option></select>
+        </label>
+      </div>
+      <div id="syncMsg" class="msg" role="status"></div>
+      <h3>Your saved sounds, patterns and patches</h3>
+      <p>Save all of them to a file, to back them up or to move them to another browser or computer. Importing adds the file's items to yours; one with the same name as yours replaces it.</p>
+      <div class="dlg-actions start">
+        <button id="exportMem" class="hw" type="button">Export to file</button>
+        <button id="importMem" class="hw" type="button">Import from file</button>
+        <input id="importFile" type="file" accept=".json,application/json" hidden>
+      </div>
+      <div id="memMsg" class="msg" role="status"></div>
+    </div>
+  </dialog>
+
   <dialog id="shareDlg" class="save-dlg" aria-labelledby="shareTitle">
     <div class="dlg">
       <h2 id="shareTitle">Share this patch</h2>
@@ -589,12 +674,13 @@ body.simple .dlg .msg { color: var(--s-accent2); }
       <h3>Sound</h3>
       <p><b>Amp envelope</b> shapes each note's loudness: Attack, Decay, Sustain level, Release. <span id="gateHint"></span></p>
       <p><b>GM drums:</b> instead of a pitched note, each note plays a General MIDI drum or percussion sound, all 47 of them (kick, snares, toms, hi-hats, cymbals, congas, bongos, cowbell, guiro, triangle…), made inside the page. The kit decides which drum each scale note plays; more octaves reach more drums. The envelopes, filter and pitch or cutoff modulators don't apply to drums, but volume, tremolo, pan and the effects do.</p>
+      <p><b>Oscillators:</b> Osc 1 and Osc 2 play together, each with its own amp envelope and its own small knobs: <b>VOL</b> (volume), <b>PAN</b> (left to right) and <b>FX</b> (how much of it goes through the effects; 0% skips them). Osc 2 can be shifted by whole semitones (<b>PITCH</b>) and detuned by cents (<b>FINE</b>) for a fatter sound. It also plays over GM drums, so drums and a bass line can come from the same numbers.</p>
       <p><b>Filter:</b> every note runs through its own low-pass, high-pass or band-pass filter. Cutoff runs from 40 Hz to 18 kHz, Reso boosts the frequencies right at the cutoff, and Env amount sweeps the cutoff up by as much as 6 octaves, following the filter envelope.</p>
       <p><b>Mod 1 and Mod 2</b> are low-frequency oscillators (0.1 to 20 Hz). Point each at pitch (vibrato), filter cutoff (wah and wobble), volume (tremolo) or pan (left-right movement), and set how fast and how deep.</p>
       <p><b>Transpose</b> (in Transport) moves every pitched note up or down: ±1 for a semitone, Oct for twelve. Double-click the number to reset it. Drums don't move.</p>
       <p><b>Effects</b> run on everything, in the order chorus, delay, reverb. <b>Delay:</b> slapback (one quick echo), echo, ping-pong (echoes bounce left and right) or tape (echoes get darker and wobble). Its time follows the tempo: one and a half steps. <b>Reverb:</b> room, plate, hall or space, from shortest to longest. <b>Chorus:</b> chorus, ensemble (three voices, wider) or flanger (a sweeping jet sound). Amount sets how much of each you hear; 0 turns it off.</p>
       <h3>Sounds, patterns and patches</h3>
-      <p>A <b>sound</b> is how it sounds: oscillator, envelopes, filter, modulators and effects. A <b>pattern</b> is the maths: source (and your formula), start, scale, mapping, arpeggio, octaves, notes at once, tempo and transpose. A <b>patch</b> is the whole board, sound and pattern together (and volume). Mix any sound with any pattern. Pick from a list or step with ◀ ▶; + saves what you have now under a name, and ✕ deletes one of yours (click it twice). <b>Randomize</b>, next to Patch, rolls a whole new board (it keeps your volume); it is not the same as Random f(n), which only invents a formula. <b>Share</b> makes a link that carries the whole board, so whoever opens it hears exactly what you hear. Change a knob after loading and the name shows "edited". Saved items live in this browser only.</p>
+      <p>A <b>sound</b> is how it sounds: oscillator, envelopes, filter, modulators and effects. A <b>pattern</b> is the maths: source (and your formula), start, scale, mapping, arpeggio, octaves, notes at once, tempo and transpose. A <b>patch</b> is the whole board, sound and pattern together (and volume). Mix any sound with any pattern. Pick from a list or step with ◀ ▶; + saves what you have now under a name, and ✕ deletes one of yours (click it twice). <b>Randomize</b>, next to Patch, rolls a whole new board (it keeps your volume); it is not the same as Random f(n), which only invents a formula. <b>Settings</b> picks the audio output, syncs with Ableton Live over MIDI clock, and exports or imports your saved sounds, patterns and patches as a file. <b>Share</b> makes a link that carries the whole board, so whoever opens it hears exactly what you hear. Change a knob after loading and the name shows "edited". Saved items live in this browser only.</p>
       <h3>Controls</h3>
       <p>Space always plays and pauses, except while you type a name. Drag a knob up or down (hold Shift for fine steps), scroll on it, or focus it and use the arrow keys. Double-click a knob to reset it. Click the screen-style boxes to pick from a list, or step with the arrows. Click a key on the keyboard to hear it.</p>
       <p class="credit">By <b>Yoav Vollansky</b><br><span class="note-text">Fonts: Barlow and Barlow Condensed (Jeremy Tribby), Share Tech Mono (Carrois Apostrophe), all under the SIL Open Font License.</span></p>
@@ -646,7 +732,8 @@ body.simple .dlg .msg { color: var(--s-accent2); }
 
   const state = {
     source: "primes", text: "Prime Melodies", formula: "f(n) = n^2 + n + 41", mode: "mod", scale: "major", dir: "written", voices: 1, octaves: 1, tempo: 220, vol: 70, start: 2, transpose: 0,
-    wave: "triangle", kit: "standard", atk: 10, dec: 150, sus: 50, rel: 200,
+    wave: "triangle", kit: "standard", vol1: 100, pan1: 0, send1: 100, atk: 10, dec: 150, sus: 50, rel: 200,
+    wave2: "off", pitch2: 0, fine2: 7, vol2: 60, pan2: 0, send2: 100, a2atk: 10, a2dec: 150, a2sus: 50, a2rel: 200,
     ftype: "lowpass", cutoff: 100, res: 0, famt: 0, fatk: 0, fdec: 300, fsus: 100, frel: 300,
     l1dest: "off", l1shape: "sine", l1rate: 50, l1depth: 30,
     l2dest: "off", l2shape: "triangle", l2rate: 30, l2depth: 30,
@@ -666,6 +753,9 @@ body.simple .dlg .msg { color: var(--s-accent2); }
     cutoff: v => hzText(cutoffHz(v)), res: pct, famt: v => `${(v * 0.06).toFixed(1)} OCT`, fatk: ms, fdec: ms, fsus: pct, frel: ms,
     l1rate: v => hzText(lfoHz(v)), l1depth: pct, l2rate: v => hzText(lfoHz(v)), l2depth: pct,
     dlyAmt: pct, revAmt: pct, choAmt: pct,
+    vol1: pct, vol2: pct, send1: pct, send2: pct, a2atk: ms, a2dec: ms, a2sus: pct, a2rel: ms,
+    pan1: v => (v === 0 ? "C" : v < 0 ? `L${-v}` : `R${v}`), pan2: v => (v === 0 ? "C" : v < 0 ? `L${-v}` : `R${v}`),
+    pitch2: v => `${v > 0 ? "+" : ""}${v} ST`, fine2: v => `${v > 0 ? "+" : ""}${v} CT`,
   };
 
   // Every setting, in the order the simple view lists them. [value, text, short text for the panel]
@@ -687,10 +777,24 @@ body.simple .dlg .msg { color: var(--s-accent2); }
     { group: "Oscillator and amp envelope" },
     { id: "wave", label: "Waveform", options: [["triangle", "Soft (triangle)", "SOFT"], ["sine", "Pure (sine)", "PURE"], ["square", "Chiptune (square)", "CHIP"], ["sawtooth", "Buzzy (saw)", "BUZZ"], ["drums", "General MIDI drums", "GM DRUMS"]] },
     { id: "kit", label: "Drum kit", options: [["standard", "Standard kit", "STANDARD"], ["electronic", "Electronic kit", "ELECTRONIC"], ["latin", "Latin percussion", "LATIN"], ["hand", "Hand percussion", "HAND PERC"], ["cymbals", "Cymbals and metal", "CYMBALS"], ["full", "Full GM map (35–81)", "FULL GM"]] },
+    { id: "vol1", label: "Osc 1 volume", range: [0, 100, 1] },
+    { id: "pan1", label: "Osc 1 pan", range: [-100, 100, 1] },
+    { id: "send1", label: "Osc 1 effects send", range: [0, 100, 1] },
     { id: "atk", label: "Attack", range: [0, 1000, 5] },
     { id: "dec", label: "Decay", range: [0, 1500, 10] },
     { id: "sus", label: "Sustain", range: [0, 100, 1] },
     { id: "rel", label: "Release", range: [10, 3000, 10] },
+    { group: "Oscillator 2 and its amp envelope" },
+    { id: "wave2", label: "Osc 2 waveform", options: [["off", "Off", "OFF"], ["triangle", "Soft (triangle)", "SOFT"], ["sine", "Pure (sine)", "PURE"], ["square", "Chiptune (square)", "CHIP"], ["sawtooth", "Buzzy (saw)", "BUZZ"]] },
+    { id: "pitch2", label: "Osc 2 pitch", range: [-24, 24, 1] },
+    { id: "fine2", label: "Osc 2 fine tune", range: [-50, 50, 1] },
+    { id: "vol2", label: "Osc 2 volume", range: [0, 100, 1] },
+    { id: "pan2", label: "Osc 2 pan", range: [-100, 100, 1] },
+    { id: "send2", label: "Osc 2 effects send", range: [0, 100, 1] },
+    { id: "a2atk", label: "Osc 2 attack", range: [0, 1000, 5] },
+    { id: "a2dec", label: "Osc 2 decay", range: [0, 1500, 10] },
+    { id: "a2sus", label: "Osc 2 sustain", range: [0, 100, 1] },
+    { id: "a2rel", label: "Osc 2 release", range: [10, 3000, 10] },
     { group: "Filter" },
     { id: "ftype", label: "Filter type", options: [["lowpass", "Low-pass", "LP"], ["highpass", "High-pass", "HP"], ["bandpass", "Band-pass", "BP"]] },
     { id: "cutoff", label: "Cutoff", range: [0, 100, 1] },
@@ -1221,6 +1325,7 @@ body.simple .dlg .msg { color: var(--s-accent2); }
 
   // ---------- audio: voice = osc -> filter -> amp; master -> tremolo -> pan -> chorus -> delay -> reverb -> out; two LFOs ----------
   let ctx = null, master = null, trem = null, panner = null, timer = null, nextTime = 0, stream = null;
+  let fxIn = null, dryIn = null; // each oscillator splits between these: through the effects, or around them
   let playing = false, preview = true;
   const queue = [], history = [], lfos = [];
   let current = null;
@@ -1380,8 +1485,16 @@ body.simple .dlg .msg { color: var(--s-accent2); }
     if (ctx) fx.dly.delays.forEach(d => d.delayTime.setTargetAtTime(delaySecs(), ctx.currentTime, 0.05));
   }
 
+  function updateDrumChain() {
+    if (!ctx) return;
+    const t = ctx.currentTime, send = state.send1 / 100;
+    drumBus.gain.setTargetAtTime(0.9 * state.vol1 / 100, t, 0.02);
+    if (dPan.pan) dPan.pan.setTargetAtTime(state.pan1 / 100, t, 0.02);
+    dFx.gain.setTargetAtTime(send, t, 0.02); dDry.gain.setTargetAtTime(1 - send, t, 0.02);
+  }
   function applyAudioState() {
     if (!ctx) return;
+    updateDrumChain();
     master.gain.setTargetAtTime(volGain(), ctx.currentTime, 0.02);
     [0, 1].forEach(i => { lfos[i].osc.type = lfoKey(i, "shape"); lfos[i].osc.frequency.value = lfoHz(lfoKey(i, "rate")); routeLfo(i); });
     ["cho", "dly", "rev"].forEach(buildFx);
@@ -1390,14 +1503,22 @@ body.simple .dlg .msg { color: var(--s-accent2); }
   function ensureAudio() {
     if (ctx) return;
     ctx = new (window.AudioContext || window.webkitAudioContext)();
-    master = ctx.createGain(); master.gain.value = volGain();
-    drumBus = ctx.createGain(); drumBus.gain.value = 0.9; drumBus.connect(master);
+    // voices -> (effects send -> chorus -> delay -> reverb) + (dry) -> mix -> tremolo -> pan -> volume -> out
+    fxIn = ctx.createGain(); dryIn = ctx.createGain();
+    const mix = ctx.createGain();
+    fx.cho = makeSlot(fxIn); fx.dly = makeSlot(fx.cho.out); fx.rev = makeSlot(fx.dly.out);
+    fx.rev.out.connect(mix); dryIn.connect(mix);
     trem = ctx.createGain(); trem.gain.value = 1;
-    master.connect(trem);
     panner = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
-    const pre = panner ? trem.connect(panner) : trem;
-    fx.cho = makeSlot(pre); fx.dly = makeSlot(fx.cho.out); fx.rev = makeSlot(fx.dly.out);
-    fx.rev.out.connect(ctx.destination);
+    master = ctx.createGain(); master.gain.value = volGain();
+    mix.connect(trem);
+    (panner ? trem.connect(panner) : trem).connect(master);
+    master.connect(ctx.destination);
+    // Drums are always oscillator 1, so they take osc 1's volume, pan and send.
+    drumBus = ctx.createGain(); dPan = ctx.createStereoPanner ? ctx.createStereoPanner() : ctx.createGain();
+    dFx = ctx.createGain(); dDry = ctx.createGain();
+    drumBus.connect(dPan); dPan.connect(dFx).connect(fxIn); dPan.connect(dDry).connect(dryIn);
+    if (sync.out) applyOutput();
     [0, 1].forEach(i => {
       const osc = ctx.createOscillator(), amt = ctx.createGain();
       amt.gain.value = 0;
@@ -1425,7 +1546,7 @@ body.simple .dlg .msg { color: var(--s-accent2); }
   // ---------- General MIDI percussion (GM drum map, keys 35-81), synthesised: no samples to download ----------
   // Building blocks: a pitched tone with a pitch sweep, filtered noise, and an 808-style "metal" cluster of
   // inharmonic square waves for hats and cymbals. Each goes through a fast-attack, exponential-decay envelope.
-  let noiseBuf = null, drumBus = null;
+  let noiseBuf = null, drumBus = null, dPan = null, dFx = null, dDry = null;
   function drumEnv(input, t, dur, gain, filter, attack = 0.001) {
     const g = ctx.createGain();
     g.gain.setValueAtTime(0.0001, t);
@@ -1563,23 +1684,27 @@ body.simple .dlg .msg { color: var(--s-accent2); }
   const noteName = semi => (isDrums() ? GM[drumKey(semi)][0] : nameFor(semi));
 
 
-  function playNote(semi, t, stepDur, accent, voiceScale) {
-    // Drums have their own envelopes and filters; they still go through volume, tremolo, pan and the effects.
-    if (isDrums()) { GM[drumKey(semi)][2](t, (accent ? 1 : 0.75) * voiceScale); return; }
-    const o = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain();
-    o.type = state.wave;
-    o.frequency.value = 261.63 * Math.pow(2, (semi + baseShift() + state.transpose) / 12);
-    f.type = state.ftype;
-    f.Q.value = resQ(state.res);
-    const gate = stepDur * GATE;
-    const quiet = state.wave === "square" || state.wave === "sawtooth" ? 0.5 : 1;
-    const peak = (accent ? 0.32 : 0.2) * quiet * voiceScale;
-    const R = secs(state.rel, 0.01);
-    adsr(g.gain, t, gate, secs(state.atk, 0.003), secs(state.dec, 0.001), state.sus / 100, R, l => peak * l);
+  // Pan (-100..100) and split a voice between the effects (send %) and the dry path, so 0% skips the effects
+  // entirely and 100% goes all the way through them.
+  function route(node, pan, send) {
+    let out = node;
+    if (ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = pan / 100; node.connect(p); out = p; }
+    const s = send / 100;
+    if (s > 0) { const a = ctx.createGain(); a.gain.value = s; out.connect(a).connect(fxIn); }
+    if (s < 1) { const d = ctx.createGain(); d.gain.value = 1 - s; out.connect(d).connect(dryIn); }
+  }
+  // One oscillator: osc -> its amp envelope -> filter (shared settings, its own copy) -> pan and sends.
+  function voiceOsc(type, freq, t, gate, peak, env, pan, send) {
+    const o = ctx.createOscillator(), g = ctx.createGain(), f = ctx.createBiquadFilter();
+    o.type = type; o.frequency.value = freq;
+    f.type = state.ftype; f.Q.value = resQ(state.res);
+    const [A, D, S, R] = env;
+    adsr(g.gain, t, gate, A, D, S, R, l => peak * l);
     const base = cutoffHz(state.cutoff), oct = state.famt * 0.06;
     adsr(f.frequency, t, gate, secs(state.fatk, 0.003), secs(state.fdec, 0.001), state.fsus / 100, secs(state.frel, 0.01),
       l => Math.min(18000, base * Math.pow(2, oct * l)));
-    o.connect(f).connect(g).connect(master);
+    o.connect(g).connect(f);
+    route(f, pan, send);
     const links = [];
     lfos.forEach((L, i) => {
       const dest = lfoKey(i, "dest");
@@ -1590,16 +1715,34 @@ body.simple .dlg .msg { color: var(--s-accent2); }
     o.onended = () => links.forEach(([node, param]) => { try { node.disconnect(param); } catch { /* already disconnected */ } });
     o.start(t); o.stop(t + gate + R + 0.03);
   }
+  const quietFor = w => (w === "square" || w === "sawtooth" ? 0.5 : 1);
+  function playNote(semi, t, stepDur, accent, voiceScale) {
+    const vel = (accent ? 0.32 : 0.2) * voiceScale, gate = stepDur * GATE;
+    const freq = 261.63 * Math.pow(2, (semi + baseShift() + state.transpose) / 12);
+    // Drums have their own envelopes and filters; they go through osc 1's volume, pan and send.
+    if (isDrums()) GM[drumKey(semi)][2](t, (accent ? 1 : 0.75) * voiceScale);
+    else voiceOsc(state.wave, freq, t, gate, vel * quietFor(state.wave) * state.vol1 / 100,
+      [secs(state.atk, 0.003), secs(state.dec, 0.001), state.sus / 100, secs(state.rel, 0.01)], state.pan1, state.send1);
+    if (state.wave2 !== "off") voiceOsc(state.wave2, freq * Math.pow(2, (state.pitch2 + state.fine2 / 100) / 12), t, gate,
+      vel * quietFor(state.wave2) * state.vol2 / 100,
+      [secs(state.a2atk, 0.003), secs(state.a2dec, 0.001), state.a2sus / 100, secs(state.a2rel, 0.01)], state.pan2, state.send2);
+  }
 
+  // Plays the next step at audio time t, lasting spb seconds. False when the source has run out.
+  function playStepAt(t, spb) {
+    const step = stream.nextStep();
+    if (!step) return false;
+    step.time = t;
+    const voiceScale = 1 / Math.sqrt(step.notes.length);
+    step.notes.forEach(n => playNote(n.semi, t, spb, n.accent, voiceScale));
+    queue.push(step);
+    if (sync.mode === "lead") sendTicks(t, spb);
+    return true;
+  }
   function schedule() {
     const spb = 60 / state.tempo;
     while (nextTime < ctx.currentTime + 0.12) {
-      const step = stream.nextStep();
-      if (!step) { stop(); return; }
-      step.time = nextTime;
-      const voiceScale = 1 / Math.sqrt(step.notes.length);
-      step.notes.forEach(n => playNote(n.semi, nextTime, spb, n.accent, voiceScale));
-      queue.push(step);
+      if (!playStepAt(nextTime, spb)) { stop(); return; }
       nextTime += spb;
     }
   }
@@ -1609,15 +1752,18 @@ body.simple .dlg .msg { color: var(--s-accent2); }
     ctx.resume();
     if (!stream) stream = makeStream(state.source, state.start);
     if (preview) { history.length = 0; preview = false; }
+    playing = true;
+    $("play").classList.add("on"); $("playTxt").textContent = "Pause";
+    if (sync.mode === "follow") return; // steps arrive with Live's MIDI clock (see onClock)
+    if (sync.mode === "lead") sendMidi([0xFA]); // start
     nextTime = ctx.currentTime + 0.06;
     timer = setInterval(schedule, 25);
     schedule();
-    playing = true;
-    $("play").classList.add("on"); $("playTxt").textContent = "Pause";
   }
   function stop() {
     clearInterval(timer); timer = null;
     queue.length = 0;
+    if (playing && sync.mode === "lead") sendMidi([0xFC]); // stop
     playing = false;
     $("play").classList.remove("on"); $("playTxt").textContent = "Play";
   }
@@ -1740,6 +1886,7 @@ body.simple .dlg .msg { color: var(--s-accent2); }
   function syncAll() {
     syncTranspose();
     $("kit").disabled = !isDrums();
+    document.querySelectorAll(".osc2dim").forEach(el => el.classList.toggle("dim", state.wave2 === "off"));
     document.querySelectorAll(".knob").forEach(syncKnob);
     document.querySelectorAll(".stepper").forEach(syncStepper);
     document.querySelectorAll(".bank").forEach(syncBank);
@@ -1914,23 +2061,28 @@ body.simple .dlg .msg { color: var(--s-accent2); }
   }
 
   function drawEnvelope() {
-    const A = state.atk, D = state.dec, R = state.rel, hold = Math.max(120, (A + D + R) * 0.3);
+    drawEnv("shape", state.atk, state.dec, state.sus, state.rel);
+    drawEnv("shape2", state.a2atk, state.a2dec, state.a2sus, state.a2rel);
+    const A = state.atk, D = state.dec;
+    const held = Math.round(60000 / state.tempo * GATE);
+    $("gateHint").textContent = `At the current tempo (${state.tempo} steps per minute) each note is held for ${held} ms before its release starts.` +
+      (A + D > held ? " Attack plus decay is longer than that, so notes release before they reach the sustain level." : "");
+  }
+  function drawEnv(id, A, D, sus, R) {
+    const hold = Math.max(120, (A + D + R) * 0.3);
     const total = A + D + hold + R, W = 160, H = 90, pad = 8, base = H - 14;
     const x = t => pad + (t / total) * (W - 2 * pad);
     const lvl = v => base - v * (base - pad);
-    const s = state.sus / 100;
+    const s = sus / 100;
     const pts = [[x(0), base], [x(A), lvl(1)], [x(A + D), lvl(s)], [x(A + D + hold), lvl(s)], [x(total), base]];
     const path = pts.map(p => p.map(n => n.toFixed(1)).join(",")).join(" ");
     const gx = x(A + D + hold).toFixed(1);
-    $("shape").innerHTML =
+    $(id).innerHTML =
       `<line class="axis" x1="${pad}" y1="${base}" x2="${W - pad}" y2="${base}"/>` +
       `<line class="gate" x1="${gx}" y1="${pad}" x2="${gx}" y2="${base}"/>` +
       `<polygon class="curve" points="${path}"/>` +
       [["A", A / 2], ["D", A + D / 2], ["S", A + D + hold / 2], ["R", A + D + hold + R / 2]]
         .map(([t, at]) => `<text x="${x(at).toFixed(1)}" y="${H - 2}" text-anchor="middle">${t}</text>`).join("");
-    const held = Math.round(60000 / state.tempo * GATE);
-    $("gateHint").textContent = `At the current tempo (${state.tempo} steps per minute) each note is held for ${held} ms before its release starts.` +
-      (A + D > held ? " Attack plus decay is longer than that, so notes release before they reach the sustain level." : "");
   }
 
   function loadPreview() {
@@ -1973,7 +2125,10 @@ body.simple .dlg .msg { color: var(--s-accent2); }
   function onSetting(k) {
     switch (k) {
       case "tempo": drawEnvelope(); updateDelayTime(); break;
-      case "atk": case "dec": case "sus": case "rel": drawEnvelope(); break;
+      case "atk": case "dec": case "sus": case "rel":
+      case "a2atk": case "a2dec": case "a2sus": case "a2rel": drawEnvelope(); break;
+      case "vol1": case "pan1": case "send1": updateDrumChain(); break;
+      case "wave2": syncAll(); break;
       case "wave": syncAll(); break;
       case "dlyType": buildFx("dly"); updateDelayTime(); break;
       case "revType": buildFx("rev"); break;
@@ -2061,6 +2216,10 @@ body.simple .dlg .msg { color: var(--s-accent2); }
     "Marimba":        { wave: "sine", atk: 0, dec: 280, sus: 0, rel: 120, revType: "room", revAmt: 20 },
     "Wood block":     { atk: 0, dec: 70, sus: 0, rel: 40, ftype: "bandpass", cutoff: 56, res: 55, revType: "room", revAmt: 15 },
     "Steel pan":      { atk: 0, dec: 450, sus: 0, rel: 250, cutoff: 80, famt: 25, fdec: 120, fsus: 0, frel: 100, choAmt: 35, revType: "plate", revAmt: 20 },
+    // Two oscillators
+    "Fat saws":          { wave: "sawtooth", wave2: "sawtooth", fine2: 12, vol2: 90, pan1: -35, pan2: 35, atk: 5, dec: 300, sus: 60, rel: 300, a2atk: 5, a2dec: 300, a2sus: 60, a2rel: 300, cutoff: 65, famt: 25, fdec: 250, fsus: 30, choAmt: 25, revType: "room", revAmt: 20 },
+    "Octave bell":       { wave: "sine", wave2: "sine", pitch2: 12, fine2: 3, vol2: 45, atk: 0, dec: 700, sus: 0, rel: 900, a2atk: 0, a2dec: 250, a2sus: 0, a2rel: 400, send2: 100, send1: 60, revType: "plate", revAmt: 35 },
+    "Drums and bass":    { wave: "drums", kit: "standard", wave2: "triangle", pitch2: -24, fine2: 0, vol2: 80, send2: 20, a2atk: 5, a2dec: 250, a2sus: 40, a2rel: 120, revType: "room", revAmt: 15 },
     // General MIDI drums: each note picks a drum from the kit.
     "GM standard kit":     { wave: "drums", kit: "standard", revType: "room", revAmt: 15 },
     "GM electronic kit":   { wave: "drums", kit: "electronic", dlyType: "slap", dlyAmt: 15, revType: "room", revAmt: 10 },
@@ -2234,6 +2393,12 @@ body.simple .dlg .msg { color: var(--s-accent2); }
     v.wave = chance(0.15) ? "drums" : pick(["triangle", "sine", "square", "sawtooth"]);
     v.kit = pick(opts("kit"));
     Object.assign(v, { atk: pick([0, 0, 5, 10, 30, 80, 200]), dec: r(60, 1200, 10), sus: r(0, 80), rel: r(60, 1500, 10) });
+    Object.assign(v, { vol1: r(70, 100), pan1: chance(0.6) ? 0 : r(-50, 50), send1: r(40, 100) });
+    Object.assign(v, {
+      wave2: chance(0.6) ? "off" : pick(["triangle", "sine", "square", "sawtooth"]), pitch2: pick([0, 0, 12, -12, 7, 5, 24]),
+      fine2: r(-15, 15), vol2: r(30, 80), pan2: chance(0.5) ? 0 : r(-60, 60), send2: r(40, 100),
+      a2atk: pick([0, 5, 30, 150, 400]), a2dec: r(60, 1200, 10), a2sus: r(0, 80), a2rel: r(60, 2000, 10),
+    });
     Object.assign(v, { ftype: pick(["lowpass", "lowpass", "lowpass", "bandpass", "highpass"]), cutoff: r(35, 100), res: r(0, 60), famt: r(0, 60) });
     Object.assign(v, { fatk: r(0, 300, 10), fdec: r(50, 1200, 10), fsus: r(0, 100), frel: r(50, 1500, 10) });
     ["l1", "l2"].forEach(l => {
@@ -2501,6 +2666,205 @@ body.simple .dlg .msg { color: var(--s-accent2); }
     });
   }
 
+
+  // ---------- settings: audio output and MIDI clock sync (kept per browser, not in patches) ----------
+  // Ableton Link needs network access web pages don't get, so sync with Live uses MIDI clock: 24 ticks per beat,
+  // plus start / stop / continue. Follow: Live is the leader and every few ticks plays a step. Lead: each step sends
+  // its ticks, time-stamped so they leave exactly when the step sounds.
+  const SETTINGS_KEY = "prime-melodies-settings";
+  const sync = { mode: "off", port: "", spb: 2, out: "" };
+  let midi = null, clockIn = null, ticks = 0, lastTick = 0, tickMs = 0;
+  try { Object.assign(sync, JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}")); } catch { /* storage blocked: defaults */ }
+  if (!["off", "follow", "lead"].includes(sync.mode)) sync.mode = "off";
+  if (![1, 2, 3, 4, 6].includes(sync.spb)) sync.spb = 2;
+  const saveSettings = () => { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(sync)); } catch { /* not remembered */ } };
+  const syncSay = msg => { $("syncMsg").textContent = msg; };
+  const outSay = msg => { $("outMsg").textContent = msg; };
+
+  // ----- audio output -----
+  const canPickOutput = () => typeof AudioContext !== "undefined" && "setSinkId" in AudioContext.prototype && navigator.mediaDevices && navigator.mediaDevices.enumerateDevices;
+  async function listOutputs() {
+    const sel = $("outSel");
+    if (!canPickOutput()) {
+      sel.innerHTML = "<option>System default</option>"; sel.disabled = true; $("outNames").disabled = true;
+      outSay("This browser can't choose an output. Use Chrome or Edge, or pick the output in your system's sound settings.");
+      return;
+    }
+    let devs = [];
+    try { devs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === "audiooutput"); } catch { /* blocked here */ }
+    sel.innerHTML = "";
+    sel.append(new Option("System default", ""));
+    devs.filter(d => d.deviceId && d.deviceId !== "default").forEach((d, i) => sel.append(new Option(d.label || `Output ${i + 1}`, d.deviceId)));
+    sel.value = [...sel.options].some(o => o.value === sync.out) ? sync.out : "";
+    const unnamed = devs.some(d => !d.label);
+    $("outNames").hidden = !unnamed;
+    outSay(unnamed ? "The browser hides device names until you allow them (it asks for the microphone; nothing is recorded)." : "");
+  }
+  async function applyOutput() {
+    if (!ctx || !canPickOutput()) return;
+    try { await ctx.setSinkId(sync.out || ""); outSay(""); } catch { outSay("Couldn't switch to that output here. On the public site it works in Chrome and Edge."); }
+  }
+  async function revealNames() {
+    try {
+      const st = await navigator.mediaDevices.getUserMedia({ audio: true });
+      st.getTracks().forEach(t => t.stop()); // only needed to unlock the names
+    } catch { outSay("Device names weren't allowed, so outputs are numbered instead."); }
+    listOutputs();
+  }
+
+  // ----- MIDI clock -----
+  async function ensureMidi() {
+    if (midi) return midi;
+    if (!navigator.requestMIDIAccess) throw new Error("This browser has no Web MIDI. Use Chrome, Edge or Firefox.");
+    try { midi = await navigator.requestMIDIAccess(); }
+    catch { throw new Error("MIDI isn't allowed on this page. Open the public site (yoavxyoav.github.io/prime-melodies) to use it."); }
+    midi.onstatechange = () => listPorts();
+    return midi;
+  }
+  const ports = () => (midi ? [...(sync.mode === "follow" ? midi.inputs : midi.outputs).values()] : []);
+  function listPorts() {
+    const sel = $("syncPort");
+    sel.innerHTML = "";
+    const list = ports();
+    if (!list.length) sel.append(new Option(sync.mode === "off" ? "—" : "No MIDI ports found", ""));
+    list.forEach(p => sel.append(new Option(p.name, p.name)));
+    if (list.length && !list.some(p => p.name === sync.port)) sync.port = (list.find(p => /iac|bus|loop/i.test(p.name)) || list[0]).name;
+    sel.value = sync.port;
+    sel.disabled = sync.mode === "off" || !list.length;
+    connectClock();
+  }
+  function connectClock() {
+    if (clockIn) { clockIn.onmidimessage = null; clockIn = null; }
+    if (sync.mode !== "follow" || !midi) return;
+    clockIn = ports().find(p => p.name === sync.port) || null;
+    if (clockIn) { clockIn.onmidimessage = onClock; syncSay(`Waiting for Live's clock on ${clockIn.name}. Click Play once here, then press play in Live.`); }
+  }
+  function onClock(e) {
+    const st = e.data[0];
+    if (st === 0xFA || st === 0xFB) { // start, continue
+      if (!ctx) { syncSay("Live started, but click Play here once first (browsers only allow sound after a click)."); return; }
+      ticks = 0;
+      if (st === 0xFA) { stream = makeStream(state.source, state.start); history.length = 0; lastTermShown = null; }
+      play();
+      return;
+    }
+    if (st === 0xFC) { if (playing) stop(); return; }
+    if (st !== 0xF8) return; // only the clock tick from here on
+    if (lastTick) { const dt = e.timeStamp - lastTick; if (dt > 2 && dt < 250) tickMs = tickMs ? tickMs * 0.92 + dt * 0.08 : dt; }
+    lastTick = e.timeStamp;
+    const every = 24 / sync.spb;
+    if (ticks % every === 0 && playing && ctx && stream && tickMs) {
+      const late = Math.max(0, (performance.now() - e.timeStamp) / 1000);
+      if (!playStepAt(ctx.currentTime + Math.max(0.01, 0.05 - late), (tickMs * every) / 1000)) stop();
+    }
+    if (ticks % 24 === 0 && tickMs) {
+      const bpm = 60000 / (tickMs * 24);
+      state.tempo = Math.min(600, Math.max(40, Math.round(bpm * sync.spb)));
+      $("tempo").value = state.tempo;
+      document.querySelectorAll('.knob[data-for="tempo"]').forEach(syncKnob);
+      syncSay(`Following Live: ${bpm.toFixed(1)} BPM, ${sync.spb} step${sync.spb > 1 ? "s" : ""} per beat.`);
+    }
+    ticks++;
+  }
+  function sendMidi(data, at) {
+    const out = sync.mode === "lead" && midi ? ports().find(p => p.name === sync.port) : null;
+    if (!out) return;
+    try { out.send(data, at); } catch { /* port went away */ }
+  }
+  // The ticks for one step, spread evenly across it and timed by the audio clock.
+  function sendTicks(t, spb) {
+    const every = 24 / sync.spb, toPerf = x => performance.now() + Math.max(0, (x - ctx.currentTime) * 1000);
+    for (let i = 0; i < every; i++) sendMidi([0xF8], toPerf(t + (i * spb) / every));
+  }
+  async function setSyncMode(mode) {
+    if (playing) stop();
+    sync.mode = mode; saveSettings();
+    syncSay("");
+    if (mode !== "off") {
+      try { await ensureMidi(); }
+      catch (e) { syncSay(e.message); sync.mode = "off"; $("syncMode").value = "off"; saveSettings(); }
+    }
+    listPorts();
+    if (sync.mode === "lead") syncSay("Leading: in Live, turn on Sync for this port's input and press EXT. Then press Play here; Live follows.");
+  }
+  // ----- export / import of saved items -----
+  const MEM_FILE_KINDS = [["sound", "sounds"], ["pattern", "patterns"], ["patch", "patches"]];
+  const plural = (n, w) => `${n} ${n === 1 ? w.replace(/es$|s$/, "") : w}`;
+  function exportMem() {
+    const data = { app: "Prime Melodies", version: 1, exported: new Date().toISOString() };
+    MEM_FILE_KINDS.forEach(([kind, key]) => { data[key] = readMem(kind) || {}; });
+    const counts = MEM_FILE_KINDS.map(([, key]) => plural(Object.keys(data[key]).length, key));
+    if (MEM_FILE_KINDS.every(([, key]) => !Object.keys(data[key]).length)) { $("memMsg").textContent = "Nothing saved yet: save a sound, pattern or patch with + first."; return; }
+    const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
+    const a = document.createElement("a");
+    a.href = url; a.download = `prime-melodies-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+    $("memMsg").textContent = `Exported ${counts.join(", ")}.`;
+  }
+  // Only known settings of the right type are kept from a file, so a hand-edited or foreign file can't break anything.
+  function cleanValues(keys, raw) {
+    if (!raw || typeof raw !== "object") return null;
+    const out = {};
+    keys.forEach(k => {
+      if (k in raw && typeof raw[k] === typeof DEFAULTS[k]) out[k] = typeof raw[k] === "string" ? raw[k].slice(0, 2000) : raw[k];
+    });
+    return out;
+  }
+  async function importMem(file) {
+    let data;
+    try { data = JSON.parse(await file.text()); } catch { data = null; }
+    if (!data || typeof data !== "object" || !MEM_FILE_KINDS.some(([, key]) => data[key] && typeof data[key] === "object")) {
+      $("memMsg").textContent = "That file isn't a Prime Melodies export.";
+      return;
+    }
+    const added = [];
+    for (const [kind, key] of MEM_FILE_KINDS) {
+      const incoming = data[key] && typeof data[key] === "object" ? data[key] : {};
+      const items = readMem(kind);
+      if (!items) { $("memMsg").textContent = storageError; return; }
+      let n = 0;
+      Object.entries(incoming).forEach(([rawName, item]) => {
+        const name = String(rawName).trim().slice(0, 40);
+        if (!name) return;
+        if (kind === "patch") {
+          const values = cleanValues(KEYS, item && item.values);
+          if (!values) return;
+          const ref = r => (typeof r === "string" && /^[fu]:/.test(r) ? r.slice(0, 50) : null);
+          items[name] = { values, sound: ref(item.sound), pattern: ref(item.pattern) };
+        } else {
+          const values = cleanValues(MEM[kind].keys, item);
+          if (!values) return;
+          items[name] = values;
+        }
+        n++;
+      });
+      if (n && !writeMem(kind, items)) { $("memMsg").textContent = storageError; return; }
+      refreshMem(kind);
+      added.push(plural(n, key));
+    }
+    $("memMsg").textContent = `Imported ${added.join(", ")}.`;
+  }
+
+  function openSettings() {
+    $("syncMode").value = sync.mode; $("syncSpb").value = String(sync.spb);
+    listOutputs(); listPorts();
+    $("settingsDlg").showModal();
+  }
+  function initSettings() {
+    $("settingsOpen").addEventListener("click", openSettings);
+    $("settingsClose").addEventListener("click", () => $("settingsDlg").close());
+    $("outSel").addEventListener("change", () => { sync.out = $("outSel").value; saveSettings(); ensureAudio(); applyOutput(); });
+    $("outNames").addEventListener("click", revealNames);
+    $("syncMode").addEventListener("change", () => setSyncMode($("syncMode").value));
+    $("syncPort").addEventListener("change", () => { if (playing) stop(); sync.port = $("syncPort").value; saveSettings(); connectClock(); });
+    $("syncSpb").addEventListener("change", () => { sync.spb = +$("syncSpb").value; saveSettings(); });
+    $("exportMem").addEventListener("click", exportMem);
+    $("importMem").addEventListener("click", () => $("importFile").click());
+    $("importFile").addEventListener("change", () => { const f = $("importFile").files[0]; if (f) importMem(f); $("importFile").value = ""; });
+    if (sync.mode !== "off") setSyncMode(sync.mode); // reconnect last time's sync (the browser may ask for MIDI again)
+  }
+
   // ---------- view toggle (remembered per browser) ----------
   const VIEW_KEY = "prime-melody-view";
   function setView(simple) {
@@ -2519,7 +2883,7 @@ body.simple .dlg .msg { color: var(--s-accent2); }
   // ---------- boot ----------
   buildControls();
   initKnobs(); initSteppers(); initBanks(); initOutputs();
-  wireSettings(); wireDialogs(); initFormula(); initText(); initTranspose(); initView();
+  wireSettings(); wireDialogs(); initFormula(); initText(); initTranspose(); initSettings(); initView();
   initMemory();
   buildKeyboard();
   updateHint();
