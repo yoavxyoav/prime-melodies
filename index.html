@@ -568,7 +568,6 @@ body.simple .dlg .msg { color: var(--s-accent2); }
         <li><b>Squares</b> (1, 4, 9, 16…) and <b>triangular numbers</b> (1, 3, 6, 10…).</li>
         <li><b>Recamán:</b> start at 0; at step n, go back n if that lands on a new positive number, otherwise go forward n.</li>
         <li><b>Collatz:</b> halve an even number, triple an odd one and add 1, until you reach 1. Then the next starting number begins. The default start, 27, takes 111 steps and climbs as high as 9232 on the way.</li>
-        <li><b>Your text:</b> type anything. Each letter plays its place in the alphabet (A is 1, Z is 26) and each number plays as itself (2026 is one number). Spaces and punctuation are skipped, and the text loops.</li>
         <li><b>Your formula f(n):</b> type your own, stack functions on top of each other, or press Random. Advanced opens the editor, with examples and a list of everything you can use.</li>
         <li><b>π, e, φ, √2:</b> digits of each constant, calculated exactly in the scale's base and played in groups of four. The MOD mapping is off for these, because each is one endless number rather than a list of terms.</li>
       </ul>
@@ -659,7 +658,7 @@ body.simple .dlg .msg { color: var(--s-accent2); }
   const MOD_SHAPES = [["sine", "Sine", "SINE"], ["triangle", "Triangle", "TRI"], ["square", "Square", "SQUARE"], ["sawtooth", "Saw", "SAW"]];
   const CONTROLS = [
     { group: "Sequence" },
-    { id: "source", label: "Source", options: [["primes", "Primes", "PRIMES"], ["fib", "Fibonacci", "FIBONACCI"], ["lucas", "Lucas numbers", "LUCAS"], ["squares", "Square numbers", "SQUARES"], ["triangular", "Triangular numbers", "TRIANGULAR"], ["recaman", "Recamán sequence", "RECAMÁN"], ["collatz", "Collatz hailstones", "COLLATZ"], ["pi", "Digits of π", "π DIGITS"], ["e", "Digits of e", "e DIGITS"], ["phi", "Digits of φ (golden ratio)", "φ DIGITS"], ["sqrt2", "Digits of √2", "√2 DIGITS"], ["custom", "Your formula f(n)", "YOUR f(n)"], ["text", "Your text", "YOUR TEXT"]] },
+    { id: "source", label: "Source", options: [["primes", "Primes", "PRIMES"], ["fib", "Fibonacci", "FIBONACCI"], ["lucas", "Lucas numbers", "LUCAS"], ["squares", "Square numbers", "SQUARES"], ["triangular", "Triangular numbers", "TRIANGULAR"], ["recaman", "Recamán sequence", "RECAMÁN"], ["collatz", "Collatz hailstones", "COLLATZ"], ["pi", "Digits of π", "π DIGITS"], ["e", "Digits of e", "e DIGITS"], ["phi", "Digits of φ (golden ratio)", "φ DIGITS"], ["sqrt2", "Digits of √2", "√2 DIGITS"], ["custom", "Your formula f(n)", "YOUR f(n)"]] },
     { id: "text", label: "Text", textbox: true },
     { id: "formula", label: "Formula", formula: true },
     { id: "mode", label: "Mapping", options: [["digits", "Each digit is a note", "DIGITS"], ["mod", "Each term is one note (mod)", "MOD N"]] },
@@ -1681,9 +1680,9 @@ body.simple .dlg .msg { color: var(--s-accent2); }
         `<button type="button" class="hw" aria-label="Next ${label}">▶</button></div>`;
       const [prev, next] = st.querySelectorAll("button"), proxy = st.querySelector("select");
       const pick = i => { if (sel.disabled || i === sel.selectedIndex) return; sel.selectedIndex = i; fire(sel, "change"); };
-      const n = sel.options.length;
-      prev.addEventListener("click", () => pick((sel.selectedIndex - 1 + n) % n));
-      next.addEventListener("click", () => pick((sel.selectedIndex + 1) % n));
+      const n = () => sel.options.length; // the source list can grow (see unlockText)
+      prev.addEventListener("click", () => pick((sel.selectedIndex - 1 + n()) % n()));
+      next.addEventListener("click", () => pick((sel.selectedIndex + 1) % n()));
       proxy.addEventListener("change", () => pick(proxy.selectedIndex));
       sel.addEventListener("change", () => syncStepper(st));
     });
@@ -2076,7 +2075,6 @@ body.simple .dlg .msg { color: var(--s-accent2); }
     "√2":                          { source: "sqrt2", tempo: 280, start: 1, octaves: 2 },
     "Collatz hailstones":          { source: "collatz", scale: "blues", tempo: 360, start: 27, octaves: 2 },
     "Recamán leaps (mod 14)":      { source: "recaman", mode: "mod", scale: "dorian", tempo: 260, start: 1, octaves: 2 },
-    "Text: Prime Melodies":        { source: "text", text: "Prime Melodies", octaves: 2, tempo: 240 },
     "Euler's n² + n + 41":         { source: "custom", formula: "f(n) = n^2 + n + 41", start: 0 },
     "Sine wave (mod 14)":          { source: "custom", formula: "f(n) = floor(6 * sin(n / 2)) + 7", mode: "mod", start: 1, octaves: 2, tempo: 280 },
     "Layers: g, h, f":             { source: "custom", formula: "g(x) = x^2 + 1\nh(x) = g(x) % 17\nf(n) = h(prime(n))", mode: "mod", start: 1, octaves: 3, tempo: 300 },
@@ -2168,6 +2166,7 @@ body.simple .dlg .msg { color: var(--s-accent2); }
   }
 
   function applyValues(kind, raw) {
+    if (raw.source === "text") unlockText(false); // a saved pattern that uses text brings the secret back
     MEM[kind].keys.forEach(k => {
       const el = $(k), isNum = typeof DEFAULTS[k] === "number";
       el.value = k in raw ? raw[k] : DEFAULTS[k];
@@ -2327,7 +2326,33 @@ body.simple .dlg .msg { color: var(--s-accent2); }
     onSetting("text"); markEdited("text");
     syncText();
   }
+  // Text is a secret: typing "iddqd" (anywhere but a text box) adds it to Source and opens the box to paste into.
+  // It stays unlocked until the page is reloaded, or when a saved pattern that uses text is loaded.
+  let textUnlocked = false;
+  function unlockText(open) {
+    if (!textUnlocked) {
+      textUnlocked = true;
+      const sel = $("source"), opt = new Option("Your text", "text");
+      opt.dataset.short = "YOUR TEXT";
+      sel.append(opt);
+      const proxy = document.querySelector('.stepper[data-for="source"] select');
+      if (proxy) proxy.append(new Option("YOUR TEXT"));
+    }
+    if (!open) return;
+    if (state.source !== "text") { $("source").value = "text"; fire($("source"), "change"); }
+    $("meta").textContent = "IDDQD · text unlocked: paste anything";
+    const box = document.body.classList.contains("simple") ? $("text") : $("textPanel");
+    box.focus(); box.select();
+  }
   function initText() {
+    let typed = "";
+    window.addEventListener("keydown", e => {
+      if (e.key.length !== 1 || e.metaKey || e.ctrlKey || e.altKey) return;
+      const el = e.target;
+      if (el && (el.tagName === "TEXTAREA" || (el.tagName === "INPUT" && el.type === "text"))) return;
+      typed = (typed + e.key.toLowerCase()).slice(-5);
+      if (typed === "iddqd") { typed = ""; e.preventDefault(); unlockText(true); }
+    });
     textInputs().forEach(inp => {
       inp.addEventListener("input", () => {
         textInputs().forEach(o => { if (o !== inp) o.value = inp.value; });
