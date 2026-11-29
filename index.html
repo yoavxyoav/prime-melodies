@@ -116,7 +116,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, .dial:focus-vis
 .seqbtn:hover { color: var(--scr-ink); }
 .seqbtn.on { color: var(--scr-ink); border-color: var(--scr-amber); text-shadow: 0 0 6px rgba(255, 182, 72, 0.55); }
 .seqon { font-size: 0.62rem; }
-.seqhint { font: 0.62rem var(--mono); color: var(--scr-dim); text-transform: uppercase; min-height: 1.4em; }
+.seqhint { font: 0.62rem/1.35 var(--mono); color: var(--scr-dim); text-transform: uppercase; height: 2.7em; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; } /* always two lines tall, so a longer hint never moves the layout */
 .seqhead { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .seqhead .mlabel { flex: 1 1 auto; min-width: 0; }
 .seqtabs { display: flex; gap: 4px; flex: none; }
@@ -210,15 +210,33 @@ dialog.drawer[open] { animation: slidein 0.18s ease-out; }
 #fdPrev { font-size: 0.82rem; padding: 6px 10px; white-space: normal; text-align: left; word-spacing: 0.35em; overflow-wrap: anywhere; min-height: 2.1em; }
 .fdex { display: flex; flex-wrap: wrap; gap: 6px; }
 .skipbtn { width: 100%; }
-.skiprules { display: grid; gap: 6px; }
-.skiprules input[type=range] { width: 100%; accent-color: var(--scr-amber); }
-.skiprules output { color: var(--scr-ink); margin-left: 6px; }
-.skiprand { display: grid; grid-template-columns: 1fr 1fr auto; gap: 10px; align-items: end; }
-.skipxy { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.skipstrip { display: grid; grid-template-columns: repeat(16, 1fr); gap: 3px; }
-.skipstrip b { height: 18px; border-radius: 3px; background: var(--scr-amber); box-shadow: 0 0 6px rgba(255, 182, 72, 0.4); }
-.skipstrip b.off { background: transparent; box-shadow: none; border: 1px solid var(--scr-line); }
-.skipstrip b.maybe { background: repeating-linear-gradient(135deg, var(--scr-dim) 0 3px, transparent 3px 6px); box-shadow: none; }
+.skiphead { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.skipfor { font: 500 0.8rem var(--body); color: var(--silk-dim); }
+.skipstrip { display: grid; gap: 6px; }
+.striprow { display: grid; grid-template-columns: 38px minmax(0, 1fr); gap: 8px; align-items: center; }
+.striprow .mini { color: var(--silk-dim); }
+.striprow.cur .mini { color: var(--scr-amber); }
+.stripcells { display: grid; grid-template-columns: repeat(16, 1fr); gap: 3px; }
+.stripcells b { height: 14px; border-radius: 3px; background: var(--scr-amber); box-shadow: 0 0 6px rgba(255, 182, 72, 0.4); }
+.stripcells b.off { background: transparent; box-shadow: none; border: 1px solid rgba(255, 182, 72, 0.3); }
+.stripcells b.maybe { background: repeating-linear-gradient(135deg, var(--scr-dim) 0 3px, transparent 3px 6px); box-shadow: none; }
+.striprow.idle .stripcells { opacity: 0.35; }
+.patgrid { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 5px; }
+.patgrid button {
+  min-height: 38px; border-radius: 5px; cursor: pointer; font: 0.7rem var(--mono); color: #3A2508;
+  background: linear-gradient(180deg, #FFD490, var(--scr-amber)); border: 1px solid #08090B; box-shadow: 0 0 8px rgba(255, 182, 72, 0.35);
+}
+.patgrid button.x { background: var(--scr-bg); color: var(--scr-dim); box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.7); }
+.patctl { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.patctl .grow { flex: 1 1 0; }
+.patctl output { min-width: 40px; padding: 5px 8px; text-align: center; }
+.bank.grid5 .brow { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.skipchance input[type=range] { width: 100%; accent-color: var(--scr-amber); }
+body.simple .patgrid button { background: var(--s-accent); color: var(--s-surface); border-color: var(--s-accent); box-shadow: none; }
+body.simple .patgrid button.x { background: var(--s-bg); color: var(--s-muted); border-color: var(--s-line); }
+body.simple .stripcells b { background: var(--s-accent); box-shadow: none; }
+body.simple .stripcells b.off { background: transparent; border-color: var(--s-line); }
+body.simple .skipfor { color: var(--s-muted); }
 .fdex .hw { font-size: 0.66rem; padding: 5px 9px; }
 .fdref { margin: 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 14px; font-size: 0.86rem; }
 .fdref dt { color: var(--silk); font-weight: 600; }
@@ -412,9 +430,7 @@ body.simple .dlg .msg { color: var(--s-accent2); }
   .knobs.tiny .cap i { height: 9px; }
   .keyboard { height: 84px; --wk: 38px; --bk: 24px; }
   dialog.drawer { border-radius: 0; width: 100%; max-width: 100%; }
-  .skiprand { grid-template-columns: 1fr 1fr; }
-  .skiprand .hw { grid-column: 1 / -1; }
-  .skiprules input[type=range] { height: 28px; }
+  .skipchance input[type=range] { height: 28px; }
   /* The play bar. */
   .dock {
     display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 8px; align-items: center;
@@ -737,40 +753,49 @@ button { touch-action: manipulation; }
     <div class="dlg">
       <div class="dlg-head">
         <h2 id="skipTitle">Skip beat</h2>
-        <button id="skipClose" class="hw" type="button">Close</button>
+        <div class="dlg-actions"><button id="skipRandom" class="hw" type="button">Random</button><button id="skipClose" class="hw" type="button">Close</button></div>
       </div>
-      <p class="note-text">Drop some steps. A step is skipped when any rule below says so, so you can combine them.</p>
-      <h3>When a step is skipped</h3>
-      <label class="lcdfield" for="skipMode"><span class="mini">Mode</span>
-        <select id="skipMode"><option value="silent">Silent: leave a gap where it was</option><option value="cut">Cut: remove it from the reel, the next step takes its place</option></select>
-      </label>
-      <h3>Rules</h3>
-      <div class="skiprules">
-        <label class="lcdfield" for="skipProb"><span class="mini">Probability <output data-for="skipProb"></output></span>
-          <input id="skipProb" type="range" min="0" max="100" step="1" value="0"></label>
-        <p class="note-text">A fresh chance on every step. 0% is off.</p>
-        <label class="lcdfield" for="skipRand"><span class="mini">Random rhythm</span>
-          <select id="skipRand"><option value="off">Off</option><option value="on">On</option></select></label>
-        <div class="skiprand">
-          <label class="lcdfield" for="skipLen"><span class="mini">Length <output data-for="skipLen"></output></span>
-            <input id="skipLen" type="range" min="2" max="16" step="1" value="8"></label>
-          <label class="lcdfield" for="skipAmt"><span class="mini">Amount <output data-for="skipAmt"></output></span>
-            <input id="skipAmt" type="range" min="0" max="100" step="1" value="30"></label>
-          <button id="skipReroll" class="hw" type="button">New rhythm</button>
-          <input id="skipSeed" type="hidden" value="1">
+      <div class="skiphead">
+        <div class="seqtabs" role="group" aria-label="Which sequencer's skips to edit">
+          <button type="button" class="hw" data-seq="1"><span class="led"></span>Seq 1</button>
+          <button type="button" class="hw" data-seq="2"><span class="led"></span>Seq 2</button>
         </div>
-        <p class="note-text">A random pattern of skips that repeats every Length steps. New rhythm rolls another one.</p>
-        <div class="skipxy">
-          <label class="lcdfield" for="skipX"><span class="mini">Every X</span>
-            <select id="skipX"><option value="0">Off</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option></select></label>
-          <label class="lcdfield" for="skipY"><span class="mini">Every Y</span>
-            <select id="skipY"><option value="0">Off</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option></select></label>
-        </div>
-        <p class="note-text">Skip every Xth step and every Yth step. Two different numbers make a cross-rhythm.</p>
+        <span id="skipFor" class="skipfor"></span>
       </div>
-      <h3>The next 32 steps</h3>
-      <div id="skipStrip" class="skipstrip" aria-label="Which of the next 32 steps are skipped"></div>
+      <div id="skipStrip" class="skipstrip" aria-label="Which of the next 32 steps play"></div>
       <p id="skipStripNote" class="note-text"></p>
+
+      <div class="bank grid2" data-for="skipMode" data-label="A skipped step is"></div>
+      <p id="skipModeNote" class="note-text"></p>
+
+      <h3>Rhythm</h3>
+      <p class="note-text">Tap a step to skip it. The rhythm repeats over and over.</p>
+      <div id="skipPatGrid" class="patgrid" role="group" aria-label="Rhythm steps"></div>
+      <div class="patctl">
+        <span class="mini">Steps</span>
+        <button type="button" class="hw" data-plen="-1" aria-label="Fewer steps">−</button>
+        <output id="skipPatLen" class="lcd"></output>
+        <button type="button" class="hw" data-plen="1" aria-label="More steps">+</button>
+        <span class="grow"></span>
+        <button id="skipReroll" class="hw" type="button">New rhythm</button>
+        <button id="skipPatClear" class="hw" type="button">Clear</button>
+      </div>
+
+      <h3>Every</h3>
+      <div class="bank grid5" data-for="skipX" data-label="Skip every Xth step"></div>
+      <div class="bank grid5" data-for="skipY" data-label="And every Yth step"></div>
+      <p class="note-text">Two different numbers make a cross-rhythm, like 3 against 4.</p>
+
+      <h3>Chance</h3>
+      <label class="lcdfield skipchance" for="skipProb"><span class="mini">Skip any step with a chance of <output data-for="skipProb"></output></span>
+        <input id="skipProb" type="range" min="0" max="100" step="1" value="0"></label>
+
+      <div hidden>
+        <select id="skipMode"><option value="silent" data-short="SILENT">Silent</option><option value="cut" data-short="CUT">Cut</option></select>
+        <select id="skipX"><option value="0" data-short="OFF">Off</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option></select>
+        <select id="skipY"><option value="0" data-short="OFF">Off</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option></select>
+        <input id="skipPat" type="hidden" value="........">
+      </div>
       <div class="dlg-actions"><button id="skipClear" class="hw" type="button">Clear all</button></div>
     </div>
   </dialog>
@@ -899,9 +924,10 @@ button { touch-action: manipulation; }
     dlyType: "echo", dlyAmt: 0, revType: "hall", revAmt: 0, choType: "chorus", choAmt: 0,
   };
   // Skip beat: which steps to drop, and whether a dropped step leaves a gap (silent) or is cut from the reel.
-  Object.assign(state, { skipMode: "silent", skipProb: 0, skipRand: "off", skipLen: 8, skipAmt: 30, skipSeed: 1, skipX: 0, skipY: 0 });
+  // Each sequencer has its own. skipPat is the tappable rhythm: one character per step, "x" skips, "." plays.
+  Object.assign(state, { skipMode: "silent", skipProb: 0, skipPat: "........", skipX: 0, skipY: 0 });
   // Sequencer 2 has its own copy of every sequencer setting (s2source, s2scale…). When it's on, it feeds osc 2.
-  const SEQ_KEYS = ["source", "text", "formula", "start", "mode", "scale", "dir", "voices", "octaves"];
+  const SEQ_KEYS = ["source", "text", "formula", "start", "mode", "scale", "dir", "voices", "octaves", "skipMode", "skipProb", "skipPat", "skipX", "skipY"];
   SEQ_KEYS.forEach(k => { state["s2" + k] = state[k]; });
   state.seq2 = "off";
   const DEFAULTS = Object.freeze({ ...state }); // a patch only needs the keys it changes
@@ -917,7 +943,7 @@ button { touch-action: manipulation; }
     tempo: v => `${v}/MIN`, vol: pct, transpose: v => (v ? `${v > 0 ? "+" : ""}${v} ST` : "0 ST"), atk: ms, dec: ms, sus: pct, rel: ms,
     cutoff: v => hzText(cutoffHz(v)), res: pct, famt: v => `${(v * 0.06).toFixed(1)} OCT`, fatk: ms, fdec: ms, fsus: pct, frel: ms,
     l1rate: v => hzText(lfoHz(v)), l1depth: pct, l2rate: v => hzText(lfoHz(v)), l2depth: pct,
-    dlyAmt: pct, revAmt: pct, choAmt: pct, skipProb: pct, skipAmt: pct, skipLen: v => `${v} STEPS`,
+    dlyAmt: pct, revAmt: pct, choAmt: pct, skipProb: pct,
     vol1: pct, vol2: pct, send1: pct, send2: pct, a2atk: ms, a2dec: ms, a2sus: pct, a2rel: ms,
     pan1: v => (v === 0 ? "C" : v < 0 ? `L${-v}` : `R${v}`), pan2: v => (v === 0 ? "C" : v < 0 ? `L${-v}` : `R${v}`),
     pitch2: v => `${v > 0 ? "+" : ""}${v} ST`, fine2: v => `${v > 0 ? "+" : ""}${v} CT`,
@@ -1906,54 +1932,59 @@ button { touch-action: manipulation; }
 
   // Plays the next step at audio time t, lasting spb seconds. False when the source has run out.
   // ---------- skip beat ----------
-  // A step is skipped when any active rule says so: a chance per step, a repeating random rhythm, every Xth, every Yth.
-  let stepCount = 0;
-  const rhythmCache = new Map();
-  function skipRhythm() { // the random rhythm, rebuilt the same way from its seed so patterns and links repeat it
-    const key = `${state.skipSeed}/${state.skipLen}/${state.skipAmt}`;
-    if (!rhythmCache.has(key)) {
-      let a = state.skipSeed >>> 0;
-      const rnd = () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-      rhythmCache.set(key, Array.from({ length: state.skipLen }, () => rnd() < state.skipAmt / 100));
-    }
-    return rhythmCache.get(key);
+  // Each sequencer skips on its own rules: its tapped rhythm, every Xth step, every Yth step, and a chance per step.
+  // A step is skipped when any rule says so. Each sequencer counts its own steps.
+  let stepCounts = { 1: 0, 2: 0 };
+  const cleanPat = p => { const t = String(p || "").replace(/[^x.]/g, ".").slice(0, 16); return t.length >= 2 ? t : t.padEnd(2, "."); };
+  // Saves and links from before the rhythm grid kept a seed instead of the steps; rebuild those steps once.
+  function legacySkip(raw) {
+    if (!raw || typeof raw !== "object" || raw.skipRand !== "on" || typeof raw.skipPat === "string") return raw;
+    const len = Math.min(16, Math.max(2, Math.round(+raw.skipLen) || 8)), amt = Number.isFinite(+raw.skipAmt) && raw.skipAmt !== undefined ? +raw.skipAmt : 30;
+    let a = (Math.round(+raw.skipSeed) || 1) >>> 0;
+    const rnd = () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    return { ...raw, skipPat: Array.from({ length: len }, () => (rnd() < amt / 100 ? "x" : ".")).join("") };
   }
   // Rules that are fixed for step i (everything but the chance), so the drawer can draw them.
-  const skipFixed = i => (state.skipX > 0 && (i + 1) % state.skipX === 0) || (state.skipY > 0 && (i + 1) % state.skipY === 0) ||
-    (state.skipRand === "on" && skipRhythm()[i % state.skipLen]);
-  const skipNow = i => skipFixed(i) || (state.skipProb > 0 && Math.random() * 100 < state.skipProb);
-  const skipActive = () => state.skipProb > 0 || state.skipRand === "on" || state.skipX > 0 || state.skipY > 0;
-  // Takes the next step from the sequencer(s), applying skip beat. Cut steps are dropped and the next one takes their
-  // place; silent steps come back marked silent. (64 cuts in a row count as silence, so "cut everything" can't hang.)
-  function nextPlayable(s1, s2, counter) {
+  const skipFixed = (c, i) => (c.skipX > 0 && (i + 1) % c.skipX === 0) || (c.skipY > 0 && (i + 1) % c.skipY === 0) ||
+    c.skipPat[i % c.skipPat.length] === "x";
+  const skipNow = (c, i) => skipFixed(c, i) || (c.skipProb > 0 && Math.random() * 100 < c.skipProb);
+  const skipActive = c => c.skipProb > 0 || c.skipX > 0 || c.skipY > 0 || c.skipPat.includes("x");
+  // Takes one sequencer's next step, applying its skip rules. Cut steps are dropped and the next one takes their place;
+  // silent steps come back marked silent. (64 cuts in a row count as silence, so "cut everything" can't hang.)
+  function pullStep(s, which, counts) {
+    const c = seqCfg(which);
     for (let guard = 0; guard < 64; guard++) {
-      const step = s1.nextStep();
+      const step = s.nextStep();
       if (!step) return null;
-      const x = s2 ? s2.nextStep() : null;
-      if (x) step.extra = x.notes;
-      const skip = skipNow(counter.i++);
-      if (skip && state.skipMode === "cut") continue;
+      const skip = skipNow(c, counts[which]++);
+      if (skip && c.skipMode === "cut") continue;
       step.silent = skip;
       return step;
     }
     return { notes: [], silent: true, cutAll: true };
   }
+  // With sequencer 2 on, sequencer 1 plays osc 1 (or the drums) and sequencer 2 plays osc 2, on the same clock.
+  function nextPlayable(s1, s2, counts) {
+    const step = pullStep(s1, 1, counts);
+    if (!step) return null;
+    const x = s2 ? pullStep(s2, 2, counts) : null;
+    if (x && !x.cutAll) { step.extra = x.notes; step.extraSilent = x.silent; }
+    return step;
+  }
 
-  // With sequencer 2 on, sequencer 1 plays osc 1 (or the drums) and sequencer 2 plays osc 2, in lockstep.
-  const stepCounter = { get i() { return stepCount; }, set i(v) { stepCount = v; } };
   function playStepAt(t, spb) {
-    const step = nextPlayable(stream, seq2On() ? stream2 : null, stepCounter);
+    const step = nextPlayable(stream, seq2On() ? stream2 : null, stepCounts);
     if (!step) return false;
     step.time = t;
+    if (step.extra && !step.extraSilent) {
+      const vs2 = 1 / Math.sqrt(step.extra.length);
+      step.extra.forEach(n => playNote(n.semi, t, spb, n.accent, vs2, n.base, 2));
+    }
     if (step.cutAll) { if (sync.mode === "lead") sendTicks(t, spb); return true; }
     if (!step.silent) {
       const two = seq2On() && stream2;
       const voiceScale = 1 / Math.sqrt(step.notes.length);
       step.notes.forEach(n => playNote(n.semi, t, spb, n.accent, voiceScale, n.base, two ? 1 : 0));
-      if (step.extra) {
-        const vs2 = 1 / Math.sqrt(step.extra.length);
-        step.extra.forEach(n => playNote(n.semi, t, spb, n.accent, vs2, n.base, 2));
-      }
     }
     queue.push(step);
     if (sync.mode === "lead") sendTicks(t, spb);
@@ -1991,7 +2022,7 @@ button { touch-action: manipulation; }
   // Start over from the "Start at" value and play.
   function restart() {
     stop();
-    stream = makeStream(1); stream2 = seq2On() ? makeStream(2) : null; stepCount = 0;
+    stream = makeStream(1); stream2 = seq2On() ? makeStream(2) : null; stepCounts = { 1: 0, 2: 0 };
     history.length = 0; preview = false; lastTermShown = null;
     play();
   }
@@ -2265,6 +2296,7 @@ button { touch-action: manipulation; }
         g2.beginPath(); g2.roundRect(x + 2, y(n.semi) - h / 2, Math.max(4, slot - 4), h, 3); g2.fill();
       });
       // sequencer 2's notes: outlines, placed by their real pitch (ones outside sequencer 1's range are left off)
+      g2.globalAlpha = alphaFor(shown.length - 1 - i) * (step.extraSilent ? 0.18 : 1);
       (step.extra || []).forEach(n => {
         const ys = n.semi + n.base - base1;
         if (ys < 0 || ys > maxSemi) return;
@@ -2321,13 +2353,13 @@ button { touch-action: manipulation; }
   function loadPreview() {
     stop();
     stream = null; stream2 = null; preview = true; history.length = 0;
-    const s = makeStream(1), s2 = seq2On() ? makeStream(2) : null, counter = { i: 0 };
+    const s = makeStream(1), s2 = seq2On() ? makeStream(2) : null, counter = { 1: 0, 2: 0 };
     for (let k = 0; k < 40; k++) {
       const st = nextPlayable(s, s2, counter);
       if (!st) break;
       if (!st.cutAll) history.push(st);
     }
-    stepCount = 0;
+    stepCounts = { 1: 0, 2: 0 };
     current = history[0] || null;
     lastTermShown = null;
     showCurrent(current);
@@ -2367,7 +2399,7 @@ button { touch-action: manipulation; }
       case "a2atk": case "a2dec": case "a2sus": case "a2rel": drawEnvelope(); break;
       case "vol1": case "pan1": case "send1": updateDrumChain(); break;
       case "wave2": syncAll(); syncSeqUI(); break;
-      case "skipMode": case "skipProb": case "skipRand": case "skipLen": case "skipAmt": case "skipSeed": case "skipX": case "skipY":
+      case "skipMode": case "skipProb": case "skipPat": case "skipX": case "skipY":
         drawSkip(); if (!playing) loadPreview(); break;
       case "wave": syncAll(); break;
       case "dlyType": buildFx("dly"); updateDelayTime(); break;
@@ -2434,7 +2466,7 @@ button { touch-action: manipulation; }
   }
 
   // ---------- memory: sounds, patterns and patches (a patch is the whole board). Saved ones live in localStorage. ----------
-  const PATTERN_KEYS = ["skipMode", "skipProb", "skipRand", "skipLen", "skipAmt", "skipSeed", "skipX", "skipY", "source", "text", "formula", "start", "transpose", "mode", "scale", "dir", "voices", "octaves", "tempo"];
+  const PATTERN_KEYS = ["skipMode", "skipProb", "skipPat", "skipX", "skipY", "source", "text", "formula", "start", "transpose", "mode", "scale", "dir", "voices", "octaves", "tempo"];
   const SOUND_KEYS = KEYS.filter(k => !PATTERN_KEYS.includes(k) && k !== "vol" && k !== "seq2" && !k.startsWith("s2"));
   // Factory sounds and patterns list only what differs from DEFAULTS.
   const FACTORY_SOUNDS = {
@@ -2590,6 +2622,7 @@ button { touch-action: manipulation; }
     });
   }
   function applyValues(kind, raw) {
+    raw = legacySkip(raw);
     touched();
     if (raw.source === "text" || raw.s2source === "text") unlockText(false); // a saved pattern that uses text brings the secret back
     MEM[kind].keys.forEach(k => {
@@ -2597,6 +2630,7 @@ button { touch-action: manipulation; }
       const v = k in raw ? raw[k] : DEFAULTS[k];
       state[target] = typeof v === typeof DEFAULTS[k] ? v : DEFAULTS[k];
     });
+    state.skipPat = cleanPat(state.skipPat); state.s2skipPat = cleanPat(state.s2skipPat);
     refreshControls();
     [1, 2].forEach(i => { const key = i === 2 ? "s2start" : "start"; state[key] = clampStart(state[key], seqCfg(i)); });
     $("start").value = state[sk("start")];
@@ -2721,6 +2755,7 @@ button { touch-action: manipulation; }
       raw = JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, c => c.charCodeAt(0))));
     } catch { return; } // a broken link just opens the default board
     if (!raw || typeof raw !== "object") return;
+    raw = legacySkip(raw);
     const clean = {};
     KEYS.forEach(k => {
       if (!(k in raw) || typeof raw[k] !== typeof DEFAULTS[k]) return;
@@ -2873,28 +2908,74 @@ button { touch-action: manipulation; }
     });
   }
 
-  // ---------- skip beat drawer ----------
+  // ---------- skip beat drawer: edits the sequencer being edited (the Seq 1 / Seq 2 buttons) ----------
+  function setSkip(vals) { // writes skip settings into the edited sequencer
+    Object.entries(vals).forEach(([k, v]) => { state[sk(k)] = v; });
+    refreshControls(); syncAll(); onSetting("skipPat"); markEdited("skipPat"); touched();
+  }
   function drawSkip() {
-    const cut = state.skipMode === "cut";
-    $("skipStrip").innerHTML = Array.from({ length: 32 }, (_, i) =>
-      `<b class="${skipFixed(i) ? "off" : state.skipProb > 0 ? "maybe" : ""}" title="Step ${i + 1}"></b>`).join("");
-    $("skipStripNote").textContent = !skipActive() ? "Nothing is skipped." :
-      `Lit steps play, empty ones are ${cut ? "cut" : "silent"}` + (state.skipProb > 0 ? `, and striped ones play unless the ${state.skipProb}% chance skips them.` : ".");
-    document.querySelector(".skiprand").classList.toggle("dim", state.skipRand !== "on");
-    $("skipOpen").querySelector(".led").classList.toggle("on", skipActive());
+    const c = cur(), pat = cleanPat(c.skipPat), two = seq2On();
+    // The preview: the next 32 steps of each sequencer that is playing (sequencer 2 only when it feeds osc 2).
+    const rows = two ? [1, 2] : [1];
+    if (editSeq === 2 && !two) rows.push(2);
+    $("skipStrip").innerHTML = rows.map(i => {
+      const ci = seqCfg(i), idle = i === 2 && !two;
+      const cells = Array.from({ length: 32 }, (_, k) => `<b class="${skipFixed(ci, k) ? "off" : ci.skipProb > 0 ? "maybe" : ""}"></b>`).join("");
+      return `<div class="striprow${i === editSeq ? " cur" : ""}${idle ? " idle" : ""}"><span class="mini">Seq ${i}</span><div class="stripcells">${cells}</div></div>`;
+    }).join("");
+    const cut = c.skipMode === "cut";
+    $("skipStripNote").textContent = !skipActive(c) ? `Seq ${editSeq} plays every step.` :
+      `Lit steps play, empty ones are ${cut ? "cut" : "silent"}` + (c.skipProb > 0 ? `, striped ones are skipped ${c.skipProb}% of the time.` : ".");
+    $("skipFor").textContent = editSeq === 2 && !two ? "Seq 2 is off: turn on SEQ 2 FEEDS OSC 2 to hear it"
+      : two ? `Editing seq ${editSeq} (osc ${editSeq})` : "Seq 1 plays both oscillators";
+    $("skipModeNote").textContent = cut ? "Cut: removed from the reel, the next step takes its place. No gaps, the melody shifts."
+      : "Silent: a gap where the step was. The rhythm changes, the melody stays.";
+    $("skipPatGrid").innerHTML = [...pat].map((ch, k) =>
+      `<button type="button" class="${ch === "x" ? "x" : ""}" data-k="${k}" aria-pressed="${ch === "x"}" title="Step ${k + 1}: ${ch === "x" ? "skipped" : "plays"}">${k + 1}</button>`).join("");
+    $("skipPatLen").textContent = pat.length;
+    const any = skipActive(seqCfg(1)) || (two && skipActive(seqCfg(2)));
+    $("skipOpen").querySelector(".led").classList.toggle("on", any);
+  }
+  // A random rhythm: mostly plays, never skips the first step, so it keeps a pulse.
+  function randomPat(len, amount) {
+    const p = Array.from({ length: len }, (_, k) => (k > 0 && Math.random() < amount ? "x" : "."));
+    if (!p.includes("x")) p[1 + Math.floor(Math.random() * (len - 1))] = "x";
+    return p.join("");
+  }
+  // Random: a fresh mix of rules for the edited sequencer, kept so that most steps still play. Mode stays.
+  function randomSkip() {
+    const r = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+    for (let tries = 0; tries < 20; tries++) {
+      const v = {
+        skipPat: Math.random() < 0.8 ? randomPat([4, 6, 8, 8, 12, 16, 16][r(0, 6)], 0.15 + Math.random() * 0.25) : "........",
+        skipX: Math.random() < 0.45 ? r(3, 9) : 0,
+        skipY: 0,
+        skipProb: Math.random() < 0.35 ? r(5, 20) : 0,
+      };
+      if (v.skipX && Math.random() < 0.4) { v.skipY = r(3, 10); if (v.skipY === v.skipX) v.skipY = 0; }
+      const c = { ...v, skipMode: "silent" };
+      const skipped = Array.from({ length: 96 }, (_, k) => skipFixed(c, k)).filter(Boolean).length;
+      if (skipActive(c) && skipped <= 50) { setSkip(v); return; }
+    }
   }
   function initSkip() {
     $("skipOpen").addEventListener("click", () => { drawSkip(); $("skipDrawer").showModal(); });
     $("skipClose").addEventListener("click", () => $("skipDrawer").close());
-    $("skipReroll").addEventListener("click", () => {
-      state.skipSeed = 1 + Math.floor(Math.random() * 2147483646); $("skipSeed").value = state.skipSeed;
-      if (state.skipRand !== "on") { state.skipRand = "on"; $("skipRand").value = "on"; }
-      onSetting("skipSeed"); markEdited("skipSeed"); touched();
+    $("skipRandom").addEventListener("click", randomSkip);
+    $("skipPatGrid").addEventListener("click", e => {
+      const b = e.target.closest("button[data-k]");
+      if (!b) return;
+      const p = [...cleanPat(cur().skipPat)], k = +b.dataset.k;
+      p[k] = p[k] === "x" ? "." : "x";
+      setSkip({ skipPat: p.join("") });
     });
-    $("skipClear").addEventListener("click", () => {
-      Object.assign(state, { skipProb: 0, skipRand: "off", skipX: 0, skipY: 0 });
-      refreshControls(); syncAll(); onSetting("skipProb"); markEdited("skipProb"); touched();
-    });
+    document.querySelectorAll("[data-plen]").forEach(b => b.addEventListener("click", () => {
+      const p = cleanPat(cur().skipPat), n = Math.min(16, Math.max(2, p.length + +b.dataset.plen));
+      if (n !== p.length) setSkip({ skipPat: n > p.length ? p.padEnd(n, ".") : p.slice(0, n) });
+    }));
+    $("skipReroll").addEventListener("click", () => setSkip({ skipPat: randomPat(cleanPat(cur().skipPat).length, 0.2 + Math.random() * 0.2) }));
+    $("skipPatClear").addEventListener("click", () => setSkip({ skipPat: ".".repeat(cleanPat(cur().skipPat).length) }));
+    $("skipClear").addEventListener("click", () => setSkip({ skipProb: 0, skipPat: ".".repeat(cleanPat(cur().skipPat).length), skipX: 0, skipY: 0 }));
     drawSkip();
   }
 
@@ -2963,7 +3044,7 @@ button { touch-action: manipulation; }
     panel.classList.toggle("edit2", editSeq === 2);
     panel.querySelector(".mlabel").textContent = `Sequencer ${editSeq}`;
     $("seqHint").textContent = two
-      ? (state.wave2 === "off" ? "Seq 2 is on, but osc 2 is off" : `Seq 1 → osc 1 · seq 2 → osc 2 · sounds load into osc ${editSeq}`)
+      ? (state.wave2 === "off" ? "Seq 2 is on, but osc 2 is off" : `Seq 1 → osc 1 · seq 2 → osc 2 · sounds → osc ${editSeq}`)
       : editSeq === 2 ? "Seq 2 is off: osc 2 follows seq 1" : "Both oscillators follow seq 1";
   }
   function setEditSeq(i) {
@@ -3137,7 +3218,7 @@ button { touch-action: manipulation; }
     if (st === 0xFA || st === 0xFB) { // start, continue
       if (!ctx) { syncSay("Live started, but click Play here once first (browsers only allow sound after a click)."); return; }
       ticks = 0;
-      if (st === 0xFA) { stream = makeStream(1); stream2 = seq2On() ? makeStream(2) : null; stepCount = 0; history.length = 0; lastTermShown = null; }
+      if (st === 0xFA) { stream = makeStream(1); stream2 = seq2On() ? makeStream(2) : null; stepCounts = { 1: 0, 2: 0 }; history.length = 0; lastTermShown = null; }
       play();
       return;
     }
@@ -3198,6 +3279,7 @@ button { touch-action: manipulation; }
   // Only known settings of the right type are kept from a file, so a hand-edited or foreign file can't break anything.
   function cleanValues(keys, raw) {
     if (!raw || typeof raw !== "object") return null;
+    raw = legacySkip(raw);
     const out = {};
     keys.forEach(k => {
       if (k in raw && typeof raw[k] === typeof DEFAULTS[k]) out[k] = typeof raw[k] === "string" ? raw[k].slice(0, 2000) : raw[k];
