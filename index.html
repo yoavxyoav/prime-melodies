@@ -159,6 +159,30 @@ select.lcd:disabled { color: var(--scr-dim); text-shadow: none; cursor: default;
 .bank.vstack .brow { flex-direction: column; }
 .bank.off .brow { opacity: 0.5; }
 
+/* ---------- your formula ---------- */
+.fbox[hidden] { display: none !important; }
+.seqformula { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 4px 6px; align-items: center; }
+.seqformula .hw { padding: 5px 8px; font-size: 0.62rem; }
+.fsum { font-size: 0.8rem; padding: 5px 8px; text-align: left; cursor: pointer; min-width: 0; width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fmsg { grid-column: 1 / -1; font: 500 0.75rem var(--body); color: var(--scr-amber); }
+.fmsg:empty { display: none; }
+.sformula { grid-column: 1 / -1; }
+.sformula .frow { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 6px; }
+dialog.drawer { margin: 0 0 0 auto; width: min(540px, 100vw); height: 100dvh; max-height: 100dvh; border-radius: 12px 0 0 12px; }
+dialog.drawer .dlg { height: 100%; max-height: 100dvh; align-content: start; }
+dialog.drawer[open] { animation: slidein 0.18s ease-out; }
+@keyframes slidein { from { transform: translateX(40px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { dialog.drawer[open] { animation: none; } }
+#fdText { width: 100%; min-height: 130px; font-size: 0.92rem; line-height: 1.5; padding: 10px 12px; resize: vertical; text-align: left; white-space: pre; overflow: auto; }
+.fdprev { display: grid; gap: 4px; }
+#fdPrev { font-size: 0.82rem; padding: 6px 10px; white-space: normal; text-align: left; word-spacing: 0.35em; overflow-wrap: anywhere; min-height: 2.1em; }
+.fdex { display: flex; flex-wrap: wrap; gap: 6px; }
+.fdex .hw { font-size: 0.66rem; padding: 5px 9px; }
+.fdref { margin: 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 14px; font-size: 0.86rem; }
+.fdref dt { color: var(--silk); font-weight: 600; }
+.fdref dd { margin: 0; color: var(--silk-dim); }
+.dlg code { font-family: var(--mono); color: var(--scr-ink); }
+
 /* ---------- module rows ---------- */
 .modules { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(0, 0.6fr) minmax(0, 1.25fr); gap: 9px; }
 .modules2 { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr); gap: 9px; }
@@ -253,6 +277,8 @@ body.simple select.lcd { background: var(--s-bg); color: var(--s-ink); font: 500
 body.simple select.lcd option, body.simple select.lcd optgroup { background: var(--s-surface); color: var(--s-ink); }
 body.simple .mem .mini { width: auto; }
 body.simple .fx { display: none; }
+body.simple .fsum { background: var(--s-bg); color: var(--s-ink); font: 500 0.9rem var(--mono); text-shadow: none; box-shadow: none; border: 1px solid var(--s-line); border-radius: 8px; padding: 7px 10px; }
+body.simple .fmsg { color: var(--s-accent2); }
 body.simple .screen { background: var(--s-surface); border: 1px solid var(--s-line); box-shadow: none; border-radius: 12px; color: var(--s-ink); --roll-ink: var(--s-ink); --roll-dim: var(--s-muted); --roll-line: var(--s-line); --roll-a: var(--s-accent); --roll-b: var(--s-accent2); }
 body.simple .screen::after { display: none; }
 body.simple .rollbox { min-height: 240px; }
@@ -372,6 +398,13 @@ body.simple .dlg .msg { color: var(--s-accent2); }
             <div class="bank" data-for="octaves" data-label="Octaves"></div>
             <div class="bank" data-for="voices" data-label="Notes at once"></div>
           </div>
+          <div class="fbox seqformula" hidden>
+            <span class="mini">Formula</span>
+            <button type="button" class="fsum lcd" title="Open the formula editor"></button>
+            <button type="button" class="hw frand">Random</button>
+            <button type="button" class="hw fedit">Advanced</button>
+            <div class="fmsg"></div>
+          </div>
         </section>
         <section class="module osc">
           <h2 class="mlabel">Osc</h2>
@@ -460,6 +493,34 @@ body.simple .dlg .msg { color: var(--s-accent2); }
     </div>
   </dialog>
 
+  <dialog id="fdrawer" class="drawer" aria-labelledby="fdTitle">
+    <div class="dlg">
+      <div class="dlg-head">
+        <h2 id="fdTitle">Formula · Advanced</h2>
+        <button id="fdClose" class="hw" type="button">Close</button>
+      </div>
+      <p class="note-text">f(n) is the number played for term n. Build it in layers: define a function on one line, then use it on the lines below.</p>
+      <textarea id="fdText" class="lcd" rows="6" spellcheck="false" autocomplete="off" aria-label="Formula"></textarea>
+      <div id="fdMsg" class="msg" role="status"></div>
+      <div class="fdprev"><span id="fdPrevLabel" class="mini">First values</span><div id="fdPrev" class="lcd"></div></div>
+      <div class="dlg-actions">
+        <button id="fdRandom" class="hw" type="button">Random</button>
+        <button id="fdApply" class="hw" type="button">Apply (⌘/Ctrl + Enter)</button>
+      </div>
+      <h3>Examples</h3>
+      <div id="fdExamples" class="fdex"></div>
+      <h3>Reference</h3>
+      <dl class="fdref">
+        <dt>Values</dt><dd><code>n</code> is the term number. <code>2n</code> means 2 × n. Constants: <code>pi e phi</code>.</dd>
+        <dt>Operators</dt><dd><code>+ - * /</code>, <code>//</code> whole-number division, <code>%</code> remainder, <code>^</code> power, <code>!</code> factorial.</dd>
+        <dt>Maths</dt><dd><code>abs floor ceil round sqrt cbrt sin cos tan log log2 log10 exp</code>, <code>min(a, b) max(a, b) mod(a, b) gcd(a, b)</code>.</dd>
+        <dt>Numbers</dt><dd><code>prime(k)</code> the k-th prime, <code>isprime(x)</code> 1 or 0, <code>fib(k)</code>, <code>fact(k)</code>, <code>powmod(a, b, m)</code> is a^b mod m, <code>digitsum(x)</code>.</dd>
+        <dt>Your own</dt><dd><code>name(x, y) = …</code> makes a function, <code>name = …</code> a value (it can use n). Each line can use the lines above it. <code>#</code> starts a comment. The line <code>f(n) = …</code> is what plays; a last line with no name counts as f(n).</dd>
+        <dt>Results</dt><dd>Whole numbers stay exact, however big. Fractions are rounded down. A negative value plays the digits of its size (MOD wraps it round). A value that can't be worked out plays as 0.</dd>
+      </dl>
+    </div>
+  </dialog>
+
   <dialog id="about" aria-labelledby="aboutTitle">
     <div class="dlg">
       <div class="dlg-head">
@@ -477,6 +538,7 @@ body.simple .dlg .msg { color: var(--s-accent2); }
         <li><b>Squares</b> (1, 4, 9, 16…) and <b>triangular numbers</b> (1, 3, 6, 10…).</li>
         <li><b>Recamán:</b> start at 0; at step n, go back n if that lands on a new positive number, otherwise go forward n.</li>
         <li><b>Collatz:</b> halve an even number, triple an odd one and add 1, until you reach 1. Then the next starting number begins. The default start, 27, takes 111 steps and climbs as high as 9232 on the way.</li>
+        <li><b>Your formula f(n):</b> type your own, stack functions on top of each other, or press Random. Advanced opens the editor, with examples and a list of everything you can use.</li>
         <li><b>π, e, φ, √2:</b> digits of each constant, calculated exactly in the scale's base and played in groups of four. The MOD mapping is off for these, because each is one endless number rather than a list of terms.</li>
       </ul>
       <h3>Sound</h3>
@@ -485,7 +547,7 @@ body.simple .dlg .msg { color: var(--s-accent2); }
       <p><b>Mod 1 and Mod 2</b> are low-frequency oscillators (0.1 to 20 Hz). Point each at pitch (vibrato), filter cutoff (wah and wobble), volume (tremolo) or pan (left-right movement), and set how fast and how deep.</p>
       <p><b>Effects</b> run on everything, in the order chorus, delay, reverb. <b>Delay:</b> slapback (one quick echo), echo, ping-pong (echoes bounce left and right) or tape (echoes get darker and wobble). Its time follows the tempo: one and a half steps. <b>Reverb:</b> room, plate, hall or space, from shortest to longest. <b>Chorus:</b> chorus, ensemble (three voices, wider) or flanger (a sweeping jet sound). Amount sets how much of each you hear; 0 turns it off.</p>
       <h3>Sounds, patterns and patches</h3>
-      <p>A <b>sound</b> is how it sounds: oscillator, envelopes, filter, modulators and effects. A <b>pattern</b> is the maths: source, start, scale, mapping, arpeggio, octaves, notes at once and tempo. A <b>patch</b> is the whole board, sound and pattern together (and volume). Mix any sound with any pattern. Pick from a list or step with ◀ ▶; + saves what you have now under a name, and ✕ deletes one of yours (click it twice). Change a knob after loading and the name shows "edited". Saved items live in this browser only.</p>
+      <p>A <b>sound</b> is how it sounds: oscillator, envelopes, filter, modulators and effects. A <b>pattern</b> is the maths: source (and your formula), start, scale, mapping, arpeggio, octaves, notes at once and tempo. A <b>patch</b> is the whole board, sound and pattern together (and volume). Mix any sound with any pattern. Pick from a list or step with ◀ ▶; + saves what you have now under a name, and ✕ deletes one of yours (click it twice). Change a knob after loading and the name shows "edited". Saved items live in this browser only.</p>
       <h3>Controls</h3>
       <p>Space always plays and pauses, except while you type a name. Drag a knob up or down (hold Shift for fine steps), scroll on it, or focus it and use the arrow keys. Double-click a knob to reset it. Click the screen-style boxes to pick from a list, or step with the arrows. Click a key on the keyboard to hear it.</p>
       <p class="credit">By <b>Yoav Vollansky</b></p>
@@ -527,6 +589,7 @@ body.simple .dlg .msg { color: var(--s-accent2); }
     e:          { name: "e",          kind: "const", min: 1, max: 20000,   def: 1,  startLabel: "Start at digit" },
     phi:        { name: "φ",          kind: "const", min: 1, max: 20000,   def: 1,  startLabel: "Start at digit" },
     sqrt2:      { name: "√2",         kind: "const", min: 1, max: 20000,   def: 1,  startLabel: "Start at digit" },
+    custom:     { name: "f(n)",       kind: "int",   min: 0, max: 1000000, def: 1,  startLabel: "Start at n" },
   };
   const CHUNK = 4; // constants are played four digits per group
   const NAMES = ["C", "C♯", "D", "E♭", "E", "F", "F♯", "G", "A♭", "A", "B♭", "B"];
@@ -534,7 +597,7 @@ body.simple .dlg .msg { color: var(--s-accent2); }
   const $ = id => document.getElementById(id);
 
   const state = {
-    source: "primes", mode: "digits", scale: "major", dir: "written", voices: 1, octaves: 1, tempo: 220, vol: 70, start: 2,
+    source: "primes", formula: "f(n) = n^2 + n + 41", mode: "digits", scale: "major", dir: "written", voices: 1, octaves: 1, tempo: 220, vol: 70, start: 2,
     wave: "triangle", atk: 10, dec: 150, sus: 50, rel: 200,
     ftype: "lowpass", cutoff: 100, res: 0, famt: 0, fatk: 0, fdec: 300, fsus: 100, frel: 300,
     l1dest: "off", l1shape: "sine", l1rate: 50, l1depth: 30,
@@ -562,7 +625,8 @@ body.simple .dlg .msg { color: var(--s-accent2); }
   const MOD_SHAPES = [["sine", "Sine", "SINE"], ["triangle", "Triangle", "TRI"], ["square", "Square", "SQUARE"], ["sawtooth", "Saw", "SAW"]];
   const CONTROLS = [
     { group: "Sequence" },
-    { id: "source", label: "Source", options: [["primes", "Primes", "PRIMES"], ["fib", "Fibonacci", "FIBONACCI"], ["lucas", "Lucas numbers", "LUCAS"], ["squares", "Square numbers", "SQUARES"], ["triangular", "Triangular numbers", "TRIANGULAR"], ["recaman", "Recamán sequence", "RECAMÁN"], ["collatz", "Collatz hailstones", "COLLATZ"], ["pi", "Digits of π", "π DIGITS"], ["e", "Digits of e", "e DIGITS"], ["phi", "Digits of φ (golden ratio)", "φ DIGITS"], ["sqrt2", "Digits of √2", "√2 DIGITS"]] },
+    { id: "source", label: "Source", options: [["primes", "Primes", "PRIMES"], ["fib", "Fibonacci", "FIBONACCI"], ["lucas", "Lucas numbers", "LUCAS"], ["squares", "Square numbers", "SQUARES"], ["triangular", "Triangular numbers", "TRIANGULAR"], ["recaman", "Recamán sequence", "RECAMÁN"], ["collatz", "Collatz hailstones", "COLLATZ"], ["pi", "Digits of π", "π DIGITS"], ["e", "Digits of e", "e DIGITS"], ["phi", "Digits of φ (golden ratio)", "φ DIGITS"], ["sqrt2", "Digits of √2", "√2 DIGITS"], ["custom", "Your formula f(n)", "YOUR f(n)"]] },
+    { id: "formula", label: "Formula", formula: true },
     { id: "mode", label: "Mapping", options: [["digits", "Each digit is a note", "DIGITS"], ["mod", "Each term is one note (mod)", "MOD N"]] },
     { id: "scale", label: "Scale", options: [["major", "Major (7)", "MAJOR · 7"], ["minor", "Natural minor (7)", "MINOR · 7"], ["dorian", "Dorian (7)", "DORIAN · 7"], ["harmonic", "Harmonic minor (7)", "HARM MINOR · 7"], ["pentaMaj", "Major pentatonic (5)", "MAJ PENTA · 5"], ["pentaMin", "Minor pentatonic (5)", "MIN PENTA · 5"], ["hirajoshi", "Hirajoshi (5)", "HIRAJOSHI · 5"], ["blues", "Blues (6)", "BLUES · 6"], ["whole", "Whole tone (6)", "WHOLE TONE · 6"], ["chromatic", "Chromatic (12)", "CHROMATIC · 12"]] },
     { id: "dir", label: "Arpeggio direction", options: [["written", "As written", "AS WRITTEN"], ["reverse", "Reversed", "REVERSED"], ["up", "Up (low to high)", "UP"], ["down", "Down (high to low)", "DOWN"], ["updown", "Up and down", "UP + DOWN"], ["random", "Random", "RANDOM"]] },
@@ -608,6 +672,16 @@ body.simple .dlg .msg { color: var(--s-accent2); }
       if (c.group) { const h = document.createElement("h3"); h.className = "sgroup"; h.textContent = c.group; grid.append(h); return; }
       const lab = document.createElement("label");
       lab.className = "sfield"; lab.htmlFor = c.id;
+      if (c.formula) {
+        // The program text lives in this hidden input; the formula boxes show it and the Advanced drawer edits it.
+        const box = document.createElement("div");
+        box.className = "sfield sformula fbox";
+        box.innerHTML = `<span class="lab">${c.label}</span><input id="${c.id}" type="hidden" value="">` +
+          `<div class="frow"><button type="button" class="fsum lcd" title="Open the formula editor"></button>` +
+          `<button type="button" class="hw frand">Random</button><button type="button" class="hw fedit">Advanced</button></div><div class="fmsg"></div>`;
+        grid.append(box);
+        return;
+      }
       if (c.options) {
         lab.innerHTML = `<span class="lab">${c.label}</span><select id="${c.id}">` +
           c.options.map(([v, t, s]) => `<option value="${v}"${s ? ` data-short="${s}"` : ""}${String(state[c.id]) === v ? " selected" : ""}>${t}</option>`).join("") + `</select>`;
@@ -674,6 +748,291 @@ body.simple .dlg .msg { color: var(--s-accent2); }
     return s;
   }
 
+  // ---------- your own formula: a small expression language, parsed here (no eval) ----------
+  // A program is lines of definitions, each able to use the ones above it:  g(x) = x^2 + 1  /  f(n) = g(prime(n)) % 17
+  // Whole numbers stay exact (BigInt) through + - * ^ % // ! and the whole-number functions. Anything else
+  // (sin, sqrt of a non-square, a / that doesn't divide) switches to floating point, and the final value is rounded down.
+  const isBig = v => typeof v === "bigint";
+  const num = v => (isBig(v) ? Number(v) : v);
+  const asInt = v => (isBig(v) ? v : Number.isInteger(v) ? BigInt(v) : null);
+  const absB = x => (x < 0n ? -x : x);
+  const toBig = v => (isBig(v) ? v : Number.isFinite(v) ? BigInt(Math.floor(v)) : null);
+  let primeList = null;
+  function primeTable() {
+    if (!primeList) { primeList = []; for (let i = 2; i <= MAX; i++) if (!composite[i]) primeList.push(i); }
+    return primeList;
+  }
+  function isPrimeBig(x) {
+    if (x < 2n) return 0n;
+    if (x <= BigInt(MAX)) return composite[Number(x)] ? 0n : 1n;
+    if (x > BigInt(MAX) * BigInt(MAX)) return NaN; // beyond what the sieve can check by trial division
+    const v = Number(x), r = Math.sqrt(v);
+    for (const p of primeTable()) { if (p > r) break; if (v % p === 0) return 0n; }
+    return 1n;
+  }
+  function factorial(v) {
+    const k = asInt(v);
+    if (k === null || k < 0n || k > 3000n) return NaN;
+    let r = 1n;
+    for (let i = 2n; i <= k; i++) r *= i;
+    return r;
+  }
+  const OPS = {
+    "+": (a, b) => (isBig(a) && isBig(b) ? a + b : num(a) + num(b)),
+    "-": (a, b) => (isBig(a) && isBig(b) ? a - b : num(a) - num(b)),
+    "*": (a, b) => (isBig(a) && isBig(b) ? a * b : num(a) * num(b)),
+    "/": (a, b) => (isBig(a) && isBig(b) && b !== 0n && a % b === 0n ? a / b : num(a) / num(b)),
+    "//": (a, b) => {
+      if (!(isBig(a) && isBig(b))) return Math.floor(num(a) / num(b));
+      if (b === 0n) return NaN;
+      const q = a / b;
+      return a % b !== 0n && (a < 0n) !== (b < 0n) ? q - 1n : q; // round down, like floor(a / b)
+    },
+    "%": (a, b) => { // always lands in 0 .. |b|-1
+      if (!(isBig(a) && isBig(b))) { const x = num(a), y = Math.abs(num(b)); return ((x % y) + y) % y; }
+      if (b === 0n) return NaN;
+      const r = a % b;
+      return r < 0n ? r + absB(b) : r;
+    },
+    "^": (a, b) => {
+      if (!(isBig(a) && isBig(b) && b >= 0n)) return Math.pow(num(a), num(b));
+      if (a >= -1n && a <= 1n) return a === -1n ? (b % 2n ? -1n : 1n) : a;
+      if (absB(a).toString(2).length * Number(b) > 100000) throw new RangeError("That number gets too big to play.");
+      return a ** b;
+    },
+  };
+  const F1 = fn => [1, a => fn(num(a))];
+  const FUNCS = {
+    abs: [1, a => (isBig(a) ? absB(a) : Math.abs(a))],
+    floor: [1, a => (isBig(a) ? a : Math.floor(a))],
+    ceil: [1, a => (isBig(a) ? a : Math.ceil(a))],
+    round: [1, a => (isBig(a) ? a : Math.round(a))],
+    sqrt: [1, a => { if (isBig(a) && a >= 0n) { const r = isqrt(a); if (r * r === a) return r; } return Math.sqrt(num(a)); }],
+    cbrt: F1(Math.cbrt), sin: F1(Math.sin), cos: F1(Math.cos), tan: F1(Math.tan),
+    log: F1(Math.log), log2: F1(Math.log2), log10: F1(Math.log10), exp: F1(Math.exp),
+    min: [2, (a, b) => (num(a) <= num(b) ? a : b)],
+    max: [2, (a, b) => (num(a) >= num(b) ? a : b)],
+    mod: [2, (a, b) => OPS["%"](a, b)],
+    gcd: [2, (a, b) => {
+      let x = asInt(a), y = asInt(b);
+      if (x === null || y === null) return NaN;
+      x = absB(x); y = absB(y);
+      while (y) [x, y] = [y, x % y];
+      return x;
+    }],
+    powmod: [3, (a, b, m) => {
+      let x = asInt(a), e = asInt(b);
+      const M = asInt(m);
+      if (x === null || e === null || M === null || M <= 0n || e < 0n) return NaN;
+      let r = 1n % M;
+      x = ((x % M) + M) % M;
+      while (e > 0n) { if (e & 1n) r = (r * x) % M; x = (x * x) % M; e >>= 1n; }
+      return r;
+    }],
+    prime: [1, a => { const k = asInt(a), t = primeTable(); return k === null || k < 1n || k > BigInt(t.length) ? NaN : BigInt(t[Number(k) - 1]); }],
+    isprime: [1, a => { const x = asInt(a); return x === null ? NaN : isPrimeBig(x); }],
+    fib: [1, a => {
+      const k = asInt(a);
+      if (k === null || k < 0n || k > 20000n) return NaN;
+      let x = 0n, y = 1n;
+      for (let i = 0n; i < k; i++) [x, y] = [y, x + y];
+      return x;
+    }],
+    fact: [1, factorial],
+    digitsum: [1, a => { const x = asInt(a); return x === null ? NaN : [...absB(x).toString()].reduce((s, d) => s + BigInt(d), 0n); }],
+  };
+  const CONSTS = { pi: Math.PI, e: Math.E, phi: (1 + Math.sqrt(5)) / 2 };
+
+  function tokenize(src) {
+    const s = src.replace(/[×·]/g, "*").replace(/÷/g, "/").replace(/[−–]/g, "-").replace(/\*\*/g, "^").replace(/π/g, "pi").replace(/φ/g, "phi");
+    const toks = [];
+    let i = 0, m;
+    while (i < s.length) {
+      const rest = s.slice(i);
+      if (/^\s/.test(rest)) { i++; continue; }
+      if ((m = /^\d+(\.\d+)?/.exec(rest))) { toks.push({ t: "num", v: m[1] ? parseFloat(m[0]) : BigInt(m[0]), s: m[0] }); i += m[0].length; continue; }
+      if ((m = /^[a-zA-Z_]\w*/.exec(rest))) { toks.push({ t: "id", v: m[0].toLowerCase(), s: m[0] }); i += m[0].length; continue; }
+      if (rest.startsWith("//")) { toks.push({ t: "op", v: "//", s: "//" }); i += 2; continue; }
+      if ("+-*/%^!(),".includes(s[i])) { toks.push({ t: "op", v: s[i], s: s[i] }); i++; continue; }
+      throw new SyntaxError(`I don't know the symbol "${s[i]}".`);
+    }
+    return toks;
+  }
+  // Recursive descent. Each node becomes a closure taking env = { n, a: { parameter: value } }.
+  function compileExpr(src, scope, params) {
+    const toks = tokenize(src);
+    let p = 0;
+    const isOp = v => p < toks.length && toks[p].t === "op" && toks[p].v === v;
+    const eat = v => { if (!isOp(v)) throw new SyntaxError(p < toks.length ? `Expected "${v}" before "${toks[p].s}".` : `Expected "${v}" at the end.`); p++; };
+    const startsValue = () => p < toks.length && (toks[p].t !== "op" || toks[p].v === "(");
+    const bin = (op, l, r) => env => OPS[op](l(env), r(env));
+    function expr() {
+      let a = term();
+      while (isOp("+") || isOp("-")) { const op = toks[p++].v; a = bin(op, a, term()); }
+      return a;
+    }
+    function term() {
+      let a = unary();
+      for (;;) {
+        let op;
+        if (isOp("*") || isOp("/") || isOp("%") || isOp("//")) op = toks[p++].v;
+        else if (startsValue()) op = "*"; // 2n, 3(n + 1)
+        else return a;
+        a = bin(op, a, unary());
+      }
+    }
+    function unary() {
+      if (isOp("-")) { p++; const a = unary(); return env => OPS["-"](0n, a(env)); }
+      if (isOp("+")) { p++; return unary(); }
+      return power();
+    }
+    function power() {
+      const base = postfix();
+      if (!isOp("^")) return base;
+      p++;
+      return bin("^", base, unary()); // right-associative; -n^2 is -(n^2)
+    }
+    function postfix() {
+      let a = primary();
+      while (isOp("!")) { p++; const x = a; a = env => factorial(x(env)); }
+      return a;
+    }
+    function primary() {
+      if (p >= toks.length) throw new SyntaxError("The formula ends too early.");
+      const t = toks[p];
+      if (t.t === "num") { p++; const v = t.v; return () => v; }
+      if (isOp("(")) { p++; const a = expr(); eat(")"); return a; }
+      if (t.t !== "id") throw new SyntaxError(`Unexpected "${t.s}".`);
+      p++;
+      const name = t.v;
+      if (params.includes(name)) return env => env.a[name];
+      if (name === "n") return env => env.n;
+      if (name in CONSTS) { const v = CONSTS[name]; return () => v; }
+      if (scope.vals.has(name)) { const fn = scope.vals.get(name); return env => fn(env.n); }
+      const user = scope.funcs.get(name), builtin = FUNCS[name];
+      if (!user && !builtin) throw new SyntaxError(`I don't know "${t.s}".` + (params.length ? "" : " Use n for the term number."));
+      eat("(");
+      const args = [expr()];
+      while (isOp(",")) { p++; args.push(expr()); }
+      eat(")");
+      const arity = user ? user.arity : builtin[0];
+      if (args.length !== arity) throw new SyntaxError(`${t.s}() takes ${arity} value${arity > 1 ? "s" : ""}, not ${args.length}.`);
+      if (user) return env => user.fn(args.map(a => a(env)), env.n);
+      const fn = builtin[1];
+      return env => fn(...args.map(a => a(env)));
+    }
+    const out = expr();
+    if (p < toks.length) throw new SyntaxError(`Unexpected "${toks[p].s}".`);
+    return out;
+  }
+  // Returns f: BigInt n -> value. Lines: "name(x, y) = …" (a function), "name = …" (a value that may use n),
+  // "# …" (a comment). f(n) = … is what plays; a last line with no name is taken as f(n).
+  function compileProgram(src) {
+    const text = String(src || "");
+    if (text.length > 2000) throw new SyntaxError("That's too long: 2000 characters at most.");
+    const lines = text.split(/\n|;/).map((l, i) => [l.replace(/#.*/, "").trim(), i + 1]).filter(([l]) => l);
+    if (!lines.length) throw new SyntaxError("Write f(n), for example: f(n) = n^2 + 1");
+    const scope = { funcs: new Map(), vals: new Map() };
+    let main = null;
+    lines.forEach(([line, no], idx) => {
+      try {
+        const m = /^([a-zA-Z_]\w*)\s*(?:\(([^()]*)\))?\s*=(.*)$/.exec(line);
+        if (!m) {
+          if (idx !== lines.length - 1) throw new SyntaxError("Every line but the last needs a name, like g(x) = …");
+          const body = compileExpr(line, scope, []);
+          main = n => body({ n, a: {} });
+          return;
+        }
+        const name = m[1].toLowerCase();
+        if (name === "n" || name in FUNCS || name in CONSTS) throw new SyntaxError(`"${m[1]}" is already taken. Pick another name.`);
+        if (m[2] === undefined) {
+          const body = compileExpr(m[3], scope, []);
+          scope.vals.set(name, n => body({ n, a: {} }));
+          return;
+        }
+        const params = m[2].split(",").map(s => s.trim().toLowerCase());
+        params.forEach(q => { if (!/^[a-z_]\w*$/.test(q)) throw new SyntaxError(`"${q || " "}" can't be a parameter name.`); });
+        const body = compileExpr(m[3], scope, params);
+        const def = { arity: params.length, fn: (vals, n) => body({ n, a: Object.fromEntries(params.map((q, i) => [q, vals[i]])) }) };
+        scope.funcs.set(name, def); // only lines below can use it, so nothing can call itself forever
+        if (name === "f" && params.length === 1) main = n => def.fn([n], n);
+      } catch (e) {
+        throw new SyntaxError(lines.length > 1 ? `Line ${no}: ${e.message}` : e.message);
+      }
+    });
+    if (!main) throw new SyntaxError("Define f(n), the number played for term n. For example: f(n) = g(n) + 1");
+    return main;
+  }
+  // "" if the program compiles and runs for a few terms, otherwise the message to show.
+  function checkFormula(src, start = 1) {
+    try {
+      const f = compileProgram(src);
+      for (let n = start; n < start + 3; n++) f(BigInt(n));
+      return "";
+    } catch (e) { return e.message; }
+  }
+  function formulaValues(src, start, count) {
+    const f = compileProgram(src), out = [];
+    for (let n = start; n < start + count; n++) {
+      let v = null;
+      try { v = toBig(f(BigInt(n))); } catch { /* too big: shown as a dash */ }
+      out.push(v);
+    }
+    return out;
+  }
+
+  // Random formulas: a one-liner, or an inner function g with an outer f built on top of it.
+  const ri = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+  const pick = a => a[Math.floor(Math.random() * a.length)];
+  const RANDOM_ONE = [
+    () => `n^2 + ${ri(1, 9)}n + ${ri(1, 41)}`,
+    () => `${ri(2, 9)}n^2 - ${ri(1, 9)}n`,
+    () => `n^3 // ${ri(2, 9)}`,
+    () => `floor(n * ${pick(["phi", "pi", "e", "sqrt(2)", "sqrt(3)", "sqrt(5)"])})`,
+    () => `floor(${ri(3, 9)} * sin(n / ${ri(2, 6)})) + ${ri(10, 20)}`,
+    () => `prime(n) * ${ri(2, 9)} + ${ri(1, 9)}`,
+    () => `prime(n) + prime(n + ${ri(1, 5)})`,
+    () => `fib(n) % ${ri(5, 40)} + n`,
+    () => `powmod(${ri(2, 9)}, n, ${pick([7, 11, 13, 17, 19, 23, 29, 31])})`,
+    () => `gcd(n, ${ri(6, 60)}) * n + ${ri(1, 9)}`,
+    () => `floor(sqrt(n) * ${ri(5, 50)})`,
+    () => `n * (n + ${ri(1, 9)}) // ${ri(2, 7)}`,
+    () => `(n % ${ri(3, 9)}) * ${ri(2, 9)} + n // ${ri(2, 5)}`,
+    () => `abs(n^2 - ${ri(10, 60)}n)`,
+    () => `floor(n * log(n + ${ri(1, 9)}))`,
+    () => `digitsum(n^${ri(2, 4)}) * ${ri(2, 5)}`,
+    () => `${ri(2, 5)}^(n % ${ri(5, 12)}) + n`,
+  ];
+  const RANDOM_INNER = [
+    () => `x^2 + ${ri(1, 9)}x`,
+    () => `floor(${ri(3, 8)} * sin(x / ${ri(2, 6)}))`,
+    () => `x * ${ri(2, 9)} % ${ri(11, 37)}`,
+    () => `digitsum(x^2)`,
+    () => `floor(x * ${pick(["phi", "pi", "e", "sqrt(2)"])})`,
+    () => `powmod(${ri(2, 7)}, x, ${pick([11, 13, 17, 19, 23])})`,
+    () => `fib(x % ${ri(10, 30)})`,
+  ];
+  const RANDOM_OUTER = [
+    () => `g(n) + g(n // ${ri(2, 4)})`,
+    () => `g(prime(n)) % ${ri(13, 40)}`,
+    () => `g(g(n) % ${ri(10, 30)} + n)`,
+    () => `g(n) * ${ri(2, 5)} + n`,
+    () => `abs(g(n) - g(n + ${ri(1, 4)}))`,
+    () => `g(n) + g(digitsum(n))`,
+  ];
+  function randomFormula() {
+    for (let tries = 0; tries < 40; tries++) {
+      const prog = Math.random() < 0.5
+        ? `f(n) = ${pick(RANDOM_ONE)()}`
+        : `g(x) = ${pick(RANDOM_INNER)()}\nf(n) = ${pick(RANDOM_OUTER)()}`;
+      try {
+        const vals = formulaValues(prog, 1, 24).filter(v => v !== null);
+        if (vals.length >= 20 && new Set(vals.map(v => ((v % 7n) + 7n) % 7n)).size >= 4 && prog !== state.formula) return prog;
+      } catch { /* try another */ }
+    }
+    return "f(n) = n^2 + n + 41";
+  }
+
   // ---------- number sources: each yields terms { n, src, big, label, sub?, i? } ----------
   function* termsFrom(src, start) {
     const int = (n, big, sub) => ({ n, src, big, label: big.toString(), sub });
@@ -686,6 +1045,15 @@ body.simple .dlg .msg { color: var(--s-accent2); }
       case "fib": case "lucas": {
         let a = src === "fib" ? 1n : 2n, b = 1n;
         for (let n = 1; ; n++) { if (n >= start) yield int(n, a); [a, b] = [b, a + b]; }
+      }
+      case "custom": {
+        let f;
+        try { f = compileProgram(state.formula); } catch { return; } // the formula box shows what's wrong
+        for (let n = start; ; n++) {
+          let v = null;
+          try { v = toBig(f(BigInt(n))); } catch { /* too big */ }
+          yield v === null ? int(n, 0n, "no value here, played as 0") : int(n, v);
+        }
       }
       case "squares": for (let n = start; ; n++) yield int(n, BigInt(n) * BigInt(n));
       case "triangular": for (let n = start; ; n++) yield int(n, BigInt(n) * BigInt(n + 1) / 2n);
@@ -746,13 +1114,13 @@ body.simple .dlg .msg { color: var(--s-accent2); }
       term.upcoming = ahead.slice(0, 13).map(t => t.label);
       const N = notesInScale();
       term.digits = term.big !== null
-        ? term.big.toString(N).toUpperCase()
+        ? absB(term.big).toString(N).toUpperCase() // a formula can go negative: its digits are those of |value|
         : constDigits(term.src, N, term.i + CHUNK).slice(term.i, term.i + CHUNK);
       const mod = state.mode === "mod" && term.big !== null;
       let group;
       if (mod) {
         const m = modBase();
-        group = [{ term, pos: -1, value: Number(term.big % BigInt(m)) || m }];
+        group = [{ term, pos: -1, value: Number(OPS["%"](term.big, BigInt(m))) || m }];
       } else {
         group = [...term.digits].map((c, pos) => { const d = parseInt(c, N); return { term, pos, value: d === 0 ? N : d }; });
       }
@@ -1147,6 +1515,7 @@ body.simple .dlg .msg { color: var(--s-accent2); }
     document.querySelectorAll(".stepper").forEach(syncStepper);
     document.querySelectorAll(".bank").forEach(syncBank);
     syncOutputs();
+    syncFormula();
   }
 
   // ---------- views ----------
@@ -1186,6 +1555,7 @@ body.simple .dlg .msg { color: var(--s-accent2); }
     $("mode").disabled = constant;
     $("dir").disabled = state.mode === "mod" && !constant;
     $("startLabel").textContent = src.startLabel;
+    document.querySelectorAll(".fbox").forEach(b => { b.hidden = state.source !== "custom"; });
     $("start").min = src.min; $("start").max = src.max;
     $("patternHint").textContent = constant
       ? `Right now: digits of ${src.name} in base ${N}, four at a time. Arp direction reorders each group of four. Notes at once stacks that many consecutive notes into a chord.`
@@ -1216,7 +1586,7 @@ body.simple .dlg .msg { color: var(--s-accent2); }
     const lit = new Set(step.notes.filter(n => n.term === t).map(n => n.pos));
     $("srcLabel").textContent = src.kind === "const"
       ? `${src.name} · digits ${t.i + 1}–${t.i + t.digits.length}`
-      : `${src.name} #${t.n.toLocaleString()}`;
+      : t.src === "custom" ? `f(${t.n.toLocaleString()})` : `${src.name} #${t.n.toLocaleString()}`;
     $("prime").innerHTML = step.mod
       ? digitWindow(t.label, lit, true)
       : digitWindow(t.digits, lit, false) + `<sub>${step.base}</sub>`;
@@ -1385,6 +1755,9 @@ body.simple .dlg .msg { color: var(--s-accent2); }
         buildKeyboard(); updateHint();
         if (playing) restart(); else loadPreview();
         break;
+      case "formula":
+        if (state.source === "custom") { if (playing) restart(); else loadPreview(); }
+        break;
       case "start":
         state.start = clampStart(state.start); $("start").value = state.start;
         if (playing) restart(); else loadPreview();
@@ -1395,6 +1768,7 @@ body.simple .dlg .msg { color: var(--s-accent2); }
   }
   function wireSettings() {
     KEYS.forEach(k => {
+      if (k === "formula") return; // committed by commitFormula, not on every keystroke
       const el = $(k), isNum = typeof DEFAULTS[k] === "number";
       const ev = el.tagName === "SELECT" || el.type === "number" ? "change" : "input";
       el.addEventListener(ev, () => { state[k] = isNum ? +el.value : el.value; onSetting(k); markEdited(k); });
@@ -1427,7 +1801,7 @@ body.simple .dlg .msg { color: var(--s-accent2); }
   }
 
   // ---------- memory: sounds, patterns and patches (a patch is the whole board). Saved ones live in localStorage. ----------
-  const PATTERN_KEYS = ["source", "start", "mode", "scale", "dir", "voices", "octaves", "tempo"];
+  const PATTERN_KEYS = ["source", "formula", "start", "mode", "scale", "dir", "voices", "octaves", "tempo"];
   const SOUND_KEYS = KEYS.filter(k => !PATTERN_KEYS.includes(k) && k !== "vol");
   // Factory sounds and patterns list only what differs from DEFAULTS.
   const FACTORY_SOUNDS = {
@@ -1468,6 +1842,9 @@ body.simple .dlg .msg { color: var(--s-accent2); }
     "√2":                          { source: "sqrt2", tempo: 280, start: 1, octaves: 2 },
     "Collatz hailstones":          { source: "collatz", scale: "blues", tempo: 360, start: 27, octaves: 2 },
     "Recamán leaps (mod 14)":      { source: "recaman", mode: "mod", scale: "dorian", tempo: 260, start: 1, octaves: 2 },
+    "Euler's n² + n + 41":         { source: "custom", formula: "f(n) = n^2 + n + 41", start: 0 },
+    "Sine wave (mod 14)":          { source: "custom", formula: "f(n) = floor(6 * sin(n / 2)) + 7", mode: "mod", start: 1, octaves: 2, tempo: 280 },
+    "Layers: g, h, f":             { source: "custom", formula: "g(x) = x^2 + 1\nh(x) = g(x) % 17\nf(n) = h(prime(n))", mode: "mod", start: 1, octaves: 3, tempo: 300 },
   };
   // A factory patch is [sound, pattern, volume if not the default].
   const FACTORY_PATCHES = {
@@ -1491,6 +1868,8 @@ body.simple .dlg .msg { color: var(--s-accent2); }
     "√2 music box":           ["Music box", "√2"],
     "Collatz hailstones":     ["Saw stab", "Collatz hailstones", 55],
     "Recamán leaps (mod 14)": ["Pluck", "Recamán leaps (mod 14)"],
+    "Euler's primes":         ["Floating bell", "Euler's n² + n + 41"],
+    "Sine tide":              ["Dream", "Sine wave (mod 14)", 65],
   };
   const MEM = {
     patch:   { label: "Patch", store: "prime-melodies-patches", keys: KEYS, factory: {},
@@ -1655,6 +2034,77 @@ body.simple .dlg .msg { color: var(--s-accent2); }
     $("aboutClose").addEventListener("click", () => $("about").close());
   }
 
+  // ---------- formula boxes and the Advanced drawer ----------
+  const FORMULA_EXAMPLES = [
+    ["Euler's primes", "f(n) = n^2 + n + 41"],
+    ["Sine wave", "f(n) = floor(6 * sin(n / 2)) + 7"],
+    ["Layers", "g(x) = x^2 + 1\nh(x) = g(x) % 17\nf(n) = h(prime(n))"],
+    ["Two waves", "wave(x, speed) = floor(5 * sin(x / speed))\nf(n) = 12 + wave(n, 2) + wave(n, 7)"],
+    ["Golden steps", "step(x) = floor(x * phi)\nf(n) = step(step(n)) % 50"],
+    ["Primitive root", "f(n) = powmod(3, n, 17)"],
+    ["Digit sums", "f(n) = digitsum(n^2) * 3"],
+  ];
+  const formulaStart = () => (state.source === "custom" ? state.start : SOURCES.custom.def);
+  const oneLine = src => src.split("\n").map(l => l.trim()).filter(Boolean).join("  ·  ");
+  function syncFormula() {
+    $("formula").value = state.formula;
+    document.querySelectorAll(".fsum").forEach(b => { b.textContent = oneLine(state.formula) || "(empty)"; });
+    const msg = checkFormula(state.formula, formulaStart());
+    document.querySelectorAll(".fmsg").forEach(m => { m.textContent = msg; });
+  }
+  // Use a new formula (switching the source to it if needed). Returns "" or what's wrong with it.
+  function commitFormula(src) {
+    src = src.trim();
+    const err = checkFormula(src, formulaStart());
+    if (err) return err;
+    const changed = src !== state.formula;
+    state.formula = src;
+    if (state.source !== "custom") {
+      $("source").value = "custom"; state.source = "custom";
+      onSetting("source"); markEdited("source");
+    } else if (changed) {
+      onSetting("formula");
+    }
+    if (changed) markEdited("formula");
+    syncAll();
+    return "";
+  }
+  function previewDrawer() {
+    const src = $("fdText").value, start = formulaStart(), err = checkFormula(src, start);
+    $("fdMsg").textContent = err;
+    $("fdPrevLabel").textContent = `f(${start}) onwards`;
+    $("fdPrev").textContent = err ? "—" : formulaValues(src, start, 12).map(v => (v === null ? "—" : fmtLabel(v.toString()))).join("  ");
+  }
+  function applyDrawer() {
+    const err = commitFormula($("fdText").value);
+    if (err) $("fdMsg").textContent = err; else previewDrawer();
+  }
+  function openDrawer() {
+    $("fdText").value = state.formula;
+    previewDrawer();
+    $("fdrawer").showModal();
+    $("fdText").focus();
+  }
+  function initFormula() {
+    document.querySelectorAll(".fsum, .fedit").forEach(b => b.addEventListener("click", openDrawer));
+    document.querySelectorAll(".frand").forEach(b => b.addEventListener("click", () => commitFormula(randomFormula())));
+    $("fdText").addEventListener("input", previewDrawer);
+    $("fdText").addEventListener("keydown", e => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); applyDrawer(); } });
+    $("fdApply").addEventListener("click", applyDrawer);
+    $("fdRandom").addEventListener("click", () => { $("fdText").value = randomFormula(); applyDrawer(); });
+    // Close keeps a valid edit; Escape throws it away.
+    $("fdClose").addEventListener("click", () => {
+      if ($("fdText").value.trim() !== state.formula) commitFormula($("fdText").value);
+      $("fdrawer").close();
+    });
+    FORMULA_EXAMPLES.forEach(([name, prog]) => {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "hw"; b.textContent = name; b.title = prog;
+      b.addEventListener("click", () => { $("fdText").value = prog; applyDrawer(); });
+      $("fdExamples").append(b);
+    });
+  }
+
   // ---------- view toggle (remembered per browser) ----------
   const VIEW_KEY = "prime-melody-view";
   function setView(simple) {
@@ -1673,7 +2123,7 @@ body.simple .dlg .msg { color: var(--s-accent2); }
   // ---------- boot ----------
   buildControls();
   initKnobs(); initSteppers(); initBanks(); initOutputs();
-  wireSettings(); wireDialogs(); initView();
+  wireSettings(); wireDialogs(); initFormula(); initView();
   initMemory();
   buildKeyboard();
   updateHint();
