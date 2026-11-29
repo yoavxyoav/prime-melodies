@@ -18,9 +18,10 @@
   --scr-amber: #FFB648; --scr-cyan: #6FE0D0;
   --led-on: #FF4A3D; --led-off: #3B1D1B;
   --s-bg: #F2F4F8; --s-surface: #FFFFFF; --s-ink: #151B2E; --s-muted: #5E6782; --s-line: #D9DEEA; --s-accent: #2E56E6; --s-accent2: #C2255C;
-  --display: "Barlow Condensed", "Arial Narrow", system-ui, sans-serif;
-  --body: "Barlow", system-ui, -apple-system, sans-serif;
-  --mono: "Share Tech Mono", ui-monospace, Menlo, monospace;
+  /* All three faces are SIL Open Font License fonts from Google Fonts; fallbacks are generic families only. */
+  --display: "Barlow Condensed", sans-serif;
+  --body: "Barlow", sans-serif;
+  --mono: "Share Tech Mono", monospace;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) { --s-bg: #0F1320; --s-surface: #171C2C; --s-ink: #E7EAF3; --s-muted: #9AA3BE; --s-line: #2A3148; --s-accent: #7D9BFF; --s-accent2: #F06595; }
@@ -117,6 +118,10 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
 .chips { display: flex; gap: 14px; font-size: 0.86rem; color: var(--scr-dim); overflow: hidden; min-width: 0; }
 .chip.cur { color: var(--scr-cyan); text-shadow: 0 0 8px rgba(111, 224, 208, 0.6); }
 
+.tpose { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto auto; gap: 4px; align-items: center; }
+.tpose .mini { grid-column: 1 / -1; }
+.tpose .hw { padding: 4px 6px; font-size: 0.62rem; }
+.tpose output { font-size: 0.8rem; padding: 3px 4px; text-align: center; cursor: default; }
 .side { display: grid; gap: 9px; align-content: start; min-height: 0; overflow: auto; }
 .fxgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 .fxcol { display: grid; gap: 2px; justify-items: center; min-width: 0; }
@@ -156,6 +161,9 @@ select.lcd:disabled { color: var(--scr-dim); text-shadow: none; cursor: default;
 .brow { display: flex; gap: 4px; }
 .brow .hw { flex: 1 1 0; min-width: 0; padding: 5px 3px; gap: 5px; }
 .bank.grid2 .brow { display: grid; grid-template-columns: 1fr 1fr; }
+.bank.grid2 .brow .hw:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.kitsel .srow { grid-template-columns: minmax(0, 1fr); }
+.kitsel .srow .hw { display: none; }
 .bank.vstack .brow { flex-direction: column; }
 .bank.off .brow { opacity: 0.5; }
 
@@ -365,6 +373,14 @@ body.simple .dlg .msg { color: var(--s-accent2); }
           <label class="lcdfield" for="start"><span id="startLabel" class="mini">Start at</span>
             <input id="start" type="number" min="1" max="2000000" value="2">
           </label>
+          <div class="tpose" role="group" aria-label="Transpose">
+            <span class="mini">Transpose</span>
+            <button type="button" class="hw" data-tp="-12" title="Down an octave">Oct −</button>
+            <button type="button" class="hw" data-tp="-1" title="Down a semitone">−1</button>
+            <output id="tposeOut" class="lcd" title="Double-click to reset"></output>
+            <button type="button" class="hw" data-tp="1" title="Up a semitone">+1</button>
+            <button type="button" class="hw" data-tp="12" title="Up an octave">Oct +</button>
+          </div>
           <div class="knobs">
             <div class="knob" data-for="tempo" data-label="TEMPO"></div>
             <div class="knob" data-for="vol" data-label="VOLUME"></div>
@@ -401,7 +417,7 @@ body.simple .dlg .msg { color: var(--s-accent2); }
           <div class="fbox seqformula" hidden>
             <span class="mini">Formula</span>
             <button type="button" class="fsum lcd" title="Open the formula editor"></button>
-            <button type="button" class="hw frand">Random</button>
+            <button type="button" class="hw frand">Random f(n)</button>
             <button type="button" class="hw fedit">Advanced</button>
             <div class="fmsg"></div>
           </div>
@@ -409,6 +425,7 @@ body.simple .dlg .msg { color: var(--s-accent2); }
         <section class="module osc">
           <h2 class="mlabel">Osc</h2>
           <div class="bank grid2" data-for="wave" data-label="Waveform"></div>
+          <div class="stepper kitsel" data-for="kit" data-label="Drum kit"></div>
         </section>
         <section class="module env">
           <h2 class="mlabel">Amp envelope</h2>
@@ -543,14 +560,16 @@ body.simple .dlg .msg { color: var(--s-accent2); }
       </ul>
       <h3>Sound</h3>
       <p><b>Amp envelope</b> shapes each note's loudness: Attack, Decay, Sustain level, Release. <span id="gateHint"></span></p>
+      <p><b>GM drums:</b> instead of a pitched note, each note plays a General MIDI drum or percussion sound, all 47 of them (kick, snares, toms, hi-hats, cymbals, congas, bongos, cowbell, guiro, triangle…), made inside the page. The kit decides which drum each scale note plays; more octaves reach more drums. The envelopes, filter and pitch or cutoff modulators don't apply to drums, but volume, tremolo, pan and the effects do.</p>
       <p><b>Filter:</b> every note runs through its own low-pass, high-pass or band-pass filter. Cutoff runs from 40 Hz to 18 kHz, Reso boosts the frequencies right at the cutoff, and Env amount sweeps the cutoff up by as much as 6 octaves, following the filter envelope.</p>
       <p><b>Mod 1 and Mod 2</b> are low-frequency oscillators (0.1 to 20 Hz). Point each at pitch (vibrato), filter cutoff (wah and wobble), volume (tremolo) or pan (left-right movement), and set how fast and how deep.</p>
+      <p><b>Transpose</b> (in Transport) moves every pitched note up or down: ±1 for a semitone, Oct for twelve. Double-click the number to reset it. Drums don't move.</p>
       <p><b>Effects</b> run on everything, in the order chorus, delay, reverb. <b>Delay:</b> slapback (one quick echo), echo, ping-pong (echoes bounce left and right) or tape (echoes get darker and wobble). Its time follows the tempo: one and a half steps. <b>Reverb:</b> room, plate, hall or space, from shortest to longest. <b>Chorus:</b> chorus, ensemble (three voices, wider) or flanger (a sweeping jet sound). Amount sets how much of each you hear; 0 turns it off.</p>
       <h3>Sounds, patterns and patches</h3>
-      <p>A <b>sound</b> is how it sounds: oscillator, envelopes, filter, modulators and effects. A <b>pattern</b> is the maths: source (and your formula), start, scale, mapping, arpeggio, octaves, notes at once and tempo. A <b>patch</b> is the whole board, sound and pattern together (and volume). Mix any sound with any pattern. Pick from a list or step with ◀ ▶; + saves what you have now under a name, and ✕ deletes one of yours (click it twice). Change a knob after loading and the name shows "edited". Saved items live in this browser only.</p>
+      <p>A <b>sound</b> is how it sounds: oscillator, envelopes, filter, modulators and effects. A <b>pattern</b> is the maths: source (and your formula), start, scale, mapping, arpeggio, octaves, notes at once, tempo and transpose. A <b>patch</b> is the whole board, sound and pattern together (and volume). Mix any sound with any pattern. Pick from a list or step with ◀ ▶; + saves what you have now under a name, and ✕ deletes one of yours (click it twice). <b>Randomize</b>, next to Patch, rolls a whole new board (it keeps your volume); it is not the same as Random f(n), which only invents a formula. Change a knob after loading and the name shows "edited". Saved items live in this browser only.</p>
       <h3>Controls</h3>
       <p>Space always plays and pauses, except while you type a name. Drag a knob up or down (hold Shift for fine steps), scroll on it, or focus it and use the arrow keys. Double-click a knob to reset it. Click the screen-style boxes to pick from a list, or step with the arrows. Click a key on the keyboard to hear it.</p>
-      <p class="credit">By <b>Yoav Vollansky</b></p>
+      <p class="credit">By <b>Yoav Vollansky</b><br><span class="note-text">Fonts: Barlow and Barlow Condensed (Jeremy Tribby), Share Tech Mono (Carrois Apostrophe), all under the SIL Open Font License.</span></p>
     </div>
   </dialog>
 </main>
@@ -597,8 +616,8 @@ body.simple .dlg .msg { color: var(--s-accent2); }
   const $ = id => document.getElementById(id);
 
   const state = {
-    source: "primes", formula: "f(n) = n^2 + n + 41", mode: "digits", scale: "major", dir: "written", voices: 1, octaves: 1, tempo: 220, vol: 70, start: 2,
-    wave: "triangle", atk: 10, dec: 150, sus: 50, rel: 200,
+    source: "primes", formula: "f(n) = n^2 + n + 41", mode: "digits", scale: "major", dir: "written", voices: 1, octaves: 1, tempo: 220, vol: 70, start: 2, transpose: 0,
+    wave: "triangle", kit: "standard", atk: 10, dec: 150, sus: 50, rel: 200,
     ftype: "lowpass", cutoff: 100, res: 0, famt: 0, fatk: 0, fdec: 300, fsus: 100, frel: 300,
     l1dest: "off", l1shape: "sine", l1rate: 50, l1depth: 30,
     l2dest: "off", l2shape: "triangle", l2rate: 30, l2depth: 30,
@@ -614,7 +633,7 @@ body.simple .dlg .msg { color: var(--s-accent2); }
   const ms = v => `${v} MS`, pct = v => `${v}%`;
   const hzText = hz => (hz >= 1000 ? `${(hz / 1000).toFixed(hz >= 10000 ? 0 : 1)}K HZ` : `${hz < 10 ? hz.toFixed(hz < 1 ? 2 : 1) : Math.round(hz)} HZ`);
   const FMT = {
-    tempo: v => `${v}/MIN`, vol: pct, atk: ms, dec: ms, sus: pct, rel: ms,
+    tempo: v => `${v}/MIN`, vol: pct, transpose: v => (v ? `${v > 0 ? "+" : ""}${v} ST` : "0 ST"), atk: ms, dec: ms, sus: pct, rel: ms,
     cutoff: v => hzText(cutoffHz(v)), res: pct, famt: v => `${(v * 0.06).toFixed(1)} OCT`, fatk: ms, fdec: ms, fsus: pct, frel: ms,
     l1rate: v => hzText(lfoHz(v)), l1depth: pct, l2rate: v => hzText(lfoHz(v)), l2depth: pct,
     dlyAmt: pct, revAmt: pct, choAmt: pct,
@@ -634,8 +653,10 @@ body.simple .dlg .msg { color: var(--s-accent2); }
     { id: "octaves", label: "Octaves", options: [["1", "1"], ["2", "2"], ["3", "3"], ["4", "4"]] },
     { id: "tempo", label: "Tempo", range: [40, 600, 10] },
     { id: "vol", label: "Volume", range: [0, 100, 1] },
+    { id: "transpose", label: "Transpose", range: [-24, 24, 1] },
     { group: "Oscillator and amp envelope" },
-    { id: "wave", label: "Waveform", options: [["triangle", "Soft (triangle)", "SOFT"], ["sine", "Pure (sine)", "PURE"], ["square", "Chiptune (square)", "CHIP"], ["sawtooth", "Buzzy (saw)", "BUZZ"]] },
+    { id: "wave", label: "Waveform", options: [["triangle", "Soft (triangle)", "SOFT"], ["sine", "Pure (sine)", "PURE"], ["square", "Chiptune (square)", "CHIP"], ["sawtooth", "Buzzy (saw)", "BUZZ"], ["drums", "General MIDI drums", "GM DRUMS"]] },
+    { id: "kit", label: "Drum kit", options: [["standard", "Standard kit", "STANDARD"], ["electronic", "Electronic kit", "ELECTRONIC"], ["latin", "Latin percussion", "LATIN"], ["hand", "Hand percussion", "HAND PERC"], ["cymbals", "Cymbals and metal", "CYMBALS"], ["full", "Full GM map (35–81)", "FULL GM"]] },
     { id: "atk", label: "Attack", range: [0, 1000, 5] },
     { id: "dec", label: "Decay", range: [0, 1500, 10] },
     { id: "sus", label: "Sustain", range: [0, 100, 1] },
@@ -678,7 +699,7 @@ body.simple .dlg .msg { color: var(--s-accent2); }
         box.className = "sfield sformula fbox";
         box.innerHTML = `<span class="lab">${c.label}</span><input id="${c.id}" type="hidden" value="">` +
           `<div class="frow"><button type="button" class="fsum lcd" title="Open the formula editor"></button>` +
-          `<button type="button" class="hw frand">Random</button><button type="button" class="hw fedit">Advanced</button></div><div class="fmsg"></div>`;
+          `<button type="button" class="hw frand">Random f(n)</button><button type="button" class="hw fedit">Advanced</button></div><div class="fmsg"></div>`;
         grid.append(box);
         return;
       }
@@ -709,7 +730,8 @@ body.simple .dlg .msg { color: var(--s-accent2); }
     const oct = mod ? Math.floor(i / sc.length) : n % state.octaves;
     return sc[i % sc.length] + 12 * oct;
   };
-  const nameFor = semi => NAMES[semi % 12] + (4 + Math.floor((semi + baseShift()) / 12));
+  // Transpose moves every pitched note by whole semitones (drums don't move).
+  const nameFor = semi => { const s = semi + baseShift() + state.transpose; return NAMES[((s % 12) + 12) % 12] + (4 + Math.floor(s / 12)); };
 
   // ---------- constants, calculated exactly in any base with BigInt ----------
   function isqrt(n) {
@@ -1314,6 +1336,7 @@ body.simple .dlg .msg { color: var(--s-accent2); }
     if (ctx) return;
     ctx = new (window.AudioContext || window.webkitAudioContext)();
     master = ctx.createGain(); master.gain.value = volGain();
+    drumBus = ctx.createGain(); drumBus.gain.value = 0.9; drumBus.connect(master);
     trem = ctx.createGain(); trem.gain.value = 1;
     master.connect(trem);
     panner = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
@@ -1344,11 +1367,153 @@ body.simple .dlg .msg { color: var(--s-accent2); }
     param.linearRampToValueAtTime(at(0), t + gate + R);
   }
   const secs = (v, min) => Math.max(min, v / 1000);
+  // ---------- General MIDI percussion (GM drum map, keys 35-81), synthesised: no samples to download ----------
+  // Building blocks: a pitched tone with a pitch sweep, filtered noise, and an 808-style "metal" cluster of
+  // inharmonic square waves for hats and cymbals. Each goes through a fast-attack, exponential-decay envelope.
+  let noiseBuf = null, drumBus = null;
+  function drumEnv(input, t, dur, gain, filter, attack = 0.001) {
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0002, gain), t + attack);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    let node = input;
+    if (filter) {
+      const f = ctx.createBiquadFilter();
+      f.type = filter[0]; f.frequency.value = filter[1]; f.Q.value = filter[2] || 0.7;
+      node.connect(f); node = f;
+    }
+    node.connect(g).connect(drumBus);
+  }
+  function tone(t, f0, f1, sweep, dur, gain, type = "sine", filter) {
+    const o = ctx.createOscillator();
+    o.type = type;
+    o.frequency.setValueAtTime(f0, t);
+    if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, t + sweep);
+    drumEnv(o, t, dur, gain, filter);
+    o.start(t); o.stop(t + dur + 0.05);
+    return o;
+  }
+  function noiseSource() {
+    if (!noiseBuf) {
+      noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+      const d = noiseBuf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    }
+    const s = ctx.createBufferSource();
+    s.buffer = noiseBuf; s.loop = true;
+    return s;
+  }
+  function hiss(t, filter, dur, gain, attack) {
+    const s = noiseSource();
+    drumEnv(s, t, dur, gain, filter, attack);
+    s.start(t, Math.random() * 1.5); s.stop(t + dur + 0.05);
+    return s;
+  }
+  const METAL = [2, 3, 4.16, 5.43, 6.79, 8.21]; // the TR-808's cymbal partials, relative to a base frequency
+  function metal(t, base, hp, dur, gain) {
+    const sum = ctx.createGain();
+    sum.gain.value = 1 / METAL.length;
+    METAL.forEach(r => { const o = ctx.createOscillator(); o.type = "square"; o.frequency.value = base * r; o.connect(sum); o.start(t); o.stop(t + dur + 0.05); });
+    drumEnv(sum, t, dur, gain, ["highpass", hp]);
+  }
+  // Noise chopped by a fast square LFO: the ratchet of a guiro or the rattle of a vibraslap.
+  function rattle(t, hz, filter, dur, gain) {
+    const chop = ctx.createGain(), lfo = ctx.createOscillator(), depth = ctx.createGain();
+    chop.gain.value = 0.5; depth.gain.value = 0.5;
+    lfo.type = "square"; lfo.frequency.value = hz;
+    lfo.connect(depth).connect(chop.gain);
+    const s = noiseSource();
+    s.connect(chop);
+    drumEnv(chop, t, dur, gain, filter, 0.005);
+    s.start(t, Math.random() * 1.5); s.stop(t + dur + 0.05);
+    lfo.start(t); lfo.stop(t + dur + 0.05);
+  }
+  function whistle(t, dur, v) {
+    const o = tone(t, 2100, 2100, 0, dur, 0.22 * v);
+    const lfo = ctx.createOscillator(), depth = ctx.createGain();
+    lfo.frequency.value = 28; depth.gain.value = 70;
+    lfo.connect(depth).connect(o.frequency);
+    lfo.start(t); lfo.stop(t + dur + 0.05);
+  }
+  const tom = f => (t, v) => { tone(t, f * 1.6, f, 0.12, 0.45, 0.75 * v); hiss(t, ["lowpass", 3000], 0.02, 0.2 * v); };
+  const cymbal = (base, hp, dur, wash) => (t, v) => { metal(t, base, hp, dur, 0.4 * v); hiss(t, ["highpass", hp + 500], dur * 0.8, wash * v); };
+  // key: [name, short name for the display, play(time, velocity)]
+  const GM = {
+    35: ["Acoustic bass drum", "KICK 2", (t, v) => { tone(t, 110, 42, 0.07, 0.5, v); hiss(t, ["lowpass", 2500], 0.015, 0.3 * v); }],
+    36: ["Bass drum", "KICK", (t, v) => { tone(t, 150, 48, 0.05, 0.38, v); hiss(t, ["lowpass", 4000], 0.01, 0.35 * v); }],
+    37: ["Side stick", "STICK", (t, v) => { tone(t, 1700, 1700, 0, 0.03, 0.5 * v, "triangle"); hiss(t, ["bandpass", 2400, 3], 0.04, 0.6 * v); }],
+    38: ["Acoustic snare", "SNARE", (t, v) => { tone(t, 210, 160, 0.06, 0.12, 0.5 * v, "triangle"); hiss(t, ["highpass", 1200], 0.22, 0.6 * v); }],
+    39: ["Hand clap", "CLAP", (t, v) => { [0, 0.011, 0.022].forEach(d => hiss(t + d, ["bandpass", 1150, 1.4], 0.02, 0.8 * v)); hiss(t + 0.033, ["bandpass", 1150, 1.4], 0.18, 0.7 * v); }],
+    40: ["Electric snare", "E SNARE", (t, v) => { tone(t, 260, 190, 0.04, 0.09, 0.45 * v, "triangle"); hiss(t, ["bandpass", 3200, 0.8], 0.17, 0.75 * v); }],
+    41: ["Low floor tom", "FLOOR TOM", tom(90)],
+    42: ["Closed hi-hat", "HAT", (t, v) => metal(t, 40, 7500, 0.055, 0.5 * v)],
+    43: ["High floor tom", "FLOOR TOM 2", tom(110)],
+    44: ["Pedal hi-hat", "PEDAL HAT", (t, v) => metal(t, 40, 6500, 0.09, 0.35 * v)],
+    45: ["Low tom", "LOW TOM", tom(135)],
+    46: ["Open hi-hat", "OPEN HAT", (t, v) => metal(t, 40, 7000, 0.5, 0.45 * v)],
+    47: ["Low-mid tom", "MID TOM", tom(160)],
+    48: ["High-mid tom", "HI-MID TOM", tom(190)],
+    49: ["Crash cymbal 1", "CRASH", cymbal(46, 5000, 1.6, 0.3)],
+    50: ["High tom", "HIGH TOM", tom(225)],
+    51: ["Ride cymbal 1", "RIDE", (t, v) => { metal(t, 52, 8000, 1.0, 0.25 * v); tone(t, 4200, 4200, 0, 0.6, 0.06 * v); }],
+    52: ["Chinese cymbal", "CHINA", (t, v) => { metal(t, 34, 3500, 1.2, 0.4 * v); hiss(t, ["bandpass", 4000, 1], 1.0, 0.3 * v); }],
+    53: ["Ride bell", "RIDE BELL", (t, v) => { tone(t, 2300, 2300, 0, 0.9, 0.18 * v, "square", ["bandpass", 2300, 4]); metal(t, 60, 6000, 0.6, 0.15 * v); }],
+    54: ["Tambourine", "TAMBOURINE", (t, v) => { [0, 0.03].forEach(d => hiss(t + d, ["highpass", 8500], 0.12, 0.5 * v)); metal(t, 120, 7000, 0.2, 0.25 * v); }],
+    55: ["Splash cymbal", "SPLASH", (t, v) => metal(t, 58, 6000, 0.7, 0.4 * v)],
+    56: ["Cowbell", "COWBELL", (t, v) => { tone(t, 587, 587, 0, 0.3, 0.35 * v, "square", ["bandpass", 800, 2]); tone(t, 845, 845, 0, 0.3, 0.35 * v, "square", ["bandpass", 800, 2]); }],
+    57: ["Crash cymbal 2", "CRASH 2", cymbal(41, 4500, 1.8, 0.3)],
+    58: ["Vibraslap", "VIBRASLAP", (t, v) => rattle(t, 30, ["bandpass", 3000, 1.5], 0.8, 0.6 * v)],
+    59: ["Ride cymbal 2", "RIDE 2", (t, v) => { metal(t, 48, 7000, 1.1, 0.25 * v); tone(t, 3800, 3800, 0, 0.6, 0.06 * v); }],
+    60: ["High bongo", "HI BONGO", (t, v) => tone(t, 520, 470, 0.03, 0.14, 0.6 * v)],
+    61: ["Low bongo", "LO BONGO", (t, v) => tone(t, 380, 340, 0.03, 0.18, 0.6 * v)],
+    62: ["Mute high conga", "MUTE CONGA", (t, v) => tone(t, 360, 330, 0.02, 0.08, 0.6 * v)],
+    63: ["Open high conga", "HI CONGA", (t, v) => tone(t, 340, 310, 0.04, 0.3, 0.6 * v)],
+    64: ["Low conga", "LO CONGA", (t, v) => tone(t, 240, 210, 0.05, 0.38, 0.65 * v)],
+    65: ["High timbale", "HI TIMBALE", (t, v) => { tone(t, 560, 520, 0.02, 0.3, 0.4 * v, "triangle"); hiss(t, ["bandpass", 3000, 2], 0.08, 0.25 * v); }],
+    66: ["Low timbale", "LO TIMBALE", (t, v) => { tone(t, 420, 390, 0.02, 0.35, 0.4 * v, "triangle"); hiss(t, ["bandpass", 2500, 2], 0.08, 0.25 * v); }],
+    67: ["High agogo", "HI AGOGO", (t, v) => { tone(t, 920, 920, 0, 0.3, 0.3 * v, "triangle"); tone(t, 2480, 2480, 0, 0.12, 0.08 * v); }],
+    68: ["Low agogo", "LO AGOGO", (t, v) => { tone(t, 660, 660, 0, 0.32, 0.3 * v, "triangle"); tone(t, 1780, 1780, 0, 0.12, 0.08 * v); }],
+    69: ["Cabasa", "CABASA", (t, v) => hiss(t, ["highpass", 7500], 0.09, 0.45 * v, 0.02)],
+    70: ["Maracas", "MARACAS", (t, v) => hiss(t, ["highpass", 5500], 0.06, 0.5 * v, 0.008)],
+    71: ["Short whistle", "WHISTLE", (t, v) => whistle(t, 0.12, v)],
+    72: ["Long whistle", "LONG WHISTLE", (t, v) => whistle(t, 0.45, v)],
+    73: ["Short guiro", "GUIRO", (t, v) => rattle(t, 55, ["bandpass", 2800, 2], 0.12, 0.7 * v)],
+    74: ["Long guiro", "LONG GUIRO", (t, v) => rattle(t, 45, ["bandpass", 2800, 2], 0.38, 0.7 * v)],
+    75: ["Claves", "CLAVES", (t, v) => tone(t, 2500, 2500, 0, 0.06, 0.5 * v)],
+    76: ["High wood block", "HI BLOCK", (t, v) => tone(t, 1700, 1600, 0.01, 0.07, 0.5 * v, "sine", ["bandpass", 1700, 3])],
+    77: ["Low wood block", "LO BLOCK", (t, v) => tone(t, 1200, 1120, 0.01, 0.08, 0.5 * v, "sine", ["bandpass", 1200, 3])],
+    78: ["Mute cuica", "MUTE CUICA", (t, v) => tone(t, 650, 820, 0.08, 0.12, 0.35 * v, "triangle")],
+    79: ["Open cuica", "OPEN CUICA", (t, v) => tone(t, 520, 300, 0.25, 0.32, 0.35 * v, "triangle")],
+    80: ["Mute triangle", "MUTE TRI", (t, v) => { tone(t, 4800, 4800, 0, 0.1, 0.15 * v); tone(t, 6900, 6900, 0, 0.08, 0.08 * v); }],
+    81: ["Open triangle", "TRIANGLE", (t, v) => { tone(t, 4800, 4800, 0, 1.2, 0.15 * v); tone(t, 6900, 6900, 0, 1.0, 0.08 * v); }],
+  };
+  // A kit is the order in which notes pick drums: the scale's 1st note plays the first drum, and so on.
+  // More octaves reach further down the list.
+  const KITS = {
+    standard:   { name: "Standard kit", short: "STANDARD", keys: [36, 38, 42, 45, 48, 46, 49, 51, 39, 41, 50, 44, 37, 55] },
+    electronic: { name: "Electronic kit", short: "ELECTRONIC", keys: [36, 40, 42, 39, 46, 47, 43, 56, 49, 37, 55, 35, 44, 50] },
+    latin:      { name: "Latin percussion", short: "LATIN", keys: [64, 63, 62, 61, 60, 56, 75, 70, 65, 66, 67, 68, 69, 73] },
+    hand:       { name: "Hand percussion", short: "HAND PERC", keys: [54, 75, 76, 77, 80, 81, 70, 69, 73, 74, 58, 78, 79, 71] },
+    cymbals:    { name: "Cymbals and metal", short: "CYMBALS", keys: [42, 46, 44, 51, 53, 49, 55, 52, 57, 59, 54, 80, 81, 56] },
+    full:       { name: "Full GM map (35–81)", short: "FULL GM", keys: Array.from({ length: 47 }, (_, i) => 35 + i) },
+  };
+  // Which GM drum a note plays: its position in the scale (plus N per octave above), into the kit's list.
+  function drumKey(semi) {
+    const sc = SCALES[state.scale], i = sc.indexOf(semi % 12), keys = KITS[state.kit].keys;
+    const idx = i >= 0 ? Math.floor(semi / 12) * sc.length + i : semi; // keyboard notes outside the scale use their semitone
+    return keys[idx % keys.length];
+  }
+  const isDrums = () => state.wave === "drums";
+  const noteLabel = semi => (isDrums() ? GM[drumKey(semi)][1] : NAMES[(((semi + state.transpose) % 12) + 12) % 12]);
+  const noteName = semi => (isDrums() ? GM[drumKey(semi)][0] : nameFor(semi));
+
 
   function playNote(semi, t, stepDur, accent, voiceScale) {
+    // Drums have their own envelopes and filters; they still go through volume, tremolo, pan and the effects.
+    if (isDrums()) { GM[drumKey(semi)][2](t, (accent ? 1 : 0.75) * voiceScale); return; }
     const o = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain();
     o.type = state.wave;
-    o.frequency.value = 261.63 * Math.pow(2, (semi + baseShift()) / 12);
+    o.frequency.value = 261.63 * Math.pow(2, (semi + baseShift() + state.transpose) / 12);
     f.type = state.ftype;
     f.Q.value = resQ(state.res);
     const gate = stepDur * GATE;
@@ -1510,7 +1675,16 @@ body.simple .dlg .msg { color: var(--s-accent2); }
   function initOutputs() {
     document.querySelectorAll("output[data-for]").forEach(o => $(o.dataset.for).addEventListener("input", syncOutputs));
   }
+  function syncTranspose() { $("tposeOut").textContent = FMT.transpose(state.transpose); }
+  function initTranspose() {
+    const el = $("transpose");
+    const shift = d => { const v = Math.max(+el.min, Math.min(+el.max, state.transpose + d)); if (v !== state.transpose) { el.value = v; fire(el, "input"); } };
+    document.querySelectorAll("[data-tp]").forEach(b => b.addEventListener("click", () => shift(+b.dataset.tp)));
+    $("tposeOut").addEventListener("dblclick", () => shift(-state.transpose));
+  }
   function syncAll() {
+    syncTranspose();
+    $("kit").disabled = !isDrums();
     document.querySelectorAll(".knob").forEach(syncKnob);
     document.querySelectorAll(".stepper").forEach(syncStepper);
     document.querySelectorAll(".bank").forEach(syncBank);
@@ -1591,9 +1765,9 @@ body.simple .dlg .msg { color: var(--s-accent2); }
       ? digitWindow(t.label, lit, true)
       : digitWindow(t.digits, lit, false) + `<sub>${step.base}</sub>`;
     const noteEl = $("note");
-    noteEl.textContent = step.notes.map(n => NAMES[n.semi % 12]).join(" ");
-    noteEl.classList.toggle("multi", step.notes.length > 1);
-    const name = nameFor(first.semi);
+    noteEl.textContent = step.notes.map(n => noteLabel(n.semi)).join(" ");
+    noteEl.classList.toggle("multi", step.notes.length > 1 || isDrums());
+    const name = noteName(first.semi);
     let meta;
     if (step.notes.length > 1) {
       const labels = [...new Set(step.notes.map(n => fmtLabel(n.term.label)))];
@@ -1742,6 +1916,7 @@ body.simple .dlg .msg { color: var(--s-accent2); }
     switch (k) {
       case "tempo": drawEnvelope(); updateDelayTime(); break;
       case "atk": case "dec": case "sus": case "rel": drawEnvelope(); break;
+      case "wave": syncAll(); break;
       case "dlyType": buildFx("dly"); updateDelayTime(); break;
       case "revType": buildFx("rev"); break;
       case "choType": buildFx("cho"); break;
@@ -1749,6 +1924,7 @@ body.simple .dlg .msg { color: var(--s-accent2); }
       case "revAmt": setFxAmt("rev"); break;
       case "choAmt": setFxAmt("cho"); break;
       case "vol": if (ctx) master.gain.setTargetAtTime(volGain(), ctx.currentTime, 0.02); break;
+      case "transpose": syncTranspose(); if (current) showCurrent(current); draw(); break;
       case "scale": case "octaves": case "dir": case "voices": case "mode": settingsChanged(); break;
       case "source":
         state.start = SOURCES[state.source].def; $("start").value = state.start;
@@ -1801,7 +1977,7 @@ body.simple .dlg .msg { color: var(--s-accent2); }
   }
 
   // ---------- memory: sounds, patterns and patches (a patch is the whole board). Saved ones live in localStorage. ----------
-  const PATTERN_KEYS = ["source", "formula", "start", "mode", "scale", "dir", "voices", "octaves", "tempo"];
+  const PATTERN_KEYS = ["source", "formula", "start", "transpose", "mode", "scale", "dir", "voices", "octaves", "tempo"];
   const SOUND_KEYS = KEYS.filter(k => !PATTERN_KEYS.includes(k) && k !== "vol");
   // Factory sounds and patterns list only what differs from DEFAULTS.
   const FACTORY_SOUNDS = {
@@ -1824,6 +2000,13 @@ body.simple .dlg .msg { color: var(--s-accent2); }
     "Marimba":        { wave: "sine", atk: 0, dec: 280, sus: 0, rel: 120, revType: "room", revAmt: 20 },
     "Wood block":     { atk: 0, dec: 70, sus: 0, rel: 40, ftype: "bandpass", cutoff: 56, res: 55, revType: "room", revAmt: 15 },
     "Steel pan":      { atk: 0, dec: 450, sus: 0, rel: 250, cutoff: 80, famt: 25, fdec: 120, fsus: 0, frel: 100, choAmt: 35, revType: "plate", revAmt: 20 },
+    // General MIDI drums: each note picks a drum from the kit.
+    "GM standard kit":     { wave: "drums", kit: "standard", revType: "room", revAmt: 15 },
+    "GM electronic kit":   { wave: "drums", kit: "electronic", dlyType: "slap", dlyAmt: 15, revType: "room", revAmt: 10 },
+    "GM Latin percussion": { wave: "drums", kit: "latin", revType: "room", revAmt: 20 },
+    "GM hand percussion":  { wave: "drums", kit: "hand", revType: "plate", revAmt: 20 },
+    "GM cymbals":          { wave: "drums", kit: "cymbals", revType: "hall", revAmt: 15 },
+    "GM full map":         { wave: "drums", kit: "full", revType: "room", revAmt: 15 },
   };
   const FACTORY_PATTERNS = {
     "Primes from 2":               {},
@@ -1874,6 +2057,9 @@ body.simple .dlg .msg { color: var(--s-accent2); }
     "Recamán leaps (mod 14)": ["Pluck", "Recamán leaps (mod 14)"],
     "Euler's primes":         ["Floating bell", "Euler's n² + n + 41"],
     "Sine tide":              ["Dream", "Sine wave (mod 14)", 65],
+    "Prime drums":            ["GM standard kit", "Primes, two octaves"],
+    "Latin Fibonacci":        ["GM Latin percussion", "Fibonacci spiral"],
+    "π on drums":             ["GM electronic kit", "π in hirajoshi"],
   };
   const MEM = {
     patch:   { label: "Patch", store: "prime-melodies-patches", keys: KEYS, factory: {},
@@ -1966,6 +2152,47 @@ body.simple .dlg .msg { color: var(--s-accent2); }
     loadMem(kind, vals[i < 0 ? (dir > 0 ? 0 : vals.length - 1) : (i + dir + vals.length) % vals.length]);
   }
 
+  // Randomize: a whole new board, kept inside ranges that usually sound musical. Volume stays where it is.
+  function randomBoard() {
+    const r = (a, b, step = 1) => a + step * Math.floor(Math.random() * (Math.floor((b - a) / step) + 1));
+    const chance = p => Math.random() < p;
+    const opts = id => [...$(id).options].map(o => o.value);
+    const v = {};
+    v.source = chance(0.12) ? "custom" : pick(opts("source").filter(x => x !== "custom"));
+    if (v.source === "custom") v.formula = randomFormula();
+    const src = SOURCES[v.source];
+    v.start = { primes: r(2, 100000), collatz: r(1, 1000), custom: r(0, 50) }[v.source] ?? (src.kind === "const" ? r(1, 2000) : r(1, 40));
+    v.mode = src.kind === "int" && chance(0.3) ? "mod" : "digits";
+    v.scale = pick(opts("scale"));
+    v.dir = pick(opts("dir"));
+    v.voices = pick([1, 1, 1, 2, 2, 3]);
+    v.octaves = r(1, 3);
+    v.tempo = r(100, 480, 10);
+    v.transpose = pick([0, 0, 0, -12, -5, -2, 2, 5, 7, 12]);
+    v.wave = chance(0.15) ? "drums" : pick(["triangle", "sine", "square", "sawtooth"]);
+    v.kit = pick(opts("kit"));
+    Object.assign(v, { atk: pick([0, 0, 5, 10, 30, 80, 200]), dec: r(60, 1200, 10), sus: r(0, 80), rel: r(60, 1500, 10) });
+    Object.assign(v, { ftype: pick(["lowpass", "lowpass", "lowpass", "bandpass", "highpass"]), cutoff: r(35, 100), res: r(0, 60), famt: r(0, 60) });
+    Object.assign(v, { fatk: r(0, 300, 10), fdec: r(50, 1200, 10), fsus: r(0, 100), frel: r(50, 1500, 10) });
+    ["l1", "l2"].forEach(l => {
+      v[l + "dest"] = chance(0.5) ? "off" : pick(["pitch", "cutoff", "volume", "pan"]);
+      v[l + "shape"] = pick(opts(l + "shape"));
+      v[l + "rate"] = r(10, 80);
+      v[l + "depth"] = v[l + "dest"] === "pitch" ? r(5, 25) : r(15, 80);
+    });
+    Object.assign(v, {
+      dlyType: pick(opts("dlyType")), dlyAmt: chance(0.5) ? r(10, 45) : 0,
+      revType: pick(opts("revType")), revAmt: chance(0.7) ? r(10, 50) : 0,
+      choType: pick(opts("choType")), choAmt: chance(0.3) ? r(20, 60) : 0,
+      vol: state.vol,
+    });
+    return v;
+  }
+  function randomize() {
+    applyValues("patch", { ...DEFAULTS, ...randomBoard() });
+    ["patch", "sound", "pattern"].forEach(kind => { MEM[kind].loaded = null; MEM[kind].edited = false; showMem(kind); });
+  }
+
   let saveKind = "patch";
   function openSave(kind) {
     const m = MEM[kind];
@@ -2020,7 +2247,9 @@ body.simple .dlg .msg { color: var(--s-accent2); }
         `<button type="button" class="hw" aria-label="Next ${l}">▶</button>` +
         `<button type="button" class="hw" title="Save the current ${l} as…" aria-label="Save the current ${l} as…">+</button>` +
         `<button type="button" class="hw del" title="Delete this saved ${l}" aria-label="Delete this saved ${l}">✕</button>`;
-      const [prev, next, save, del] = el.querySelectorAll("button");
+      if (kind === "patch") el.insertAdjacentHTML("beforeend", `<button type="button" class="hw rnd" title="A random sound and pattern (keeps your volume)">Randomize</button>`);
+      const [prev, next, save, del, rnd] = el.querySelectorAll("button");
+      if (rnd) rnd.addEventListener("click", randomize);
       Object.assign(m, { sel: el.querySelector("select"), del, loaded: null, edited: false, armed: null });
       prev.addEventListener("click", () => stepMem(kind, -1));
       next.addEventListener("click", () => stepMem(kind, 1));
@@ -2127,7 +2356,7 @@ body.simple .dlg .msg { color: var(--s-accent2); }
   // ---------- boot ----------
   buildControls();
   initKnobs(); initSteppers(); initBanks(); initOutputs();
-  wireSettings(); wireDialogs(); initFormula(); initView();
+  wireSettings(); wireDialogs(); initFormula(); initTranspose(); initView();
   initMemory();
   buildKeyboard();
   updateHint();
