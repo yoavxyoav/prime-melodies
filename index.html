@@ -1820,6 +1820,10 @@ body.simple .dlg .msg { color: var(--s-accent2); }
     "Jet flanger":    { wave: "sawtooth", atk: 20, dec: 300, sus: 60, rel: 400, cutoff: 70, choType: "flanger", choAmt: 70 },
     "Wobble":         { wave: "square", atk: 5, dec: 300, sus: 70, rel: 200, cutoff: 35, res: 60, famt: 20, l1dest: "cutoff", l1rate: 55, l1depth: 65 },
     "Chip lead":      { wave: "square", atk: 0, dec: 70, sus: 35, rel: 30, l1dest: "pitch", l1rate: 70, l1depth: 15, dlyType: "slap", dlyAmt: 30 },
+    // Percussive: no attack, nothing held (sustain 0), so each note is a short hit that dies away.
+    "Marimba":        { wave: "sine", atk: 0, dec: 280, sus: 0, rel: 120, revType: "room", revAmt: 20 },
+    "Wood block":     { atk: 0, dec: 70, sus: 0, rel: 40, ftype: "bandpass", cutoff: 56, res: 55, revType: "room", revAmt: 15 },
+    "Steel pan":      { atk: 0, dec: 450, sus: 0, rel: 250, cutoff: 80, famt: 25, fdec: 120, fsus: 0, frel: 100, choAmt: 35, revType: "plate", revAmt: 20 },
   };
   const FACTORY_PATTERNS = {
     "Primes from 2":               {},
