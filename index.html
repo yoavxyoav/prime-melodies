@@ -523,6 +523,21 @@ body.simple .dlg .msg { color: var(--s-accent2); }
     </div>
   </dialog>
 
+  <dialog id="shareDlg" class="save-dlg" aria-labelledby="shareTitle">
+    <div class="dlg">
+      <h2 id="shareTitle">Share this patch</h2>
+      <p class="note-text">The link carries the whole board: sound, pattern and volume. Whoever opens it gets exactly what you have now.</p>
+      <label class="lcdfield" for="shareUrl"><span class="mini">Link</span>
+        <input id="shareUrl" type="text" readonly>
+      </label>
+      <div id="shareMsg" class="msg" role="status"></div>
+      <div class="dlg-actions">
+        <button id="shareClose" class="hw" type="button">Close</button>
+        <button id="shareCopy" class="hw" type="button">Copy link</button>
+      </div>
+    </div>
+  </dialog>
+
   <dialog id="fdrawer" class="drawer" aria-labelledby="fdTitle">
     <div class="dlg">
       <div class="dlg-head">
@@ -579,7 +594,7 @@ body.simple .dlg .msg { color: var(--s-accent2); }
       <p><b>Transpose</b> (in Transport) moves every pitched note up or down: ±1 for a semitone, Oct for twelve. Double-click the number to reset it. Drums don't move.</p>
       <p><b>Effects</b> run on everything, in the order chorus, delay, reverb. <b>Delay:</b> slapback (one quick echo), echo, ping-pong (echoes bounce left and right) or tape (echoes get darker and wobble). Its time follows the tempo: one and a half steps. <b>Reverb:</b> room, plate, hall or space, from shortest to longest. <b>Chorus:</b> chorus, ensemble (three voices, wider) or flanger (a sweeping jet sound). Amount sets how much of each you hear; 0 turns it off.</p>
       <h3>Sounds, patterns and patches</h3>
-      <p>A <b>sound</b> is how it sounds: oscillator, envelopes, filter, modulators and effects. A <b>pattern</b> is the maths: source (and your formula), start, scale, mapping, arpeggio, octaves, notes at once, tempo and transpose. A <b>patch</b> is the whole board, sound and pattern together (and volume). Mix any sound with any pattern. Pick from a list or step with ◀ ▶; + saves what you have now under a name, and ✕ deletes one of yours (click it twice). <b>Randomize</b>, next to Patch, rolls a whole new board (it keeps your volume); it is not the same as Random f(n), which only invents a formula. Change a knob after loading and the name shows "edited". Saved items live in this browser only.</p>
+      <p>A <b>sound</b> is how it sounds: oscillator, envelopes, filter, modulators and effects. A <b>pattern</b> is the maths: source (and your formula), start, scale, mapping, arpeggio, octaves, notes at once, tempo and transpose. A <b>patch</b> is the whole board, sound and pattern together (and volume). Mix any sound with any pattern. Pick from a list or step with ◀ ▶; + saves what you have now under a name, and ✕ deletes one of yours (click it twice). <b>Randomize</b>, next to Patch, rolls a whole new board (it keeps your volume); it is not the same as Random f(n), which only invents a formula. <b>Share</b> makes a link that carries the whole board, so whoever opens it hears exactly what you hear. Change a knob after loading and the name shows "edited". Saved items live in this browser only.</p>
       <h3>Controls</h3>
       <p>Space always plays and pauses, except while you type a name. Drag a knob up or down (hold Shift for fine steps), scroll on it, or focus it and use the arrow keys. Double-click a knob to reset it. Click the screen-style boxes to pick from a list, or step with the arrows. Click a key on the keyboard to hear it.</p>
       <p class="credit">By <b>Yoav Vollansky</b><br><span class="note-text">Fonts: Barlow and Barlow Condensed (Jeremy Tribby), Share Tech Mono (Carrois Apostrophe), all under the SIL Open Font License.</span></p>
@@ -2240,6 +2255,54 @@ body.simple .dlg .msg { color: var(--s-accent2); }
     ["patch", "sound", "pattern"].forEach(kind => { MEM[kind].loaded = null; MEM[kind].edited = false; showMem(kind); });
   }
 
+  // ---------- share: the whole board travels in the link (#p=…), as the settings that differ from the defaults ----------
+  // The link always points at the public site, so a link made inside a preview still works for anyone.
+  const SHARE_BASE = "https://yoavxyoav.github.io/prime-melodies/";
+  function shareLink() {
+    const diff = Object.fromEntries(KEYS.filter(k => state[k] !== DEFAULTS[k]).map(k => [k, state[k]]));
+    const bytes = new TextEncoder().encode(JSON.stringify(diff));
+    let bin = "";
+    bytes.forEach(b => { bin += String.fromCharCode(b); });
+    const code = btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    const base = /\.github\.io$/.test(location.hostname) ? location.origin + location.pathname : SHARE_BASE;
+    return `${base}#p=${code}`;
+  }
+  // Reads a shared board from the address, if there is one. Only known settings of the right type are used;
+  // a formula is only ever parsed by the formula engine, never run as code.
+  function readSharedLink() {
+    const m = /[#&]p=([A-Za-z0-9_-]+)/.exec(location.hash);
+    if (!m) return;
+    let raw;
+    try {
+      const bin = atob(m[1].replace(/-/g, "+").replace(/_/g, "/"));
+      raw = JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, c => c.charCodeAt(0))));
+    } catch { return; } // a broken link just opens the default board
+    if (!raw || typeof raw !== "object") return;
+    const clean = {};
+    KEYS.forEach(k => {
+      if (!(k in raw) || typeof raw[k] !== typeof DEFAULTS[k]) return;
+      clean[k] = typeof raw[k] === "string" ? raw[k].slice(0, 2000) : raw[k];
+    });
+    applyValues("patch", { ...DEFAULTS, ...clean });
+    ["patch", "sound", "pattern"].forEach(kind => { MEM[kind].loaded = null; MEM[kind].edited = false; showMem(kind); });
+    MEM.patch.sel.options[0].text = "Shared patch";
+  }
+  function openShare() {
+    const url = shareLink();
+    $("shareUrl").value = url;
+    $("shareMsg").textContent = "";
+    $("shareDlg").showModal();
+    copyShare();
+  }
+  function copyShare() {
+    const done = ok => {
+      $("shareMsg").textContent = ok ? "Link copied." : "Press ⌘C (Ctrl+C on Windows) to copy it.";
+      if (!ok) { $("shareUrl").focus(); $("shareUrl").select(); }
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText($("shareUrl").value).then(() => done(true), () => done(false));
+    else done(false);
+  }
+
   let saveKind = "patch";
   function openSave(kind) {
     const m = MEM[kind];
@@ -2294,9 +2357,11 @@ body.simple .dlg .msg { color: var(--s-accent2); }
         `<button type="button" class="hw" aria-label="Next ${l}">▶</button>` +
         `<button type="button" class="hw" title="Save the current ${l} as…" aria-label="Save the current ${l} as…">+</button>` +
         `<button type="button" class="hw del" title="Delete this saved ${l}" aria-label="Delete this saved ${l}">✕</button>`;
-      if (kind === "patch") el.insertAdjacentHTML("beforeend", `<button type="button" class="hw rnd" title="A random sound and pattern (keeps your volume)">Randomize</button>`);
-      const [prev, next, save, del, rnd] = el.querySelectorAll("button");
+      if (kind === "patch") el.insertAdjacentHTML("beforeend", `<button type="button" class="hw rnd" title="A random sound and pattern (keeps your volume)">Randomize</button>` +
+        `<button type="button" class="hw shr" title="A link to the whole board, to send to someone">Share</button>`);
+      const [prev, next, save, del, rnd, shr] = el.querySelectorAll("button");
       if (rnd) rnd.addEventListener("click", randomize);
+      if (shr) shr.addEventListener("click", openShare);
       Object.assign(m, { sel: el.querySelector("select"), del, loaded: null, edited: false, armed: null });
       prev.addEventListener("click", () => stepMem(kind, -1));
       next.addEventListener("click", () => stepMem(kind, 1));
@@ -2310,6 +2375,8 @@ body.simple .dlg .msg { color: var(--s-accent2); }
     $("savePreset").addEventListener("click", saveMem);
     $("presetName").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); saveMem(); } });
     $("saveCancel").addEventListener("click", () => $("saveDlg").close());
+    $("shareCopy").addEventListener("click", copyShare);
+    $("shareClose").addEventListener("click", () => $("shareDlg").close());
     $("aboutOpen").addEventListener("click", () => $("about").showModal());
     $("aboutClose").addEventListener("click", () => $("about").close());
   }
@@ -2461,5 +2528,7 @@ body.simple .dlg .msg { color: var(--s-accent2); }
   loadPreview();
   resize();
   requestAnimationFrame(frame);
+  readSharedLink();
+  window.addEventListener("hashchange", readSharedLink);
 })();
 </script>
