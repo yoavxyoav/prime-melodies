@@ -368,18 +368,73 @@ body.simple .dlg .msg { color: var(--s-accent2); }
   .modules, .modules2 { grid-template-columns: 1fr 1fr; }
   .modules .seq { grid-column: 1 / -1; }
 }
+/* ---------- phone: edge to edge, finger-sized controls, a play bar that stays at the bottom ---------- */
+.dock { display: none; }
 @media (max-width: 640px) {
-  .synth { grid-template-columns: 10px minmax(0, 1fr) 10px; }
-  .panel { padding: 12px 10px; }
+  .room { padding: 0 0 calc(70px + env(safe-area-inset-bottom, 0px)); }
+  .synth { grid-template-columns: 7px minmax(0, 1fr) 7px; border-radius: 0; box-shadow: none; }
+  .panel { padding: max(12px, env(safe-area-inset-top, 0px)) 10px 16px; gap: 10px; }
+  .logo { font-size: 1.2rem; }
+  .brand .hw { padding: 6px 9px; }
+  #undoBtn { display: none; } /* the play bar has it */
+  /* Banks: name above, then ◀ list ▶ + ✕; Randomize and Share share their own row. */
+  .membar { gap: 10px; }
+  .mem { flex: 1 1 100%; flex-wrap: wrap; gap: 4px 6px; }
+  .mem[data-kind="patch"] { flex: 1 1 100%; }
+  .mem .mini { flex: 0 0 100%; width: auto; }
+  .mem select.lcd { min-width: 0; }
+  .mem .hw { min-width: 40px; }
+  .mem .rnd, .mem .shr { flex: 1 1 calc(50% - 3px); }
   .screen { grid-template-columns: 1fr; }
-  .readout { border-right: 0; border-bottom: 1px solid var(--scr-line); }
+  .readout { border-right: 0; border-bottom: 1px solid var(--scr-line); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+  .seqsel { margin-top: 0; align-content: start; }
+  .note { font-size: 2.1rem; min-height: 2.3rem; }
   .rollbox { min-height: 190px; }
   .modules, .modules2 { grid-template-columns: 1fr; }
-  .seq-grid { grid-template-columns: 1fr 1fr; }
+  .seq-grid { grid-template-columns: 1fr; }
   .envrow { grid-template-columns: 1fr; }
-  .envscreen { max-width: 220px; }
+  .envscreen { max-width: 260px; justify-self: center; width: 100%; }
+  /* Finger-sized: buttons and lists at least 36px tall, knobs a bit bigger. */
+  .hw, .seqbtn { min-height: 36px; }
+  .lcd { min-height: 36px; }
+  .tpose .hw { min-height: 36px; padding: 4px 8px; }
+  .tpose output { min-height: 36px; display: grid; place-items: center; }
+  .knob { --d: 42px; width: 62px; }
+  .knobs.tiny .knob { --d: 30px; width: 46px; }
+  .knobs.tiny .cap i { height: 9px; }
+  .keyboard { height: 84px; --wk: 38px; --bk: 24px; }
+  dialog.drawer { border-radius: 0; width: 100%; max-width: 100%; }
+  .skiprand { grid-template-columns: 1fr 1fr; }
+  .skiprand .hw { grid-column: 1 / -1; }
+  .skiprules input[type=range] { height: 28px; }
+  /* The play bar. */
+  .dock {
+    display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 8px; align-items: center;
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
+    padding: 9px max(10px, env(safe-area-inset-right, 0px)) calc(9px + env(safe-area-inset-bottom, 0px)) max(10px, env(safe-area-inset-left, 0px));
+    background: linear-gradient(180deg, #2D313B, #23272F); border-top: 1px solid #0B0C0F;
+    box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.45);
+  }
+  .dock .hw { min-height: 46px; padding: 0 14px; font-size: 0.8rem; }
+  .dock .dplay { min-width: 104px; font-size: 0.9rem; }
+  .dock .dnote { min-height: 46px; display: grid; place-items: center; font-size: 1.15rem; padding: 0 8px; }
+  .dock .dnote.rest { opacity: 0.4; }
+  body.simple .dock { background: var(--s-surface); border-top-color: var(--s-line); box-shadow: 0 -6px 18px rgba(0, 0, 0, 0.12); }
+  body.simple .dock .dplay { background: var(--s-accent); border-color: var(--s-accent); color: var(--s-surface); font-weight: 600; }
+  body.simple .dock .dnote { background: var(--s-bg); color: var(--s-ink); font-family: var(--body); font-weight: 600; text-shadow: none; box-shadow: none; border: 1px solid var(--s-line); border-radius: 8px; }
+  body.simple .room { padding: 16px 16px calc(80px + env(safe-area-inset-bottom, 0px)); }
 }
-@media (max-width: 420px) { .seq-grid { grid-template-columns: 1fr; } }
+@media (max-width: 380px) {
+  .readout { grid-template-columns: 1fr; }
+  .dock .dplay { min-width: 0; }
+}
+/* Touch screens: no double-tap zoom on buttons, and lists and fields at 16px so iOS doesn't zoom in when one is tapped. */
+button { touch-action: manipulation; }
+@media (max-width: 640px), (pointer: coarse) {
+  body { -webkit-tap-highlight-color: transparent; }
+  select, input, textarea { font-size: 16px !important; }
+}
+@media (hover: none) { body:not(.simple) .hw:hover { background: linear-gradient(180deg, #4A505D, #363B46); } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 
@@ -771,6 +826,12 @@ body.simple .dlg .msg { color: var(--s-accent2); }
     </div>
   </dialog>
 </main>
+<div class="dock" role="group" aria-label="Play bar">
+  <button id="dPlay" class="hw play dplay" type="button"><span class="led"></span><span id="dPlayTxt">Play</span></button>
+  <div id="dNote" class="lcd dnote" aria-live="off">—</div>
+  <button id="dRestart" class="hw" type="button" title="Restart">↺</button>
+  <button id="dUndo" class="hw" type="button" title="Undo" disabled>Undo</button>
+</div>
 
 <script>
 (() => {
@@ -2817,6 +2878,27 @@ body.simple .dlg .msg { color: var(--s-accent2); }
     lastSnap = snap();
     $("undoBtn").disabled = !undoStack.length;
   }
+  // Phone play bar: its buttons press the real ones, and it mirrors their state and the current note.
+  function initDock() {
+    $("dPlay").addEventListener("click", () => $("play").click());
+    $("dRestart").addEventListener("click", () => $("restart").click());
+    $("dUndo").addEventListener("click", () => $("undoBtn").click());
+    const sync = () => {
+      const on = $("play").classList.contains("on");
+      $("dPlay").classList.toggle("on", on);
+      $("dPlayTxt").textContent = $("playTxt").textContent;
+      $("dUndo").disabled = $("undoBtn").disabled;
+      const note = $("note");
+      $("dNote").textContent = note.textContent.trim() || "—";
+      $("dNote").classList.toggle("rest", note.classList.contains("rest"));
+    };
+    const mo = new MutationObserver(sync);
+    mo.observe($("play"), { attributes: true, attributeFilter: ["class"], subtree: true, childList: true, characterData: true });
+    mo.observe($("undoBtn"), { attributes: true, attributeFilter: ["disabled"] });
+    mo.observe($("note"), { attributes: true, attributeFilter: ["class"], childList: true, characterData: true, subtree: true });
+    sync();
+  }
+
   function initUndo() {
     lastSnap = snap();
     $("undoBtn").addEventListener("click", undo);
@@ -3154,7 +3236,7 @@ body.simple .dlg .msg { color: var(--s-accent2); }
   // ---------- boot ----------
   buildControls();
   initKnobs(); initSteppers(); initBanks(); initOutputs();
-  wireSettings(); wireDialogs(); initFormula(); initText(); initTranspose(); initSettings(); initSeq(); initSkip(); initUndo(); initView();
+  wireSettings(); wireDialogs(); initFormula(); initText(); initTranspose(); initSettings(); initSeq(); initSkip(); initUndo(); initDock(); initView();
   initMemory();
   buildKeyboard();
   updateHint();
