@@ -1120,7 +1120,7 @@ button { touch-action: manipulation; }
         <button id="aboutClose" class="hw" type="button">Close</button>
       </div>
       <h3>How it plays</h3>
-      <p>Every number is written in the base that matches the scale: <b>base 7</b> for a seven-note scale, <b>base 5</b> for a pentatonic, <b>base 8</b> for the eight-note bebop and diminished scales, <b>base 12</b> for chromatic. There are 55 scales, from the church modes and jazz scales to Japanese, Middle Eastern, Eastern European, Indian and Balinese ones. All are played in ordinary 12-note tuning, so scales that really use quarter tones (like the Arabic maqams) or their own tuning (like pelog) are their nearest 12-note versions. Each digit picks a note: <b>1 is C</b>, 2 is the scale's second note, and so on up to the last. A 0 digit plays the last note, because 0 and 7 are the same digit in base 7. The first note of each number is played a little louder.</p>
+      <p>Every number is written in the base that matches the scale: <b>base 7</b> for a seven-note scale, <b>base 5</b> for a pentatonic, <b>base 8</b> for the eight-note bebop and diminished scales, <b>base 12</b> for chromatic. There are 55 scales, from the church modes and jazz scales to Japanese, Middle Eastern, Eastern European, Indian and Balinese ones. All are played in ordinary 12-note tuning, so scales that really use quarter tones (like the Arabic maqams) or their own tuning (like pelog) are their nearest 12-note versions. Each digit picks a note: <b>1 is C</b>, 2 is the scale's second note, and so on up to the last. A 0 digit plays the last note, because 0 and 7 are the same digit in base 7. The first note of each number is played a little louder. That is the <b>BASE N</b> mapping. <b>DIGIT MOD</b> keeps the ordinary decimal digits instead and reduces each one mod the number of notes (times the octaves), so 1009 in a five-note scale plays 1, 0, 0, 9 → 1, 0, 0, 4. <b>MOD N</b> reduces the whole number at once and plays one note per term.</p>
       <p id="patternHint"></p>
       <h3>Sources</h3>
       <ul>
@@ -1439,7 +1439,7 @@ button { touch-action: manipulation; }
     { id: "source", label: "Source", options: [["primes", "Primes", "PRIMES"], ["fib", "Fibonacci", "FIBONACCI"], ["lucas", "Lucas numbers", "LUCAS"], ["squares", "Square numbers", "SQUARES"], ["triangular", "Triangular numbers", "TRIANGULAR"], ["recaman", "Recamán sequence", "RECAMÁN"], ["collatz", "Collatz hailstones", "COLLATZ"], ["pi", "Digits of π", "π DIGITS"], ["e", "Digits of e", "e DIGITS"], ["phi", "Digits of φ (golden ratio)", "φ DIGITS"], ["sqrt2", "Digits of √2", "√2 DIGITS"], ...Object.entries(OEIS).map(([k, q]) => [k, `${q.label} · OEIS ${q.a}`, q.short]), ["custom", "Your formula f(n)", "YOUR f(n)"]] },
     { id: "text", label: "Text", textbox: true },
     { id: "formula", label: "Formula", formula: true },
-    { id: "mode", label: "Mapping", options: [["digits", "Each digit is a note", "DIGITS"], ["mod", "Each term is one note (mod)", "MOD N"]] },
+    { id: "mode", label: "Mapping", options: [["digits", "Each digit, in the scale's base", "BASE N"], ["digmod", "Each decimal digit, mod N", "DIGIT MOD"], ["mod", "Each term is one note (mod)", "MOD N"]] },
     { id: "scale", label: "Scale", groups: SCALE_GROUPS.map(([g, list]) => [g, list.map(([k, n, t, sh]) => [k, `${t} (${n.length})`, `${sh} · ${n.length}`])]) },
     { id: "dir", label: "Arpeggio direction", options: [["written", "As written", "AS WRITTEN"], ["reverse", "Reversed", "REVERSED"], ["up", "Up (low to high)", "UP"], ["down", "Down (high to low)", "DOWN"], ["updown", "Up and down", "UP + DOWN"], ["random", "Random", "RANDOM"]] },
     { id: "voices", label: "Notes at once", options: [["1", "1 (single notes)", "1"], ["2", "2"], ["3", "3"], ["4", "4"], ["5", "5"]] },
@@ -2018,19 +2018,24 @@ button { touch-action: manipulation; }
       if (!term) return false;
       term.upcoming = ahead.slice(0, 13).map(t => t.label);
       const c = seqCfg(seq), N = notesInScale(c);
+      // Digit mod: the ordinary decimal digits, each reduced mod N × octaves like a whole term is in MOD N.
+      const dmod = c.mode === "digmod", B = dmod ? 10 : N;
       term.digits = term.big !== null
-        ? absB(term.big).toString(N).toUpperCase() // a formula can go negative: its digits are those of |value|
-        : constDigits(term.src, N, term.i + CHUNK).slice(term.i, term.i + CHUNK);
+        ? absB(term.big).toString(B).toUpperCase() // a formula can go negative: its digits are those of |value|
+        : constDigits(term.src, B, term.i + CHUNK).slice(term.i, term.i + CHUNK);
       const mod = c.mode === "mod" && term.big !== null;
       let group;
       if (mod) {
         const m = modBase(c);
         group = [{ term, pos: -1, value: Number(OPS["%"](term.big, BigInt(m))) || m }];
+      } else if (dmod) {
+        const m = modBase(c);
+        group = [...term.digits].map((ch, pos) => ({ term, pos, digit: +ch, value: (+ch % m) || m }));
       } else {
         group = [...term.digits].map((c, pos) => { const d = parseInt(c, N); return { term, pos, value: d === 0 ? N : d }; });
       }
       const base = baseShift(c);
-      group.forEach(x => { x.semi = semiFor(x.value, term.n, mod, c); x.mod = mod; x.base = base; x.seq = seq; });
+      group.forEach(x => { x.semi = semiFor(x.value, term.n, mod || dmod, c); x.mod = mod; x.dmod = dmod; x.base = base; x.seq = seq; });
       group = order(group, c.dir);
       group.forEach((x, i) => { x.accent = i === 0 && group.length > 1; });
       buf.push(...group);
@@ -2044,7 +2049,7 @@ button { touch-action: manipulation; }
           if (!buf.length && !refill()) break;
           notes.push(buf.shift());
         }
-        return notes.length ? { notes, base: notesInScale(c), mod: notes[0].mod } : null;
+        return notes.length ? { notes, base: notesInScale(c), mod: notes[0].mod, dmod: notes[0].dmod } : null;
       },
     };
   }
@@ -3092,7 +3097,9 @@ button { touch-action: manipulation; }
     document.querySelectorAll(".tbox").forEach(b => { b.hidden = c.source !== "text"; });
     $("start").min = src.min; $("start").max = src.max;
     $("patternHint").textContent = constant
-      ? `Right now: digits of ${src.name} in base ${N}, four at a time. Arp direction reorders each group of four. Notes at once stacks that many consecutive notes into a chord.`
+      ? (c.mode === "digmod" ? `Right now: decimal digits of ${src.name}, each reduced mod ${modBase(c)}, four at a time.` : `Right now: digits of ${src.name} in base ${N}, four at a time.`) + ` Arp direction reorders each group of four. Notes at once stacks that many consecutive notes into a chord.`
+      : c.mode === "digmod"
+        ? `Right now: each term is written in ordinary decimal digits, and each digit is reduced mod ${modBase(c)} (${N} notes × ${c.octaves} octave${c.octaves > 1 ? "s" : ""}) and plays one note, so 1009 plays 1, 0, 0, 9 mod ${modBase(c)}. Arp direction reorders the digits. Notes at once stacks that many consecutive notes into one chord.`
       : c.mode === "mod"
         ? `Right now: each term is reduced mod ${modBase(c)} (${N} notes × ${c.octaves} octave${c.octaves > 1 ? "s" : ""}) and plays one note. Arp direction needs several digits per term, so it is off. Notes at once stacks consecutive terms into chords.`
         : `Right now: each term is written in base ${N}. Arp direction reorders its digits. Notes at once stacks that many consecutive notes into one chord.` +
@@ -3123,7 +3130,7 @@ button { touch-action: manipulation; }
         : t.src === "text" ? `Text · ${t.ch}` : `${src.name} #${t.n.toLocaleString()}`;
     // Long numbers show a window around the digit that's playing, as wide as the screen has room for.
     const primeEl = $("prime");
-    const render = W => step.mod ? digitWindow(t.label, lit, true, W) : digitWindow(t.digits, lit, false, W) + `<sub>${step.base}</sub>`;
+    const render = W => step.mod ? digitWindow(t.label, lit, true, W) : digitWindow(t.digits, lit, false, W) + (step.dmod ? "" : `<sub>${step.base}</sub>`);
     let W = 14;
     primeEl.innerHTML = render(W);
     while (W > 4 && primeEl.scrollWidth > primeEl.clientWidth + 1) primeEl.innerHTML = render(--W);
@@ -3140,6 +3147,9 @@ button { touch-action: manipulation; }
     } else if (step.mod) {
       const m = modBase(seqCfg(1));
       meta = `${fmtLabel(t.label)} mod ${m} = ${first.value === m ? 0 : first.value} → ${name}`;
+    } else if (step.dmod) {
+      const m = modBase(seqCfg(1)), d = first.digit;
+      meta = `${src.kind === "const" ? "" : fmtLabel(t.label) + " · "}digit ${d} mod ${m} = ${d % m} → ${name}`;
     } else if (src.kind === "const") {
       meta = `base ${step.base} · digit ${t.digits[first.pos]} → ${name}`;
     } else {
@@ -3803,7 +3813,7 @@ button { touch-action: manipulation; }
     if (v.source === "custom") v.formula = randomFormula();
     const src = SOURCES[v.source];
     v.start = { primes: r(2, 100000), collatz: r(1, 1000), custom: r(0, 50) }[v.source] ?? (src.kind === "const" ? r(1, 2000) : Math.min(src.max, r(src.min || 1, 40)));
-    v.mode = src.kind === "int" && chance(0.3) ? "mod" : "digits";
+    v.mode = src.kind === "int" && chance(0.3) ? "mod" : chance(0.25) ? "digmod" : "digits";
     v.scale = pick(opts("scale"));
     v.dir = pick(opts("dir"));
     v.voices = pick([1, 1, 1, 2, 2, 3]);
