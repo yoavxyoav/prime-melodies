@@ -302,6 +302,19 @@ body.simple .scope { border-color: var(--s-line); box-shadow: none; --scope-ink:
 }
 .osccol > .oscscope { grid-column: 1 / -1; }
 .osccol.stack { grid-template-columns: minmax(0, 1fr); }
+/* Knob rows sit on one 3-column grid, so PITCH/FINE line up over VOL/PAN and the row fills its column. */
+.oscside .knobs.tiny, .osccol.stack .knobs.tiny { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); justify-items: center; gap: 2px; }
+.osccol .knobs.tiny.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); justify-items: center; gap: 2px; }
+/* Sub and noise: their two lists side by side, the sub wave and both levels under them. */
+.osccol.subcol { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 6px; }
+.osccol.subcol > .bank.vstack { grid-column: auto; min-width: 0; }
+.osccol.subcol > .oscscope, .osccol.subcol > .knobs { grid-column: 1 / -1; }
+.subleft { display: grid; gap: 4px; align-content: start; min-width: 0; }
+/* The sub wave fills the row the sub list leaves free next to the noise list: three small buttons, no label. */
+.subwave > .mini { display: none; }
+@media (max-width: 640px) { .osccol.subcol { grid-template-columns: minmax(0, 1fr); } }
+.subwave .brow { gap: 3px; }
+.subwave .brow .hw { padding: 4px 2px; gap: 3px; font-size: 0.56rem; letter-spacing: 0.04em; min-width: 0; }
 .gmstat { font: 600 0.56rem var(--body); letter-spacing: 0.12em; text-transform: uppercase; color: var(--silk-dim); min-height: 1.2em; }
 
 /* ---------- module rows ---------- */
@@ -514,6 +527,9 @@ body.simple .dlg .msg { color: var(--s-accent2); }
   .env > div:nth-of-type(4) { grid-column: 2; grid-row: 3; }
   .env .envrow { grid-template-columns: 1fr; gap: 8px; }
   .env .shape { height: 84px; --fit: 1; }
+}
+@media (min-width: 1500px) {
+  .module.osc .knobs.tiny .knob { --d: 28px; width: 44px; }
 }
 /* Big screens: the case grows with the window. */
 @media (min-width: 1500px) {
@@ -791,16 +807,16 @@ button { touch-action: manipulation; }
                 <button id="cpOpen" class="hw skipbtn" type="button" title="Osc 3 plays a counter line against the melody"><span class="led"></span>Counterpoint…</button>
               </div>
             </div>
-            <div class="osccol">
+            <div class="osccol subcol">
               <div class="oscscope"><canvas id="scopeSub" role="img" aria-label="Sub and noise waveform"></canvas></div>
-              <div class="bank vstack" data-for="sub" data-label="Sub"></div>
-              <div class="oscside">
-                <div class="bank grid3 subdim" data-for="subWave" data-label="Sub wave"></div>
-                <div class="bank grid2" data-for="noise" data-label="Noise"></div>
-                <div class="knobs tiny">
-                  <div class="knob subdim" data-for="subVol" data-label="SUB"></div>
-                  <div class="knob noisedim" data-for="noiseVol" data-label="NOISE"></div>
-                </div>
+              <div class="subleft">
+                <div class="bank vstack" data-for="sub" data-label="Sub"></div>
+                <div class="bank grid3 subdim subwave" data-for="subWave" data-label="Sub wave"></div>
+              </div>
+              <div class="bank vstack" data-for="noise" data-label="Noise"></div>
+              <div class="knobs tiny two">
+                <div class="knob subdim" data-for="subVol" data-label="SUB"></div>
+                <div class="knob noisedim" data-for="noiseVol" data-label="NOISE"></div>
               </div>
             </div>
             <div class="osccol">
@@ -1532,7 +1548,7 @@ button { touch-action: manipulation; }
     { id: "vol", label: "Volume", range: [0, 100, 1] },
     { id: "transpose", label: "Transpose", range: [-24, 24, 1] },
     { group: "Oscillator and amp envelope" },
-    { id: "wave", label: "Waveform", options: [["triangle", "Soft (triangle)", "SOFT"], ["sine", "Pure (sine)", "PURE"], ["square", "Chiptune (square)", "CHIP"], ["sawtooth", "Buzzy (saw)", "BUZZ"], ["off", "Off", "OFF"]] },
+    { id: "wave", label: "Waveform", options: [["off", "Off", "OFF"], ["triangle", "Soft (triangle)", "SOFT"], ["sine", "Pure (sine)", "PURE"], ["square", "Chiptune (square)", "CHIP"], ["sawtooth", "Buzzy (saw)", "BUZZ"]] },
     { id: "pitch1", label: "Osc 1 pitch", range: [-24, 24, 1] },
     { id: "fine1", label: "Osc 1 fine tune", range: [-50, 50, 1] },
     { id: "drums", label: "Drums (General MIDI, played by seq 1)", options: [["off", "Off", "OFF"], ["on", "On", "ON"]] },
@@ -1571,7 +1587,7 @@ button { touch-action: manipulation; }
     { id: "pan3", label: "Osc 3 pan", range: [-100, 100, 1] },
     { id: "send3", label: "Osc 3 effects send", range: [0, 100, 1] },
     { id: "sub", label: "Sub oscillator", options: [["off", "Off", "OFF"], ["1", "One octave down", "−1 OCT"], ["2", "Two octaves down", "−2 OCT"]] },
-    { id: "subWave", label: "Sub waveform", options: [["sine", "Pure (sine)", "SINE"], ["triangle", "Soft (triangle)", "TRI"], ["square", "Hollow (square)", "SQR"]] },
+    { id: "subWave", label: "Sub waveform", options: [["sine", "Pure (sine)", "SIN"], ["triangle", "Soft (triangle)", "TRI"], ["square", "Hollow (square)", "SQR"]] },
     { id: "subVol", label: "Sub volume", range: [0, 100, 1] },
     { id: "noise", label: "Noise", options: [["off", "Off", "OFF"], ["white", "White (bright hiss)", "WHITE"], ["pink", "Pink (even, like rain)", "PINK"], ["brown", "Brown (deep rumble, like wind)", "BROWN"]] },
     { id: "noiseVol", label: "Noise volume", range: [0, 100, 1] },
@@ -3186,6 +3202,7 @@ button { touch-action: manipulation; }
 
   // The main canvas is in the page from the start, so it shows a flat line before audio exists.
   scopeAdd($("scope"), null, true);
+  ["scopeOsc1", "scopeOsc2", "scopeOsc3", "scopeSub", "scopeDrums", "scopeGm"].forEach(id => scopeAdd($(id), null, false));
   // A view switch (body.simple) or OS light/dark change: pick up the new colours, redraw if stopped.
   {
     const recolor = () => scopeState.list.forEach(s => { s.colAt = -1e9; if (!scopeState.on) scopeDraw(s, false); });
