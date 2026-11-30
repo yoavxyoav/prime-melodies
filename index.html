@@ -279,6 +279,29 @@ body.simple .skipfor { color: var(--s-muted); }
 .fdref dd { margin: 0; color: var(--silk-dim); }
 .dlg code { font-family: var(--mono); color: var(--scr-ink); }
 
+/* ---------- scopes ---------- */
+/* Main scope: a small screen box between the readbox and the sequencer buttons.
+   It shrinks before anything else if the readout runs short of height. */
+.scope {
+  flex: 0 1 72px; min-height: 0; overflow: hidden;
+  border: 1px solid var(--scr-line); border-radius: 6px; box-shadow: inset 0 0 14px rgba(255, 182, 72, 0.06);
+  --scope-ink: var(--scr-amber); --scope-mid: var(--scr-line);
+}
+/* Tiny per-oscillator scopes: a strip at the top of each oscillator column, built like .envscreen. */
+.oscscope {
+  height: 20px; padding: 2px; border-radius: 4px;
+  border: 1px solid #08090B; background: var(--scr-bg); box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.7);
+  --scope-ink: var(--scr-amber); --scope-mid: transparent;
+}
+.scope canvas, .oscscope canvas { position: static; display: block; width: 100%; height: 100%; } /* the page-wide canvas rule pins canvases absolutely */
+body.simple .scope { border-color: var(--s-line); box-shadow: none; --scope-ink: var(--s-accent); --scope-mid: var(--s-line); }
+/* (The simple view hides the oscillator panel, so .oscscope needs no simple-view rule.) */
+/* Phones and short landscape: the readout is a two-column grid there, no room for the main scope. */
+@media (max-width: 640px), (orientation: landscape) and (max-height: 500px) {
+  .scope { display: none; }
+}
+.osccol > .oscscope { grid-column: 1 / -1; }
+
 /* ---------- module rows ---------- */
 .modules { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.95fr) minmax(0, 1.3fr); gap: 9px; }
 .oscgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
@@ -614,6 +637,7 @@ button { touch-action: manipulation; }
               <div id="note" class="note"></div>
               <div id="meta" class="meta"></div>
             </div>
+            <div class="scope"><canvas id="scope" role="img" aria-label="Oscilloscope of the output"></canvas></div>
             <div class="seqsel" role="group" aria-label="Sequencers">
               <span class="scr-label">Sequencer</span>
               <div class="seqbtns">
@@ -708,6 +732,7 @@ button { touch-action: manipulation; }
           <h2 class="mlabel">Oscillators</h2>
           <div class="oscgrid">
             <div class="osccol">
+              <div class="oscscope"><canvas id="scopeOsc1" role="img" aria-label="Osc 1 waveform"></canvas></div>
               <div class="bank vstack" data-for="wave" data-label="Osc 1"></div>
               <div class="oscside osc1dim">
                 <div class="knobs tiny">
@@ -722,6 +747,7 @@ button { touch-action: manipulation; }
               </div>
             </div>
             <div class="osccol">
+              <div class="oscscope"><canvas id="scopeOsc2" role="img" aria-label="Osc 2 waveform"></canvas></div>
               <div class="bank vstack" data-for="wave2" data-label="Osc 2"></div>
               <div class="oscside osc2dim">
                 <div class="knobs tiny">
@@ -736,6 +762,7 @@ button { touch-action: manipulation; }
               </div>
             </div>
             <div class="osccol">
+              <div class="oscscope"><canvas id="scopeOsc3" role="img" aria-label="Osc 3 waveform"></canvas></div>
               <div class="bank vstack" data-for="wave3" data-label="Osc 3"></div>
               <div class="oscside">
                 <div class="knobs tiny osc3dim">
@@ -751,6 +778,7 @@ button { touch-action: manipulation; }
               </div>
             </div>
             <div class="osccol">
+              <div class="oscscope"><canvas id="scopeSub" role="img" aria-label="Sub and noise waveform"></canvas></div>
               <div class="bank vstack" data-for="sub" data-label="Sub"></div>
               <div class="oscside">
                 <div class="bank grid3 subdim" data-for="subWave" data-label="Sub wave"></div>
@@ -762,6 +790,7 @@ button { touch-action: manipulation; }
               </div>
             </div>
             <div class="osccol">
+              <div class="oscscope"><canvas id="scopeDrums" role="img" aria-label="Drums waveform"></canvas></div>
               <div class="bank vstack" data-for="drums" data-label="Drums"></div>
               <div class="oscside drumdim">
                 <div class="stepper kitsel" data-for="kit" data-label="Drum kit"></div>
@@ -2458,10 +2487,15 @@ button { touch-action: manipulation; }
     mix.connect(trem);
     (panner ? trem.connect(panner) : trem).connect(master);
     master.connect(ctx.destination);
+    attachScope(ctx, master);
     // Drums are always oscillator 1, so they take osc 1's volume, pan and send.
     drumBus = ctx.createGain(); dPan = ctx.createStereoPanner ? ctx.createStereoPanner() : ctx.createGain();
     dFx = ctx.createGain(); dDry = ctx.createGain();
     drumBus.connect(dPan); dPan.connect(dFx).connect(fxIn); dPan.connect(dDry).connect(dryIn);
+    // Each source also feeds a listening-only analyser for its tiny scope: [sub and noise, osc 1, osc 2, osc 3].
+    oscTaps = [2048, 1024, 1024, 1024].map(size => { const an = ctx.createAnalyser(); an.fftSize = size; return an; });
+    ["scopeSub", "scopeOsc1", "scopeOsc2", "scopeOsc3"].forEach((id, n) => addScope($(id), oscTaps[n]));
+    const drumTap = ctx.createAnalyser(); drumTap.fftSize = 1024; drumBus.connect(drumTap); addScope($("scopeDrums"), drumTap);
     if (sync.out) applyOutput();
     [0, 1].forEach(i => {
       const osc = ctx.createOscillator(), g = {};
@@ -2496,7 +2530,7 @@ button { touch-action: manipulation; }
   // ---------- General MIDI percussion (GM drum map, keys 35-81), synthesised: no samples to download ----------
   // Building blocks: a pitched tone with a pitch sweep, filtered noise, and an 808-style "metal" cluster of
   // inharmonic square waves for hats and cymbals. Each goes through a fast-attack, exponential-decay envelope.
-  let noiseBuf = null, drumBus = null, dPan = null, dFx = null, dDry = null;
+  let oscTaps = null, noiseBuf = null, drumBus = null, dPan = null, dFx = null, dDry = null;
   function drumEnv(input, t, dur, gain, filter, attack = 0.001) {
     const g = ctx.createGain();
     g.gain.setValueAtTime(0.0001, t);
@@ -2693,6 +2727,7 @@ button { touch-action: manipulation; }
     let tail = f, lv = null;
     if (levelSwing) { lv = ctx.createGain(); lv.gain.value = 1 - levelSwing; f.connect(lv); tail = lv; }
     const p = route(tail, pan, send);
+    if (oscTaps) tail.connect(oscTaps[n] || oscTaps[0]); // its tiny scope
     const links = [];
     const link = (node, param) => { if (param) { node.connect(param); links.push([node, param]); } };
     lfos.forEach((L, i) => lfoDests(i).forEach(dest => {
@@ -2937,13 +2972,134 @@ button { touch-action: manipulation; }
     }
   }
 
+  // ---------- scopes: the main one on the screen, tiny ones in the oscillator panel ----------
+  // One rAF loop draws every registered scope. It only runs while playing (scopeRun);
+  // when stopped, each scope gets one flat line and the loop ends.
+  // Colours come from the CSS custom properties --scope-ink and --scope-mid on each canvas,
+  // so the synth view and the simple view each set their own.
+  const scopeState = {
+    list: [], on: false, raf: 0, last: 0,
+    slow: window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : { matches: false },
+  };
+
+  // Register a canvas. `an` may be null for now (the main scope has no analyser until audio starts).
+  function scopeAdd(canvas, an, main) {
+    if (!canvas) return;
+    let s = scopeState.list.find(x => x.canvas === canvas);
+    if (!s) {
+      s = { canvas, g: canvas.getContext("2d"), an: null, buf: null, main, cssW: 0, cssH: 0, ink: "", mid: "", colAt: -1e9 };
+      scopeState.list.push(s);
+      // Keep the backing store matched to the box; redraw the flat line if nothing is animating.
+      new ResizeObserver(([e]) => {
+        s.cssW = e.contentRect.width; s.cssH = e.contentRect.height;
+        if (!scopeState.on) scopeDraw(s, false);
+      }).observe(canvas);
+    }
+    s.an = an || s.an;
+  }
+
+  function scopeDraw(s, live) {
+    const dpr = window.devicePixelRatio || 1;
+    const W = Math.round(s.cssW * dpr), H = Math.round(s.cssH * dpr);
+    if (!W || !H) return; // hidden (phone, simple view panel) or not laid out yet
+    if (s.canvas.width !== W || s.canvas.height !== H) { s.canvas.width = W; s.canvas.height = H; }
+    const now = performance.now();
+    if (now - s.colAt > 500) { // re-read colours twice a second, not every frame
+      const cs = getComputedStyle(s.canvas);
+      s.ink = cs.getPropertyValue("--scope-ink").trim() || cs.color;
+      s.mid = cs.getPropertyValue("--scope-mid").trim() || "transparent";
+      s.colAt = now;
+    }
+    const g = s.g, mid = H / 2, pad = Math.max(1, 2 * dpr);
+    g.clearRect(0, 0, W, H);
+    if (s.main) { // faint centre line
+      g.strokeStyle = s.mid; g.lineWidth = Math.max(1, Math.round(dpr));
+      g.beginPath(); g.moveTo(0, mid); g.lineTo(W, mid); g.stroke();
+    }
+    g.strokeStyle = s.ink; g.lineWidth = (s.main ? 1.5 : 1) * dpr; g.lineJoin = "round";
+    g.beginPath();
+    if (!live || !s.an) { g.moveTo(0, mid); g.lineTo(W, mid); g.stroke(); return; }
+
+    const size = s.an.fftSize;
+    if (!s.buf || s.buf.length !== size) s.buf = new Float32Array(size);
+    const buf = s.buf;
+    s.an.getFloatTimeDomainData(buf);
+    // Show half the buffer; look for the trigger in the other half so the window always fits.
+    const n = size >> 1;
+    // Trigger: first rising zero crossing, to a fraction of a sample, so steady tones stand still.
+    let t = 0;
+    for (let i = 1; i < size - n; i++) {
+      if (buf[i - 1] < 0 && buf[i] >= 0) { t = i - 1 + -buf[i - 1] / (buf[i] - buf[i - 1]); break; }
+    }
+    const i0 = Math.floor(t), i1 = Math.min(size - 1, i0 + n + 1);
+    // The main scope shows true level; tiny ones stretch to their own peak so the shape reads at 20px.
+    let k = 1;
+    if (!s.main) {
+      let peak = 0;
+      for (let i = i0; i <= i1; i++) peak = Math.max(peak, Math.abs(buf[i]));
+      if (peak > 0.002) k = 1 / peak;
+    }
+    const amp = mid - pad, step = W / (n - 1);
+    for (let i = i0; i <= i1; i++) {
+      const v = Math.max(-1, Math.min(1, buf[i] * k));
+      const x = (i - t) * step, y = mid - v * amp;
+      if (i === i0) g.moveTo(x, y); else g.lineTo(x, y);
+    }
+    g.stroke();
+  }
+
+  function scopeFrame(now) {
+    const S = scopeState;
+    if (!S.on) { S.raf = 0; return; }
+    S.raf = requestAnimationFrame(scopeFrame);
+    if (S.slow.matches && now - S.last < 100) return; // reduced motion: about 10 fps
+    S.last = now;
+    S.list.forEach(s => scopeDraw(s, true));
+  }
+
+  // Tap `node` (the master gain) for the main scope. Call once, after master.connect(ctx.destination).
+  function attachScope(ctx, node) {
+    const s = scopeState.list.find(x => x.main);
+    if (s && s.an) return;
+    const an = ctx.createAnalyser();
+    an.fftSize = 2048;
+    node.connect(an); // a dead end: the analyser only listens
+    scopeAdd($("scope"), an, true);
+  }
+
+  // A tiny scope: your own canvas and your own AnalyserNode (fftSize 1024 suits these).
+  function addScope(canvas, analyser) {
+    scopeAdd(canvas, analyser, false);
+    if (!scopeState.on) scopeState.list.forEach(s => s.canvas === canvas && scopeDraw(s, false));
+  }
+
+  // Start or stop drawing every scope. Stopping leaves one flat line and ends the loop.
+  function scopeRun(on) {
+    const S = scopeState;
+    S.on = !!on;
+    if (S.on) { if (!S.raf) S.raf = requestAnimationFrame(scopeFrame); return; }
+    if (S.raf) cancelAnimationFrame(S.raf);
+    S.raf = 0;
+    S.list.forEach(s => scopeDraw(s, false));
+  }
+
+  // The main canvas is in the page from the start, so it shows a flat line before audio exists.
+  scopeAdd($("scope"), null, true);
+  // A view switch (body.simple) or OS light/dark change: pick up the new colours, redraw if stopped.
+  {
+    const recolor = () => scopeState.list.forEach(s => { s.colAt = -1e9; if (!scopeState.on) scopeDraw(s, false); });
+    new MutationObserver(recolor).observe(document.body, { attributes: true, attributeFilter: ["class"] });
+    const dark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)");
+    if (dark && dark.addEventListener) dark.addEventListener("change", recolor);
+  }
+
   function play() {
     ensureAudio();
     ctx.resume();
     if (!stream) stream = makeStream(1);
     if (seq2On() && !stream2) stream2 = makeStream(2);
     if (preview) { history.length = 0; preview = false; }
-    playing = true;
+    playing = true; scopeRun(true);
     $("play").classList.add("on"); $("playTxt").textContent = "Pause";
     if (sync.mode === "follow") return; // steps arrive with Live's MIDI clock (see onClock)
     if (sync.mode === "lead") sendMidi([0xFA]); // start
@@ -2955,7 +3111,7 @@ button { touch-action: manipulation; }
     clearInterval(timer); timer = null;
     queue.length = 0;
     if (playing && sync.mode === "lead") sendMidi([0xFC]); // stop
-    playing = false;
+    playing = false; scopeRun(false);
     $("play").classList.remove("on"); $("playTxt").textContent = "Play";
   }
   // Start over from the "Start at" value and play.
