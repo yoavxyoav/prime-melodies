@@ -683,6 +683,25 @@ button { touch-action: manipulation; }
               </div>
               <button id="cpOpen" class="hw skipbtn" type="button" title="Osc 2 plays a counter line against the melody"><span class="led"></span>Counterpoint…</button>
             </div>
+            <div class="osccol">
+              <div class="bank vstack" data-for="wave3" data-label="Osc 3"></div>
+              <div class="knobs tiny osc3dim">
+                <div class="knob" data-for="pitch3" data-label="PITCH"></div>
+                <div class="knob" data-for="fine3" data-label="FINE"></div>
+              </div>
+              <div class="knobs tiny osc3dim">
+                <div class="knob" data-for="vol3" data-label="VOL"></div>
+                <div class="knob" data-for="pan3" data-label="PAN"></div>
+                <div class="knob" data-for="send3" data-label="FX"></div>
+              </div>
+            </div>
+            <div class="osccol">
+              <div class="bank vstack" data-for="sub" data-label="Sub"></div>
+              <div class="bank grid3 subdim" data-for="subWave" data-label="Sub wave"></div>
+              <div class="knobs tiny subdim">
+                <div class="knob" data-for="subVol" data-label="VOL"></div>
+              </div>
+            </div>
           </div>
         </section>
         <section class="module env">
@@ -1022,6 +1041,7 @@ button { touch-action: manipulation; }
       <p><b>GM drums:</b> instead of a pitched note, each note plays a General MIDI drum or percussion sound, all 47 of them (kick, snares, toms, hi-hats, cymbals, congas, bongos, cowbell, guiro, triangle…), made inside the page. The kit decides which drum each scale note plays; more octaves reach more drums. The envelopes, filter and pitch or cutoff modulators don't apply to drums, but volume, tremolo, pan and the effects do.</p>
       <p><b>Two sequencers:</b> normally one sequencer plays both oscillators. Turn on <b>SEQ 2 FEEDS OSC 2</b> (under the readout) and sequencer 2 plays osc 2 on its own, with its own source, formula, start, scale, mapping, arpeggio, octaves and notes at once, step for step with sequencer 1, which then plays osc 1 (or the drums). SEQ 1 and SEQ 2 choose which one the Sequencer panel edits; tempo and transpose are shared. On the roll, sequencer 2's notes are outlines. A pattern loads into, and saves from, the sequencer being edited; a patch holds both.</p>
       <p><b>Oscillators:</b> Osc 1 and Osc 2 play together, each with its own amp envelope and its own small knobs: <b>VOL</b> (volume), <b>PAN</b> (left to right) and <b>FX</b> (how much of it goes through the effects; 0% skips them). Osc 2 can be shifted by whole semitones (<b>PITCH</b>) and detuned by cents (<b>FINE</b>) for a fatter sound. It also plays over GM drums, so drums and a bass line can come from the same numbers.</p>
+      <p><b>Osc 3</b> adds a third oscillator that plays with osc 1, on osc 1's amp envelope, with its own pitch, fine tune, level, pan and send. Two saws detuned a few cents either side of osc 1 make a thick, wide lead. <b>Sub</b> adds a plain wave one or two octaves under osc 1, centred and kept out of the effects, for weight in the low end. In a chord only the lowest note gets the sub, and it is silent over drums.</p>
       <p><b>Counterpoint</b> (the button under osc 2) makes osc 2 answer the melody instead of doubling it: osc 1 plays sequencer 1, and osc 2 plays a second line worked out from it, note by note, in the same scale. <b>Free</b> picks each note by the old rules of counterpoint: move against the melody when possible, prefer 3rds and 6ths, move by small steps, and never run in parallel 5ths or octaves. <b>Parallel</b> stays a fixed distance away, like a harmony part. <b>Contrary</b> is the melody upside down. <b>Oblique</b> holds a note until it clashes, then moves. <b>Canon</b> is the melody itself, 1 to 8 steps later, like a round. Choose above or below, the distance (a 3rd up to an octave, in scale steps) and how often it moves. Turning it on locks sequencer 2 and wakes osc 2 if it was off.</p>
       <p><b>Filter:</b> every note runs through its own low-pass, high-pass or band-pass filter. Cutoff runs from 40 Hz to 18 kHz, Reso boosts the frequencies right at the cutoff, and Env amount sweeps the cutoff up by as much as 6 octaves, following the filter envelope.</p>
       <p><b>Mod 1 and Mod 2</b> are low-frequency oscillators (0.1 to 20 Hz). Point each at pitch (vibrato), filter cutoff (wah and wobble), volume (tremolo) or pan (left-right movement), and set how fast and how deep.</p>
@@ -1227,6 +1247,7 @@ button { touch-action: manipulation; }
     source: "primes", text: "Prime Melodies", formula: "f(n) = n^2 + n + 41", mode: "mod", scale: "major", dir: "written", voices: 1, octaves: 1, tempo: 220, vol: 70, start: 2, transpose: 0,
     wave: "triangle", kit: "standard", vol1: 100, pan1: 0, send1: 100, atk: 10, dec: 150, sus: 50, rel: 200,
     wave2: "off", pitch2: 0, fine2: 7, vol2: 60, pan2: 0, send2: 100, a2atk: 10, a2dec: 150, a2sus: 50, a2rel: 200,
+    wave3: "off", pitch3: 0, fine3: -7, vol3: 60, pan3: 0, send3: 100, sub: "off", subWave: "sine", subVol: 70,
     ftype: "lowpass", cutoff: 100, res: 0, famt: 0, fatk: 0, fdec: 300, fsus: 100, frel: 300,
     l1dest: "off", l1shape: "sine", l1rate: 50, l1depth: 30,
     l2dest: "off", l2shape: "triangle", l2rate: 30, l2depth: 30,
@@ -1264,6 +1285,8 @@ button { touch-action: manipulation; }
     vol1: pct, vol2: pct, send1: pct, send2: pct, a2atk: ms, a2dec: ms, a2sus: pct, a2rel: ms,
     pan1: v => (v === 0 ? "C" : v < 0 ? `L${-v}` : `R${v}`), pan2: v => (v === 0 ? "C" : v < 0 ? `L${-v}` : `R${v}`),
     pitch2: v => `${v > 0 ? "+" : ""}${v} ST`, fine2: v => `${v > 0 ? "+" : ""}${v} CT`,
+    vol3: pct, send3: pct, subVol: pct, pan3: v => (v === 0 ? "C" : v < 0 ? `L${-v}` : `R${v}`),
+    pitch3: v => `${v > 0 ? "+" : ""}${v} ST`, fine3: v => `${v > 0 ? "+" : ""}${v} CT`,
   };
 
   // Every setting, in the order the simple view lists them. [value, text, short text for the panel]
@@ -1339,6 +1362,16 @@ button { touch-action: manipulation; }
     { id: "a2dec", label: "Osc 2 decay", range: [0, 1500, 10] },
     { id: "a2sus", label: "Osc 2 sustain", range: [0, 100, 1] },
     { id: "a2rel", label: "Osc 2 release", range: [10, 3000, 10] },
+    { group: "Oscillator 3 and the sub (both use osc 1's envelope)" },
+    { id: "wave3", label: "Osc 3 waveform", options: [["off", "Off", "OFF"], ["triangle", "Soft (triangle)", "SOFT"], ["sine", "Pure (sine)", "PURE"], ["square", "Chiptune (square)", "CHIP"], ["sawtooth", "Buzzy (saw)", "BUZZ"]] },
+    { id: "pitch3", label: "Osc 3 pitch", range: [-24, 24, 1] },
+    { id: "fine3", label: "Osc 3 fine tune", range: [-50, 50, 1] },
+    { id: "vol3", label: "Osc 3 volume", range: [0, 100, 1] },
+    { id: "pan3", label: "Osc 3 pan", range: [-100, 100, 1] },
+    { id: "send3", label: "Osc 3 effects send", range: [0, 100, 1] },
+    { id: "sub", label: "Sub oscillator", options: [["off", "Off", "OFF"], ["1", "One octave down", "−1 OCT"], ["2", "Two octaves down", "−2 OCT"]] },
+    { id: "subWave", label: "Sub waveform", options: [["sine", "Pure (sine)", "SINE"], ["triangle", "Soft (triangle)", "TRI"], ["square", "Hollow (square)", "SQR"]] },
+    { id: "subVol", label: "Sub volume", range: [0, 100, 1] },
     { group: "Counterpoint (osc 2 answers the melody)" },
     { id: "cp", label: "Counterpoint", options: [["off", "Off", "OFF"], ["on", "On", "ON"]] },
     { id: "cpMode", label: "Style", options: [["free", "Free: follows the rules of counterpoint", "FREE"], ["parallel", "Parallel: always the same interval away", "PARALLEL"], ["contrary", "Contrary: a mirror image of the melody", "CONTRARY"], ["oblique", "Oblique: holds still until it clashes", "OBLIQUE"], ["canon", "Canon: the melody again, a few steps later", "CANON"]] },
@@ -2452,7 +2485,7 @@ button { touch-action: manipulation; }
     return p;
   }
   // One oscillator: osc -> its amp envelope -> filter (shared settings, its own copy) -> pan and sends.
-  // n = which oscillator (1 or 2), for the targets that move one oscillator, or move the two in opposite directions.
+  // n = which oscillator (1, 2, 3, or 0 for the sub), for the targets that move one oscillator, or move the two in opposite directions.
   function voiceOsc(type, freq, t, gate, peak, env, pan, send, n) {
     const o = ctx.createOscillator(), g = ctx.createGain(), f = ctx.createBiquadFilter();
     o.type = type; o.frequency.value = freq;
@@ -2466,7 +2499,8 @@ button { touch-action: manipulation; }
       l => Math.min(18000, base * Math.pow(2, oct * l)));
     o.connect(g).connect(f);
     // A level stage only when something modulates this oscillator's level.
-    const levelSwing = swingOf("mix") + (n === 2 ? swingOf("level2") : 0);
+    const pair = n === 1 || n === 2; // the mix and spread targets move osc 1 against osc 2
+    const levelSwing = (pair ? swingOf("mix") : 0) + (n === 2 ? swingOf("level2") : 0);
     let tail = f, lv = null;
     if (levelSwing) { lv = ctx.createGain(); lv.gain.value = 1 - levelSwing; f.connect(lv); tail = lv; }
     const p = route(tail, pan, send);
@@ -2479,7 +2513,7 @@ button { touch-action: manipulation; }
       if (dest === "res") link(amt, f.Q);
       if (dest === "mix" && lv) link(n === 1 ? amt : inv, lv.gain);
       if (dest === "level2" && n === 2 && lv) link(amt, lv.gain);
-      if (dest === "spread" && p) link(n === 1 ? amt : inv, p.pan);
+      if (dest === "spread" && p && pair) link(n === 1 ? amt : inv, p.pan);
     }));
     // Unhook the LFOs when the note ends. routeLfo may already have cut a link, and disconnecting it again throws.
     o.onended = () => links.forEach(([node, param]) => { try { node.disconnect(param); } catch { /* already disconnected */ } });
@@ -2487,7 +2521,8 @@ button { touch-action: manipulation; }
   }
   const quietFor = w => (w === "square" || w === "sawtooth" ? 0.5 : 1);
   // which: 0 = both oscillators, 1 = osc 1 (or the drums) only, 2 = osc 2 only. base = the note's sequencer pitch offset.
-  function playNote(semi, t, stepDur, accent, voiceScale, base = baseShift(), which = 0) {
+  // sub: whether this note also gets the sub oscillator (only the lowest note of a chord does).
+  function playNote(semi, t, stepDur, accent, voiceScale, base = baseShift(), which = 0, sub = true) {
     const vel = (accent ? 0.32 : 0.2) * voiceScale * (1 + 0.8 * modAt("velocity", t));
     const gate = Math.max(0.02, stepDur * GATE * Math.pow(2, 1.5 * modAt("gate", t)));
     const freq = 261.63 * Math.pow(2, (semi + base + state.transpose) / 12);
@@ -2499,6 +2534,14 @@ button { touch-action: manipulation; }
     if (state.wave2 !== "off" && which !== 1) voiceOsc(state.wave2, freq * Math.pow(2, (state.pitch2 + state.fine2 / 100) / 12), t, gate,
       vel * quietFor(state.wave2) * state.vol2 / 100,
       [secs(state.a2atk, 0.003), secs(state.a2dec, 0.001), state.a2sus / 100, secs(state.a2rel, 0.01)], state.pan2, state.send2, 2);
+    if (which === 2) return;
+    // Osc 3 and the sub ride along with osc 1, on osc 1's envelope.
+    const env1 = [secs(state.atk, 0.003), secs(state.dec, 0.001), state.sus / 100, secs(state.rel, 0.01)];
+    if (state.wave3 !== "off") voiceOsc(state.wave3, freq * Math.pow(2, (state.pitch3 + state.fine3 / 100) / 12), t, gate,
+      vel * quietFor(state.wave3) * state.vol3 / 100, env1, state.pan3, state.send3, 3);
+    // The sub stays centred and dry: low end through reverb and stereo effects turns to mud.
+    if (state.sub !== "off" && sub && !isDrums()) voiceOsc(state.subWave, freq / Math.pow(2, +state.sub), t, gate,
+      (vel / voiceScale) * quietFor(state.subWave) * state.subVol / 100, env1, 0, 0, 0);
   }
 
   // Plays the next step at audio time t, lasting spb seconds. False when the source has run out.
@@ -2660,7 +2703,8 @@ button { touch-action: manipulation; }
     if (!step.silent) {
       const two = (seq2On() && stream2) || step.cp;
       const voiceScale = 1 / Math.sqrt(step.notes.length);
-      step.notes.forEach(n => playNote(n.semi, t, spb, n.accent, voiceScale, n.base, two ? 1 : 0));
+      const low = step.notes.reduce((a, n) => (n.semi + n.base < a.semi + a.base ? n : a), step.notes[0]);
+      step.notes.forEach(n => playNote(n.semi, t, spb, n.accent, voiceScale, n.base, two ? 1 : 0, n === low));
     }
     queue.push(step);
     if (sync.mode === "lead") sendTicks(t, spb);
@@ -2817,6 +2861,8 @@ button { touch-action: manipulation; }
     syncTranspose();
     $("kit").disabled = !isDrums();
     document.querySelectorAll(".osc2dim").forEach(el => el.classList.toggle("dim", state.wave2 === "off"));
+    document.querySelectorAll(".osc3dim").forEach(el => el.classList.toggle("dim", state.wave3 === "off"));
+    document.querySelectorAll(".subdim").forEach(el => el.classList.toggle("dim", state.sub === "off" || isDrums()));
     document.querySelectorAll(".knob").forEach(syncKnob);
     document.querySelectorAll(".stepper").forEach(syncStepper);
     document.querySelectorAll(".bank").forEach(syncBank);
@@ -3087,6 +3133,7 @@ button { touch-action: manipulation; }
       case "a2atk": case "a2dec": case "a2sus": case "a2rel": drawEnvelope(); break;
       case "vol1": case "pan1": case "send1": updateDrumChain(); break;
       case "wave2": syncAll(); syncSeqUI(); break;
+      case "wave3": case "sub": syncAll(); break;
       case "skipMode": case "skipProb": case "skipPat": case "skipX": case "skipY":
         drawSkip(); if (!playing) loadPreview(); break;
       case "shiftProb": case "shiftPat": case "shiftX": case "shiftY": case "shiftSize": case "shiftUnit": case "shiftDist": case "shiftDir":
@@ -3200,6 +3247,12 @@ button { touch-action: manipulation; }
     "Fat saws":          { wave: "sawtooth", wave2: "sawtooth", fine2: 12, vol2: 90, pan1: -35, pan2: 35, atk: 5, dec: 300, sus: 60, rel: 300, a2atk: 5, a2dec: 300, a2sus: 60, a2rel: 300, cutoff: 65, famt: 25, fdec: 250, fsus: 30, choAmt: 25, revType: "room", revAmt: 20 },
     "Octave bell":       { wave: "sine", wave2: "sine", pitch2: 12, fine2: 3, vol2: 45, atk: 0, dec: 700, sus: 0, rel: 900, a2atk: 0, a2dec: 250, a2sus: 0, a2rel: 400, send2: 100, send1: 60, revType: "plate", revAmt: 35 },
     "Drums and bass":    { wave: "drums", kit: "standard", wave2: "triangle", pitch2: -24, fine2: 0, vol2: 80, send2: 20, a2atk: 5, a2dec: 250, a2sus: 40, a2rel: 120, revType: "room", revAmt: 15 },
+    // Three oscillators and the sub
+    "Supersaw":          { wave: "sawtooth", wave2: "sawtooth", fine2: 12, vol2: 80, wave3: "sawtooth", fine3: -12, vol3: 80, pan2: -45, pan3: 45, atk: 5, dec: 300, sus: 65, rel: 350, a2atk: 5, a2dec: 300, a2sus: 65, a2rel: 350, cutoff: 70, choAmt: 20, revType: "hall", revAmt: 25 },
+    "Power fifths":      { wave: "sawtooth", wave3: "sawtooth", pitch3: 7, fine3: 0, vol3: 70, sub: "1", subWave: "square", subVol: 50, atk: 0, dec: 250, sus: 60, rel: 150, cutoff: 60, drvType: "overdrive", drvAmt: 35, revType: "room", revAmt: 15 },
+    "Drawbar organ":     { wave: "sine", wave2: "sine", pitch2: 12, fine2: 0, vol2: 55, wave3: "sine", pitch3: 19, fine3: 0, vol3: 35, sub: "1", subVol: 45, atk: 10, dec: 200, sus: 90, rel: 150, a2atk: 10, a2dec: 200, a2sus: 90, a2rel: 150, mfxType: "rotary", mfxAmt: 40, revType: "room", revAmt: 20 },
+    "Sub bass":          { wave: "square", sub: "1", subVol: 85, atk: 0, dec: 250, sus: 50, rel: 120, cutoff: 40, res: 20, famt: 30, fdec: 180, fsus: 20, revType: "room", revAmt: 10 },
+    "Deep sub pluck":    { wave: "triangle", sub: "2", subVol: 90, atk: 0, dec: 300, sus: 0, rel: 200, revType: "room", revAmt: 15 },
     // General MIDI drums: each note picks a drum from the kit.
     "GM standard kit":     { wave: "drums", kit: "standard", revType: "room", revAmt: 15 },
     "GM electronic kit":   { wave: "drums", kit: "electronic", dlyType: "slap", dlyAmt: 15, revType: "room", revAmt: 10 },
@@ -3350,6 +3403,12 @@ button { touch-action: manipulation; }
     "Prime canon":            ["Pluck", "Prime pentatonic", null, { cp: "on", cpMode: "canon", cpLag: 4, cpSide: "above", cpInt: 7, wave2: "sine", vol2: 60, pan1: -35, pan2: 35 }],
     "Mirror Fibonacci":       ["Marimba", "Fibonacci spiral", null, { cp: "on", cpMode: "contrary", cpInt: 7, wave2: "triangle", vol2: 70, a2atk: 0, a2dec: 280, a2sus: 0, a2rel: 120 }],
     "Parallel sixths":        ["Floating bell", "Primes, two octaves", null, { cp: "on", cpMode: "parallel", cpInt: 5, wave2: "sine", vol2: 65 }],
+    // Three oscillators and the sub
+    "Supersaw primes":        ["Supersaw", "Primes from 2"],
+    "Power fifths Collatz":   ["Power fifths", "Collatz hailstones"],
+    "Organ Fibonacci":        ["Drawbar organ", "Fibonacci spiral", 65],
+    "Sub bass blues":         ["Sub bass", "Blues chords", null, { transpose: -24 }],
+    "Deep Golomb":            ["Deep sub pluck", "Golomb staircase"],
     "Hijaz pedal":            ["Soft brass", "Hijaz primes", 60, { cp: "on", cpMode: "oblique", cpInt: 7, cpEvery: 2, wave2: "triangle", vol2: 75, a2atk: 60, a2dec: 400, a2sus: 70, a2rel: 300 }],
   };
   const MEM = {
@@ -3509,6 +3568,9 @@ button { touch-action: manipulation; }
       wave2: chance(0.6) ? "off" : pick(["triangle", "sine", "square", "sawtooth"]), pitch2: pick([0, 0, 12, -12, 7, 5, 24]),
       fine2: r(-15, 15), vol2: r(30, 80), pan2: chance(0.5) ? 0 : r(-60, 60), send2: r(40, 100),
       a2atk: pick([0, 5, 30, 150, 400]), a2dec: r(60, 1200, 10), a2sus: r(0, 80), a2rel: r(60, 2000, 10),
+      wave3: chance(0.75) ? "off" : pick(["triangle", "sine", "square", "sawtooth"]), pitch3: pick([0, 0, 0, 12, -12, 7, 19]),
+      fine3: r(-15, 15), vol3: r(30, 80), pan3: chance(0.5) ? 0 : r(-60, 60), send3: r(40, 100),
+      sub: chance(0.7) ? "off" : pick(["1", "1", "2"]), subWave: pick(opts("subWave")), subVol: r(40, 90),
     });
     Object.assign(v, { ftype: pick(["lowpass", "lowpass", "lowpass", "bandpass", "highpass"]), cutoff: r(35, 100), res: r(0, 60), famt: r(0, 60) });
     Object.assign(v, { fatk: r(0, 300, 10), fdec: r(50, 1200, 10), fsus: r(0, 100), frel: r(50, 1500, 10) });
