@@ -12,6 +12,7 @@
    two module rows (sequencer / osc / amp envelope, then filter / filter env / two modulators), keyboard at the bottom.
    Synth view is deliberately single-theme; the simple view follows the viewer's light/dark setting. */
 :root {
+  --inl: env(safe-area-inset-left, 0px);
   color-scheme: dark;
   --room: #131519; --panel: #282C35; --module: #2F343F; --seam: #16191F;
   --silk: #DDE0E7; --silk-dim: #8D93A2;
@@ -484,7 +485,7 @@ body.simple .dlg .msg { color: var(--s-accent2); }
   .skipchance input[type=range] { height: 28px; }
   /* The play bar. */
   .dock {
-    display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 8px; align-items: center;
+    display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto auto; gap: 8px; align-items: center;
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
     padding: 9px max(10px, env(safe-area-inset-right, 0px)) calc(9px + env(safe-area-inset-bottom, 0px)) max(10px, env(safe-area-inset-left, 0px));
     background: linear-gradient(180deg, #2D313B, #23272F); border-top: 1px solid #0B0C0F;
@@ -494,31 +495,37 @@ body.simple .dlg .msg { color: var(--s-accent2); }
   .dock .dplay { min-width: 104px; font-size: 0.9rem; }
   .dock .dnote { height: 46px; line-height: 44px; text-align: center; font-size: 1.15rem; padding: 0 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .dock .dnote.rest { opacity: 0.4; }
+  .dock .ico { min-width: 46px; padding: 0; }
   body.simple .dock { background: var(--s-surface); border-top-color: var(--s-line); box-shadow: 0 -6px 18px rgba(0, 0, 0, 0.12); }
   body.simple .dock .dplay { background: var(--s-accent); border-color: var(--s-accent); color: var(--s-surface); font-weight: 600; }
   body.simple .dock .dnote { background: var(--s-bg); color: var(--s-ink); font-family: var(--body); font-weight: 600; text-shadow: none; box-shadow: none; border: 1px solid var(--s-line); border-radius: 8px; }
   body.simple .room { padding: 16px 16px calc(80px + env(safe-area-inset-bottom, 0px)); }
 }
-/* Phone on its side: the same play bar, as a rail down the left edge. */
+/* Phone on its side: the same play bar, as a narrow rail down the left edge, no wider than its buttons. */
 @media (orientation: landscape) and (max-height: 500px) and (min-width: 641px) {
-  .room, body.simple .room { padding-left: calc(96px + env(safe-area-inset-left, 0px)); }
+  .room, body.simple .room { padding-left: calc(66px + var(--inl)); }
   #undoBtn { display: none; } /* the rail has it */
   .mem[data-kind="patch"] { flex-basis: 100%; } /* patch on its own row, sound and pattern share the next, so nothing runs off the edge */
+  .mem { min-width: max-content; } /* too narrow for both? pattern drops to its own row instead of running off */
+  .mem select.lcd { min-width: 96px; }
   .dock {
-    display: flex; flex-direction: column; justify-content: center; gap: 8px;
-    position: fixed; left: 0; top: 0; bottom: 0; z-index: 20; width: calc(88px + env(safe-area-inset-left, 0px));
-    padding: max(10px, env(safe-area-inset-top, 0px)) 8px max(10px, env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-left, 0px));
+    display: flex; flex-direction: column; justify-content: center; gap: 6px;
+    position: fixed; left: 0; top: 0; bottom: 0; z-index: 20; width: calc(58px + var(--inl));
+    padding: max(6px, env(safe-area-inset-top, 0px)) 5px max(6px, env(safe-area-inset-bottom, 0px)) calc(5px + var(--inl));
     background: linear-gradient(90deg, #23272F, #2D313B); border-right: 1px solid #0B0C0F;
-    box-shadow: 8px 0 24px rgba(0, 0, 0, 0.45);
+    box-shadow: 6px 0 18px rgba(0, 0, 0, 0.4);
   }
-  .dock .hw { min-height: 44px; padding: 0 6px; font-size: 0.74rem; justify-content: center; }
-  .dock .dplay { min-height: 64px; font-size: 0.86rem; flex-direction: column; gap: 4px; }
-  .dock .dnote { height: 44px; line-height: 42px; text-align: center; font-size: 1rem; padding: 0 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dock .hw { min-height: 42px; padding: 0; font-size: 0.66rem; letter-spacing: 0.08em; justify-content: center; }
+  .dock .dplay { min-height: 54px; flex-direction: column; gap: 3px; }
+  .dock .dnote { height: 34px; line-height: 32px; text-align: center; font-size: 0.9rem; padding: 0 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .dock .dnote.rest { opacity: 0.4; }
   body.simple .dock { background: var(--s-surface); border-right-color: var(--s-line); box-shadow: 6px 0 18px rgba(0, 0, 0, 0.12); }
   body.simple .dock .dplay { background: var(--s-accent); border-color: var(--s-accent); color: var(--s-surface); font-weight: 600; }
   body.simple .dock .dnote { background: var(--s-bg); color: var(--s-ink); font-family: var(--body); font-weight: 600; text-shadow: none; box-shadow: none; border: 1px solid var(--s-line); border-radius: 8px; }
 }
+.noinl { --inl: 0px; }
+.dock .ico svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.dock .ico svg .pip { fill: currentColor; stroke: none; }
 @media (max-width: 380px) {
   .readout { grid-template-columns: 1fr; }
   .dock .dplay { min-width: 0; }
@@ -998,8 +1005,9 @@ button { touch-action: manipulation; }
 <div class="dock" role="group" aria-label="Play bar">
   <button id="dPlay" class="hw play dplay" type="button"><span class="led"></span><span id="dPlayTxt">Play</span></button>
   <div id="dNote" class="lcd dnote" aria-live="off">—</div>
-  <button id="dRestart" class="hw" type="button">Restart</button>
-  <button id="dUndo" class="hw" type="button" title="Undo" disabled>Undo</button>
+  <button id="dRestart" class="hw ico" type="button" title="Restart" aria-label="Restart"><svg viewBox="0 0 24 24"><path d="M6 5v14"/><path d="M18 5.5 9 12l9 6.5z"/></svg></button>
+  <button id="dUndo" class="hw ico" type="button" title="Undo" aria-label="Undo" disabled><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
+  <button id="dRnd" class="hw ico" type="button" title="Randomize: a random sound and pattern" aria-label="Randomize"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><circle class="pip" cx="8.5" cy="8.5" r="1.3"/><circle class="pip" cx="12" cy="12" r="1.3"/><circle class="pip" cx="15.5" cy="15.5" r="1.3"/></svg></button>
 </div>
 
 <script>
@@ -3364,6 +3372,16 @@ button { touch-action: manipulation; }
     $("dPlay").addEventListener("click", () => $("play").click());
     $("dRestart").addEventListener("click", () => $("restart").click());
     $("dUndo").addEventListener("click", () => $("undoBtn").click());
+    $("dRnd").addEventListener("click", () => document.querySelector('.mem[data-kind="patch"] .rnd')?.click());
+    // The left inset: some browsers (Chrome on iPhone) already keep the page clear of the notch and still report the inset,
+    // and on the side away from the notch it isn't needed, so the rail only pads for it when the notch is really there.
+    const fitInset = () => {
+      const de = document.documentElement, long = Math.max(screen.width, screen.height);
+      const browserInset = innerWidth > innerHeight && de.clientWidth < long - 8;
+      const notchRight = window.orientation === -90;
+      de.classList.toggle("noinl", browserInset || notchRight);
+    };
+    fitInset(); addEventListener("resize", fitInset); addEventListener("orientationchange", fitInset);
     const sync = () => {
       const on = $("play").classList.contains("on");
       $("dPlay").classList.toggle("on", on);
