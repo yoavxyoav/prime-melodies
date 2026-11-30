@@ -614,6 +614,9 @@ button { touch-action: manipulation; }
             <div class="fxcol"><div class="stepper" data-for="dlyType" data-label="Delay"></div><div class="knob" data-for="dlyAmt" data-label="AMOUNT"></div></div>
             <div class="fxcol"><div class="stepper" data-for="revType" data-label="Reverb"></div><div class="knob" data-for="revAmt" data-label="AMOUNT"></div></div>
             <div class="fxcol"><div class="stepper" data-for="choType" data-label="Chorus"></div><div class="knob" data-for="choAmt" data-label="AMOUNT"></div></div>
+            <div class="fxcol"><div class="stepper" data-for="drvType" data-label="Drive"></div><div class="knob" data-for="drvAmt" data-label="AMOUNT"></div></div>
+            <div class="fxcol"><div class="stepper" data-for="mfxType" data-label="Mod FX"></div><div class="knob" data-for="mfxAmt" data-label="AMOUNT"></div></div>
+            <div class="fxcol"><div class="stepper" data-for="enhType" data-label="Enhance"></div><div class="knob" data-for="enhAmt" data-label="AMOUNT"></div></div>
           </div>
         </section>
         </div>
@@ -678,6 +681,7 @@ button { touch-action: manipulation; }
                 <div class="knob" data-for="pan2" data-label="PAN"></div>
                 <div class="knob" data-for="send2" data-label="FX"></div>
               </div>
+              <button id="cpOpen" class="hw skipbtn" type="button" title="Osc 2 plays a counter line against the melody"><span class="led"></span>Counterpoint…</button>
             </div>
           </div>
         </section>
@@ -886,6 +890,33 @@ button { touch-action: manipulation; }
       <div class="dlg-actions"><button id="shiftClear" class="hw" type="button">Clear all</button></div>
     </div>
   </dialog>
+  <dialog id="cpDrawer" class="drawer" aria-labelledby="cpTitle">
+    <div class="dlg">
+      <div class="dlg-head">
+        <h2 id="cpTitle">Counterpoint</h2>
+        <div class="dlg-actions"><button id="cpRandom" class="hw" type="button">Random</button><button id="cpClose" class="hw" type="button">Close</button></div>
+      </div>
+      <p class="note-text">Osc 2 stops doubling the melody and plays a second line against it, worked out note by note from sequencer 1, in the same key.</p>
+      <div class="bank grid2" data-for="cp" data-label="Counterpoint"></div>
+      <p id="cpFor" class="note-text"></p>
+
+      <h3>Style</h3>
+      <div class="bank grid3" data-for="cpMode" data-label="How it answers"></div>
+      <p id="cpModeNote" class="note-text"></p>
+
+      <h3>Where</h3>
+      <div class="bank grid2" data-for="cpSide" data-label="Side"></div>
+      <div class="bank grid5" data-for="cpInt" data-label="Distance (in the scale)"></div>
+
+      <h3>Rhythm</h3>
+      <div class="bank grid4" data-for="cpEvery" data-label="A new note every"></div>
+      <p class="note-text">Longer values hold each counter note, so osc 2 moves slower than the melody.</p>
+      <div id="cpLagBox">
+        <div class="bank grid4" data-for="cpLag" data-label="Canon: steps behind"></div>
+      </div>
+      <p class="note-text">Osc 2 keeps its own waveform, envelope, level and pan, and its PITCH knob still moves the whole line.</p>
+    </div>
+  </dialog>
   <dialog id="skipDrawer" class="drawer" aria-labelledby="skipTitle">
     <div class="dlg">
       <div class="dlg-head">
@@ -972,7 +1003,7 @@ button { touch-action: manipulation; }
         <button id="aboutClose" class="hw" type="button">Close</button>
       </div>
       <h3>How it plays</h3>
-      <p>Every number is written in the base that matches the scale: <b>base 7</b> for a seven-note scale, <b>base 5</b> for a pentatonic, <b>base 12</b> for chromatic. Each digit picks a note: <b>1 is C</b>, 2 is the scale's second note, and so on up to the last. A 0 digit plays the last note, because 0 and 7 are the same digit in base 7. The first note of each number is played a little louder.</p>
+      <p>Every number is written in the base that matches the scale: <b>base 7</b> for a seven-note scale, <b>base 5</b> for a pentatonic, <b>base 8</b> for the eight-note bebop and diminished scales, <b>base 12</b> for chromatic. There are 55 scales, from the church modes and jazz scales to Japanese, Middle Eastern, Eastern European, Indian and Balinese ones. All are played in ordinary 12-note tuning, so scales that really use quarter tones (like the Arabic maqams) or their own tuning (like pelog) are their nearest 12-note versions. Each digit picks a note: <b>1 is C</b>, 2 is the scale's second note, and so on up to the last. A 0 digit plays the last note, because 0 and 7 are the same digit in base 7. The first note of each number is played a little louder.</p>
       <p id="patternHint"></p>
       <h3>Sources</h3>
       <ul>
@@ -991,10 +1022,11 @@ button { touch-action: manipulation; }
       <p><b>GM drums:</b> instead of a pitched note, each note plays a General MIDI drum or percussion sound, all 47 of them (kick, snares, toms, hi-hats, cymbals, congas, bongos, cowbell, guiro, triangle…), made inside the page. The kit decides which drum each scale note plays; more octaves reach more drums. The envelopes, filter and pitch or cutoff modulators don't apply to drums, but volume, tremolo, pan and the effects do.</p>
       <p><b>Two sequencers:</b> normally one sequencer plays both oscillators. Turn on <b>SEQ 2 FEEDS OSC 2</b> (under the readout) and sequencer 2 plays osc 2 on its own, with its own source, formula, start, scale, mapping, arpeggio, octaves and notes at once, step for step with sequencer 1, which then plays osc 1 (or the drums). SEQ 1 and SEQ 2 choose which one the Sequencer panel edits; tempo and transpose are shared. On the roll, sequencer 2's notes are outlines. A pattern loads into, and saves from, the sequencer being edited; a patch holds both.</p>
       <p><b>Oscillators:</b> Osc 1 and Osc 2 play together, each with its own amp envelope and its own small knobs: <b>VOL</b> (volume), <b>PAN</b> (left to right) and <b>FX</b> (how much of it goes through the effects; 0% skips them). Osc 2 can be shifted by whole semitones (<b>PITCH</b>) and detuned by cents (<b>FINE</b>) for a fatter sound. It also plays over GM drums, so drums and a bass line can come from the same numbers.</p>
+      <p><b>Counterpoint</b> (the button under osc 2) makes osc 2 answer the melody instead of doubling it: osc 1 plays sequencer 1, and osc 2 plays a second line worked out from it, note by note, in the same scale. <b>Free</b> picks each note by the old rules of counterpoint: move against the melody when possible, prefer 3rds and 6ths, move by small steps, and never run in parallel 5ths or octaves. <b>Parallel</b> stays a fixed distance away, like a harmony part. <b>Contrary</b> is the melody upside down. <b>Oblique</b> holds a note until it clashes, then moves. <b>Canon</b> is the melody itself, 1 to 8 steps later, like a round. Choose above or below, the distance (a 3rd up to an octave, in scale steps) and how often it moves. Turning it on locks sequencer 2 and wakes osc 2 if it was off.</p>
       <p><b>Filter:</b> every note runs through its own low-pass, high-pass or band-pass filter. Cutoff runs from 40 Hz to 18 kHz, Reso boosts the frequencies right at the cutoff, and Env amount sweeps the cutoff up by as much as 6 octaves, following the filter envelope.</p>
       <p><b>Mod 1 and Mod 2</b> are low-frequency oscillators (0.1 to 20 Hz). Point each at pitch (vibrato), filter cutoff (wah and wobble), volume (tremolo) or pan (left-right movement), and set how fast and how deep.</p>
       <p><b>Transpose</b> (in Transport) moves every pitched note up or down: ±1 for a semitone, Oct for twelve. Double-click the number to reset it. Drums don't move.</p>
-      <p><b>Effects</b> run on everything, in the order chorus, delay, reverb. <b>Delay:</b> slapback (one quick echo), echo, ping-pong (echoes bounce left and right) or tape (echoes get darker and wobble). Its time follows the tempo: one and a half steps. <b>Reverb:</b> room, plate, hall or space, from shortest to longest. <b>Chorus:</b> chorus, ensemble (three voices, wider) or flanger (a sweeping jet sound). Amount sets how much of each you hear; 0 turns it off.</p>
+      <p><b>Effects</b> run on everything sent to them, in the order drive, mod, chorus, delay, reverb, enhance. <b>Drive:</b> overdrive (warm and smooth, in the spirit of the classic green overdrive pedal), fuzz (thick and buzzy, with the scooped mids of a big fuzz box), octave fuzz (folds the wave over so the octave above rings out), tape saturation (gentle squash and warmth) or bitcrusher (the sound cut into a few coarse steps, like an old sampler). The more drive, the harder it clips; the level stays about the same. <b>Mod FX:</b> phaser (sweeping notches), ring modulator (multiplies the sound by a tone an octave above the key, for bells and metal), robot (the same at 30 Hz, the old TV-robot voice), rotary speaker (the spinning organ cabinet: lows and highs swirl separately) or auto-wah (a filter that snaps open on every step and closes over it). <b>Chorus:</b> chorus, ensemble (three voices, wider) or flanger (a sweeping jet sound). <b>Delay:</b> slapback (one quick echo), echo, ping-pong (echoes bounce left and right) or tape (echoes get darker and wobble). Its time follows the tempo: one and a half steps. <b>Reverb:</b> room, plate, hall or space, from shortest to longest. <b>Enhance:</b> exciter (adds new harmonics to the highs, for sparkle), bass warmth (adds harmonics above the bass, so it is heard even on small speakers), stereo widener (spreads the mids and highs; the bass stays in the middle) or glue (a gentle bus compressor that pulls the notes together). Amount sets how much of each you hear; 0 turns it off.</p>
       <h3>Sounds, patterns and patches</h3>
       <p>A <b>sound</b> is how it sounds: oscillator, envelopes, filter, modulators and effects. A <b>pattern</b> is the maths: source (and your formula), start, scale, mapping, arpeggio, octaves, notes at once, tempo and transpose. A <b>patch</b> is the whole board, sound and pattern together (and volume). Mix any sound with any pattern. Pick from a list or step with ◀ ▶; + saves what you have now under a name, and ✕ deletes one of yours (click it twice). <b>Randomize</b>, next to Patch, rolls a whole new board (it keeps your volume); it is not the same as Random f(n), which only invents a formula. <b>Undo</b> (or ⌘Z / Ctrl+Z) steps back through your changes, a knob drag counting as one. <b>Skip beat</b> (in Transport) drops steps by chance, by a repeating random rhythm, or every Xth and Yth step, either leaving a gap or cutting them out. <b>Settings</b> picks the audio output, syncs with Ableton Live over MIDI clock, and exports or imports your saved sounds, patterns and patches as a file. <b>Share</b> makes a link that carries the whole board, so whoever opens it hears exactly what you hear. Change a knob after loading and the name shows "edited". Saved items live in this browser only.</p>
       <h3>Controls</h3>
@@ -1020,18 +1052,74 @@ button { touch-action: manipulation; }
   const nextPrime = n => { for (let k = Math.max(2, n); k <= MAX; k++) if (!composite[k]) return k; return null; };
   const countUpTo = p => { let c = 0; for (let k = 2; k <= p; k++) if (!composite[k]) c++; return c; };
 
-  const SCALES = {
-    major:     [0, 2, 4, 5, 7, 9, 11],
-    minor:     [0, 2, 3, 5, 7, 8, 10],
-    dorian:    [0, 2, 3, 5, 7, 9, 10],
-    harmonic:  [0, 2, 3, 5, 7, 8, 11],
-    pentaMaj:  [0, 2, 4, 7, 9],
-    pentaMin:  [0, 3, 5, 7, 10],
-    hirajoshi: [0, 2, 3, 7, 8],
-    blues:     [0, 3, 5, 6, 7, 10],
-    whole:     [0, 2, 4, 6, 8, 10],
-    chromatic: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
-  };
+  // Every scale is a set of semitones above the root, in 12-tone equal temperament. Scales that really use
+  // quarter tones or other tunings (maqams, pelog) are their nearest 12-tone versions.
+  const SCALE_GROUPS = [
+    ["Major and minor", [
+      ["major", [0, 2, 4, 5, 7, 9, 11], "Major", "MAJOR"],
+      ["minor", [0, 2, 3, 5, 7, 8, 10], "Natural minor", "MINOR"],
+      ["harmonic", [0, 2, 3, 5, 7, 8, 11], "Harmonic minor", "HARM MINOR"],
+      ["melodic", [0, 2, 3, 5, 7, 9, 11], "Melodic minor", "MEL MINOR"],
+      ["harmMajor", [0, 2, 4, 5, 7, 8, 11], "Harmonic major", "HARM MAJOR"]]],
+    ["Modes", [
+      ["dorian", [0, 2, 3, 5, 7, 9, 10], "Dorian", "DORIAN"],
+      ["phrygian", [0, 1, 3, 5, 7, 8, 10], "Phrygian", "PHRYGIAN"],
+      ["lydian", [0, 2, 4, 6, 7, 9, 11], "Lydian", "LYDIAN"],
+      ["mixolydian", [0, 2, 4, 5, 7, 9, 10], "Mixolydian", "MIXOLYDIAN"],
+      ["locrian", [0, 1, 3, 5, 6, 8, 10], "Locrian", "LOCRIAN"]]],
+    ["Jazz", [
+      ["lydianDom", [0, 2, 4, 6, 7, 9, 10], "Lydian dominant", "LYDIAN DOM"],
+      ["altered", [0, 1, 3, 4, 6, 8, 10], "Altered (super Locrian)", "ALTERED"],
+      ["lydianAug", [0, 2, 4, 6, 8, 9, 11], "Lydian augmented", "LYDIAN AUG"],
+      ["halfDim", [0, 2, 3, 5, 6, 8, 10], "Half-diminished (Locrian ♮2)", "HALF-DIM"],
+      ["mixoFlat6", [0, 2, 4, 5, 7, 8, 10], "Mixolydian ♭6 (Hindu)", "MIXO ♭6"],
+      ["bebopDom", [0, 2, 4, 5, 7, 9, 10, 11], "Bebop dominant", "BEBOP DOM"],
+      ["bebopMaj", [0, 2, 4, 5, 7, 8, 9, 11], "Bebop major", "BEBOP MAJ"]]],
+    ["Pentatonic and blues", [
+      ["pentaMaj", [0, 2, 4, 7, 9], "Major pentatonic", "MAJ PENTA"],
+      ["pentaMin", [0, 3, 5, 7, 10], "Minor pentatonic", "MIN PENTA"],
+      ["egyptian", [0, 2, 5, 7, 10], "Egyptian (suspended)", "EGYPTIAN"],
+      ["majBlues", [0, 2, 3, 4, 7, 9], "Major blues", "MAJ BLUES"],
+      ["blues", [0, 3, 5, 6, 7, 10], "Blues", "BLUES"]]],
+    ["Japan and Okinawa", [
+      ["hirajoshi", [0, 2, 3, 7, 8], "Hirajoshi", "HIRAJOSHI"],
+      ["insen", [0, 1, 5, 7, 10], "In-sen", "IN-SEN"],
+      ["iwato", [0, 1, 5, 6, 10], "Iwato", "IWATO"],
+      ["kumoi", [0, 2, 3, 7, 9], "Kumoi", "KUMOI"],
+      ["yo", [0, 2, 5, 7, 9], "Yo", "YO"],
+      ["ryukyu", [0, 4, 5, 7, 11], "Ryukyu (Okinawan)", "RYUKYU"]]],
+    ["Middle East, Mediterranean, Eastern Europe", [
+      ["phrygDom", [0, 1, 4, 5, 7, 8, 10], "Phrygian dominant · Hijaz · Freygish", "HIJAZ"],
+      ["doubleHarm", [0, 1, 4, 5, 7, 8, 11], "Double harmonic · Byzantine · Bhairav", "DOUBLE HARM"],
+      ["hungMinor", [0, 2, 3, 6, 7, 8, 11], "Hungarian minor", "HUNG MINOR"],
+      ["gypsy", [0, 2, 3, 6, 7, 8, 10], "Hungarian Gypsy", "GYPSY"],
+      ["hungMajor", [0, 3, 4, 6, 7, 9, 10], "Hungarian major", "HUNG MAJOR"],
+      ["ukrDorian", [0, 2, 3, 6, 7, 9, 10], "Ukrainian Dorian · Misheberakh", "UKR DORIAN"],
+      ["persian", [0, 1, 4, 5, 6, 8, 11], "Persian", "PERSIAN"],
+      ["arabian", [0, 2, 4, 5, 6, 8, 10], "Arabian (major Locrian)", "ARABIAN"],
+      ["oriental", [0, 1, 4, 5, 6, 9, 10], "Oriental", "ORIENTAL"],
+      ["neapMinor", [0, 1, 3, 5, 7, 8, 11], "Neapolitan minor", "NEAP MINOR"],
+      ["neapMajor", [0, 1, 3, 5, 7, 9, 11], "Neapolitan major", "NEAP MAJOR"],
+      ["spanish8", [0, 1, 3, 4, 5, 6, 8, 10], "Spanish eight-tone", "SPANISH 8"]]],
+    ["India and Indonesia", [
+      ["todi", [0, 1, 3, 6, 7, 8, 11], "Raga Todi", "TODI"],
+      ["marwa", [0, 1, 4, 6, 7, 9, 11], "Raga Marwa", "MARWA"],
+      ["purvi", [0, 1, 4, 6, 7, 8, 11], "Raga Purvi", "PURVI"],
+      ["malkauns", [0, 3, 5, 8, 10], "Raga Malkauns · Man gong", "MALKAUNS"],
+      ["pelog", [0, 1, 3, 7, 8], "Pelog (Bali, 12-tone version)", "PELOG"]]],
+    ["Symmetric and strange", [
+      ["whole", [0, 2, 4, 6, 8, 10], "Whole tone", "WHOLE TONE"],
+      ["augmented", [0, 3, 4, 7, 8, 11], "Augmented", "AUGMENTED"],
+      ["tritone", [0, 1, 4, 6, 7, 10], "Tritone", "TRITONE"],
+      ["prometheus", [0, 2, 4, 6, 9, 10], "Prometheus (Scriabin)", "PROMETHEUS"],
+      ["istrian", [0, 1, 3, 4, 6, 7], "Istrian", "ISTRIAN"],
+      ["enigmatic", [0, 1, 4, 6, 8, 10, 11], "Enigmatic (Verdi)", "ENIGMATIC"],
+      ["dimHW", [0, 1, 3, 4, 6, 7, 9, 10], "Diminished, half-whole", "DIM H-W"],
+      ["dimWH", [0, 2, 3, 5, 6, 8, 9, 11], "Diminished, whole-half", "DIM W-H"],
+      ["messiaen3", [0, 2, 3, 4, 6, 7, 8, 10, 11], "Messiaen mode 3", "MESSIAEN 3"],
+      ["chromatic", [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], "Chromatic", "CHROMATIC"]]],
+  ];
+  const SCALES = Object.fromEntries(SCALE_GROUPS.flatMap(([, list]) => list.map(([k, notes]) => [k, notes])));
   // min/max/def describe the "Start at" field for each source
   // OEIS-BEGIN
   // Sequences from the OEIS (oeis.org), worked out here: at(n) gives a(n) directly, gen() walks the terms in order.
@@ -1143,6 +1231,7 @@ button { touch-action: manipulation; }
     l1dest: "off", l1shape: "sine", l1rate: 50, l1depth: 30,
     l2dest: "off", l2shape: "triangle", l2rate: 30, l2depth: 30,
     dlyType: "echo", dlyAmt: 0, revType: "hall", revAmt: 0, choType: "chorus", choAmt: 0,
+    drvType: "overdrive", drvAmt: 0, mfxType: "phaser", mfxAmt: 0, enhType: "exciter", enhAmt: 0,
   };
   // Skip beat: which steps to drop, and whether a dropped step leaves a gap (silent) or is cut from the reel.
   // Each sequencer has its own. skipPat is the tappable rhythm: one character per step, "x" skips, "." plays.
@@ -1155,6 +1244,8 @@ button { touch-action: manipulation; }
     "shiftProb", "shiftPat", "shiftX", "shiftY", "shiftSize", "shiftUnit", "shiftDist", "shiftDir"];
   SEQ_KEYS.forEach(k => { state["s2" + k] = state[k]; });
   state.seq2 = "off";
+  // Counterpoint: osc 2 plays its own line against sequencer 1's melody (see counterStep).
+  Object.assign(state, { cp: "off", cpMode: "free", cpSide: "below", cpInt: 5, cpEvery: 1, cpLag: 4 });
   const DEFAULTS = Object.freeze({ ...state }); // a patch only needs the keys it changes
   const KEYS = Object.keys(state);
 
@@ -1168,7 +1259,7 @@ button { touch-action: manipulation; }
     tempo: v => `${v}/MIN`, vol: pct, transpose: v => (v ? `${v > 0 ? "+" : ""}${v} ST` : "0 ST"), atk: ms, dec: ms, sus: pct, rel: ms,
     cutoff: v => hzText(cutoffHz(v)), res: pct, famt: v => `${(v * 0.06).toFixed(1)} OCT`, fatk: ms, fdec: ms, fsus: pct, frel: ms,
     l1rate: v => hzText(lfoHz(v)), l1depth: pct, l2rate: v => hzText(lfoHz(v)), l2depth: pct,
-    dlyAmt: pct, revAmt: pct, choAmt: pct, skipProb: pct, shiftProb: pct,
+    dlyAmt: pct, revAmt: pct, choAmt: pct, drvAmt: pct, mfxAmt: pct, enhAmt: pct, skipProb: pct, shiftProb: pct,
     shiftSize: v => { const u = state[sk("shiftUnit")]; return `${v} ${u === "oct" ? "OCT" : u === "semi" ? "ST" : v === 1 ? "STEP" : "STEPS"}`; },
     vol1: pct, vol2: pct, send1: pct, send2: pct, a2atk: ms, a2dec: ms, a2sus: pct, a2rel: ms,
     pan1: v => (v === 0 ? "C" : v < 0 ? `L${-v}` : `R${v}`), pan2: v => (v === 0 ? "C" : v < 0 ? `L${-v}` : `R${v}`),
@@ -1220,7 +1311,7 @@ button { touch-action: manipulation; }
     { id: "text", label: "Text", textbox: true },
     { id: "formula", label: "Formula", formula: true },
     { id: "mode", label: "Mapping", options: [["digits", "Each digit is a note", "DIGITS"], ["mod", "Each term is one note (mod)", "MOD N"]] },
-    { id: "scale", label: "Scale", options: [["major", "Major (7)", "MAJOR · 7"], ["minor", "Natural minor (7)", "MINOR · 7"], ["dorian", "Dorian (7)", "DORIAN · 7"], ["harmonic", "Harmonic minor (7)", "HARM MINOR · 7"], ["pentaMaj", "Major pentatonic (5)", "MAJ PENTA · 5"], ["pentaMin", "Minor pentatonic (5)", "MIN PENTA · 5"], ["hirajoshi", "Hirajoshi (5)", "HIRAJOSHI · 5"], ["blues", "Blues (6)", "BLUES · 6"], ["whole", "Whole tone (6)", "WHOLE TONE · 6"], ["chromatic", "Chromatic (12)", "CHROMATIC · 12"]] },
+    { id: "scale", label: "Scale", groups: SCALE_GROUPS.map(([g, list]) => [g, list.map(([k, n, t, sh]) => [k, `${t} (${n.length})`, `${sh} · ${n.length}`])]) },
     { id: "dir", label: "Arpeggio direction", options: [["written", "As written", "AS WRITTEN"], ["reverse", "Reversed", "REVERSED"], ["up", "Up (low to high)", "UP"], ["down", "Down (high to low)", "DOWN"], ["updown", "Up and down", "UP + DOWN"], ["random", "Random", "RANDOM"]] },
     { id: "voices", label: "Notes at once", options: [["1", "1 (single notes)", "1"], ["2", "2"], ["3", "3"], ["4", "4"], ["5", "5"]] },
     { id: "octaves", label: "Octaves", options: [["1", "1"], ["2", "2"], ["3", "3"], ["4", "4"]] },
@@ -1248,6 +1339,13 @@ button { touch-action: manipulation; }
     { id: "a2dec", label: "Osc 2 decay", range: [0, 1500, 10] },
     { id: "a2sus", label: "Osc 2 sustain", range: [0, 100, 1] },
     { id: "a2rel", label: "Osc 2 release", range: [10, 3000, 10] },
+    { group: "Counterpoint (osc 2 answers the melody)" },
+    { id: "cp", label: "Counterpoint", options: [["off", "Off", "OFF"], ["on", "On", "ON"]] },
+    { id: "cpMode", label: "Style", options: [["free", "Free: follows the rules of counterpoint", "FREE"], ["parallel", "Parallel: always the same interval away", "PARALLEL"], ["contrary", "Contrary: a mirror image of the melody", "CONTRARY"], ["oblique", "Oblique: holds still until it clashes", "OBLIQUE"], ["canon", "Canon: the melody again, a few steps later", "CANON"]] },
+    { id: "cpSide", label: "Counterpoint side", options: [["below", "Below the melody", "BELOW"], ["above", "Above the melody", "ABOVE"]] },
+    { id: "cpInt", label: "Counterpoint distance", options: [["2", "A 3rd", "3RD"], ["3", "A 4th", "4TH"], ["4", "A 5th", "5TH"], ["5", "A 6th", "6TH"], ["7", "An octave", "OCTAVE"]] },
+    { id: "cpEvery", label: "Counterpoint note every", options: [["1", "Every step", "1 STEP"], ["2", "Every 2 steps", "2"], ["3", "Every 3 steps", "3"], ["4", "Every 4 steps", "4"]] },
+    { id: "cpLag", label: "Canon delay (steps)", options: [["1", "1"], ["2", "2"], ["3", "3"], ["4", "4"], ["5", "5"], ["6", "6"], ["7", "7"], ["8", "8"]] },
     { group: "Filter" },
     { id: "ftype", label: "Filter type", options: [["lowpass", "Low-pass", "LP"], ["highpass", "High-pass", "HP"], ["bandpass", "Band-pass", "BP"]] },
     { id: "cutoff", label: "Cutoff", range: [0, 100, 1] },
@@ -1273,6 +1371,12 @@ button { touch-action: manipulation; }
     { id: "revAmt", label: "Reverb amount", range: [0, 100, 1] },
     { id: "choType", label: "Chorus type", options: [["chorus", "Chorus", "CHORUS"], ["ensemble", "Ensemble", "ENSEMBLE"], ["flanger", "Flanger", "FLANGER"]] },
     { id: "choAmt", label: "Chorus amount", range: [0, 100, 1] },
+    { id: "drvType", label: "Drive type", options: [["overdrive", "Overdrive (warm, like a green pedal)", "OVERDRIVE"], ["fuzz", "Fuzz (thick and buzzy)", "FUZZ"], ["octave", "Octave fuzz (adds the octave up)", "OCTA-FUZZ"], ["tape", "Tape saturation", "TAPE SAT"], ["crush", "Bitcrusher (lo-fi steps)", "BITCRUSH"]] },
+    { id: "drvAmt", label: "Drive amount", range: [0, 100, 1] },
+    { id: "mfxType", label: "Mod effect", options: [["phaser", "Phaser", "PHASER"], ["ring", "Ring modulator (bells and metal)", "RING MOD"], ["robot", "Robot (slow ring mod)", "ROBOT"], ["rotary", "Rotary speaker", "ROTARY"], ["wah", "Auto-wah (opens on every step)", "AUTO-WAH"]] },
+    { id: "mfxAmt", label: "Mod effect amount", range: [0, 100, 1] },
+    { id: "enhType", label: "Enhancer", options: [["exciter", "Exciter (sparkle on top)", "EXCITER"], ["warmth", "Bass warmth (harmonics below)", "WARMTH"], ["wide", "Stereo widener", "WIDE"], ["glue", "Glue compressor", "GLUE"]] },
+    { id: "enhAmt", label: "Enhancer amount", range: [0, 100, 1] },
   ];
   function buildControls() {
     const grid = $("sgrid");
@@ -1305,9 +1409,12 @@ button { touch-action: manipulation; }
         grid.append(box);
         return;
       }
-      if (c.options) {
+      const opt = ([v, t, s]) => `<option value="${v}"${s ? ` data-short="${s}"` : ""}${String(state[c.id]) === v ? " selected" : ""}>${t}</option>`;
+      if (c.groups) {
         lab.innerHTML = `<span class="lab">${c.label}</span><select id="${c.id}">` +
-          c.options.map(([v, t, s]) => `<option value="${v}"${s ? ` data-short="${s}"` : ""}${String(state[c.id]) === v ? " selected" : ""}>${t}</option>`).join("") + `</select>`;
+          c.groups.map(([g, list]) => `<optgroup label="${g}">${list.map(opt).join("")}</optgroup>`).join("") + `</select>`;
+      } else if (c.options) {
+        lab.innerHTML = `<span class="lab">${c.label}</span><select id="${c.id}">` + c.options.map(opt).join("") + `</select>`;
       } else {
         const [min, max, step] = c.range;
         lab.innerHTML = `<span class="lab">${c.label} <output data-for="${c.id}"></output></span>` +
@@ -1921,6 +2028,7 @@ button { touch-action: manipulation; }
     return (impulses[type] = buf); // the convolver normalises loudness, so every type sits at a similar level
   }
   const fxAmt = k => state[k + "Amt"] / 100;
+  const FX_KEYS = ["drv", "mfx", "cho", "dly", "rev", "enh"]; // the effects, in the order the sound goes through them
   const delaySecs = () => (state.dlyType === "slap" ? 0.09 : Math.min(2, Math.max(0.06, 1.5 * 60 / state.tempo)));
   function makeSlot(input) {
     const s = { dry: ctx.createGain(), send: ctx.createGain(), ret: ctx.createGain(), wm: ctx.createGain(), out: ctx.createGain(), type: null, nodes: [], oscs: [], mods: [], fbs: [], delays: [] };
@@ -1980,10 +2088,130 @@ button { touch-action: manipulation; }
       c.buffer = impulse(type);
       s.send.connect(c); c.connect(s.ret);
     },
+    // Drive: input gain -> a clipping curve -> tone -> output gain matched to a typical note's level.
+    // Above a quarter of the way it is all wet; below, it fades in from the clean sound.
+    drv(s, type, add) {
+      const D = DRIVES[type], pre = add(ctx.createGain()), sh = add(ctx.createWaveShaper()), post = add(ctx.createGain());
+      sh.curve = curve(type, D.f); sh.oversample = type === "crush" ? "none" : "4x"; // the crusher's aliasing is the point
+      let x = s.send.connect(pre);
+      if (D.hp) x = x.connect(biquad(add, "highpass", D.hp));
+      x.connect(sh);
+      let y = sh;
+      (D.post || []).forEach(([type, hz, q, db]) => { y = y.connect(biquad(add, type, hz, q, db)); });
+      y.connect(post).connect(s.ret);
+      s.set = (a, t) => {
+        const g = D.gain(a), level = D.crush ? 1 / g : FX_REF / Math.max(0.05, Math.abs(D.f(Math.min(1, FX_REF * g))));
+        pre.gain.setTargetAtTime(g, t, 0.03); post.gain.setTargetAtTime(level, t, 0.03);
+        mixLevels(s, a > 0 ? Math.min(1, 4 * a) : 0, Math.max(0, 1 - 4 * a), t);
+      };
+    },
+    mfx(s, type, add) {
+      if (type === "ring" || type === "robot") {
+        // Ring modulation: the sound times a sine. Ring's sine sits an octave above the key's root, Robot's at 30 Hz.
+        const ring = add(ctx.createGain()), car = add(ctx.createOscillator());
+        ring.gain.value = 0; car.connect(ring.gain); car.start(); s.oscs.push(car);
+        s.send.connect(ring).connect(s.ret);
+        s.retune = () => car.frequency.setTargetAtTime(type === "robot" ? 30 : 523.25 * Math.pow(2, state.transpose / 12), ctx.currentTime, 0.02);
+        s.retune();
+        s.set = (a, t) => mixLevels(s, 1.4 * a, 1 - a, t);
+      } else if (type === "phaser") {
+        // Six all-pass stages swept together by one slow LFO; mixed with the clean sound they cut moving notches.
+        let x = s.send;
+        for (let i = 0; i < 6; i++) {
+          const ap = biquad(add, "allpass", 700, 0.6);
+          lfoInto(ap.detune, 0.35, 1500, s, add, true);
+          x = x.connect(ap);
+        }
+        x.connect(s.ret);
+        s.set = (a, t) => mixLevels(s, 0.5 * a, 1 - 0.5 * a, t);
+      } else if (type === "rotary") {
+        // A spinning speaker: lows (the drum) and highs (the horn) each swell, swing side to side and wobble in pitch.
+        [["lowpass", 800, 5.8, -1], ["highpass", 800, 6.7, 1]].forEach(([band, hz, rate, side]) => {
+          const f = biquad(add, band, hz, 0.7), dl = add(ctx.createDelay(0.05)), amp = add(ctx.createGain());
+          dl.delayTime.value = 0.004; amp.gain.value = 0.7;
+          lfoInto(dl.delayTime, rate, band === "highpass" ? 0.0012 : 0.0005, s, add, false);
+          lfoInto(amp.gain, rate, 0.3, s, add, false);
+          s.send.connect(f).connect(dl).connect(amp);
+          let out = amp;
+          if (ctx.createStereoPanner) { const p = add(ctx.createStereoPanner()); lfoInto(p.pan, rate, 0.75 * side, s, add, false); amp.connect(p); out = p; }
+          out.connect(s.ret);
+        });
+        s.set = (a, t) => mixLevels(s, 1.2 * a, 1 - a, t);
+      } else {
+        // Auto-wah: a resonant low-pass that snaps open at the start of every step and closes over the step.
+        const f = biquad(add, "lowpass", 350, 7), make = add(ctx.createGain());
+        make.gain.value = 1.2;
+        s.send.connect(f).connect(make).connect(s.ret);
+        s.hit = (t, len) => {
+          f.frequency.cancelScheduledValues(t);
+          f.frequency.setValueAtTime(350, t);
+          f.frequency.exponentialRampToValueAtTime(3200, t + Math.min(0.06, len * 0.2));
+          f.frequency.exponentialRampToValueAtTime(350, t + Math.max(0.1, len * 0.9));
+        };
+        s.set = (a, t) => mixLevels(s, a, 1 - a, t);
+      }
+    },
+    enh(s, type, add) {
+      if (type === "glue") {
+        // A gentle bus compressor. Its look-ahead delays it slightly, so it replaces the dry sound rather than mixing in.
+        const c = add(ctx.createDynamicsCompressor()), make = add(ctx.createGain());
+        c.knee.value = 6; c.attack.value = 0.01; c.release.value = 0.15;
+        s.send.connect(c).connect(make).connect(s.ret);
+        s.set = (a, t) => {
+          c.threshold.setTargetAtTime(-6 - 30 * a, t, 0.03); c.ratio.setTargetAtTime(1.5 + 4.5 * a, t, 0.03);
+          make.gain.setTargetAtTime(1 + 1.2 * a, t, 0.03);
+          mixLevels(s, a > 0 ? 1 : 0, a > 0 ? 0 : 1, t);
+        };
+        return;
+      }
+      if (type === "wide") {
+        // Haas widening: the mids and highs again, 12 ms later on the left and 19 ms later on the right. Bass stays centred.
+        const hp = biquad(add, "highpass", 250, 0.7);
+        s.send.connect(hp);
+        [[0.012, -1], [0.019, 1]].forEach(([d, pan]) => { const dl = add(ctx.createDelay(0.05)); dl.delayTime.value = d; hp.connect(dl); panned(dl, pan, add).connect(s.ret); });
+        s.set = (a, t) => mixLevels(s, 0.7 * a, 1, t);
+        return;
+      }
+      // Exciter: only the highs, driven into a curve so they grow new harmonics, added on top of the clean sound.
+      // Warmth does the same to the lows and keeps the harmonics they grow, so the bass is heard even on small speakers.
+      const ex = type === "exciter", pre = add(ctx.createGain()), sh = add(ctx.createWaveShaper());
+      sh.curve = curve("soft", DRIVES.tape.f); sh.oversample = "4x"; pre.gain.value = ex ? 5 : 4;
+      s.send.connect(biquad(add, ex ? "highpass" : "lowpass", ex ? 2500 : 180, 0.7)).connect(pre).connect(sh)
+        .connect(biquad(add, ex ? "highpass" : "bandpass", ex ? 2500 : 320, 0.7)).connect(s.ret);
+      s.set = (a, t) => mixLevels(s, (ex ? 0.6 : 0.9) * a, 1, t);
+    },
   };
+  // Shaping curves for the drive slot, over inputs -1..1. gain(a) is the input gain for amount a.
+  const FX_REF = 0.2; // a typical note's peak level at the effects input, used to keep drive levels even
+  const DRIVES = {
+    overdrive: { f: x => Math.tanh(3 * x) / Math.tanh(3), gain: a => 1 + 14 * a, hp: 160, post: [["lowpass", 4500, 0.7]] },
+    fuzz: { f: x => (x >= 0 ? 1 - Math.exp(-5 * x) : -0.85 * (1 - Math.exp(6 * x))) / (1 - Math.exp(-5)), gain: a => 2 + 40 * a, hp: 90,
+      post: [["peaking", 900, 0.8, -6], ["lowpass", 2800, 0.7]] },
+    octave: { f: x => Math.tanh(2.5 * Math.abs(x)) / Math.tanh(2.5), gain: a => 1 + 10 * a, post: [["highpass", 60, 0.7], ["lowpass", 5000, 0.7]] },
+    tape: { f: x => 1.5 * (x - x * x * x / 3), gain: a => 1 + 4 * a, post: [["lowshelf", 110, 0.7, 2], ["lowpass", 9000, 0.7]] },
+    crush: { f: x => Math.round(x * 8) / 8, gain: a => 3 - 2.6 * a, crush: true },
+  };
+  const curves = {};
+  function curve(key, f) {
+    if (curves[key]) return curves[key];
+    const n = 2049, c = new Float32Array(n);
+    for (let i = 0; i < n; i++) c[i] = f(i * 2 / (n - 1) - 1);
+    return (curves[key] = c);
+  }
+  function biquad(add, type, hz, q = 0.7, db = 0) {
+    const f = add(ctx.createBiquadFilter());
+    f.type = type; f.frequency.value = hz; f.Q.value = q; f.gain.value = db;
+    return f;
+  }
+  const mixLevels = (s, wet, dry, t) => { s.ret.gain.setTargetAtTime(wet, t, 0.03); s.dry.gain.setTargetAtTime(dry, t, 0.03); };
   function setFxAmt(k) {
     if (!ctx) return;
     const s = fx[k], a = fxAmt(k), t = ctx.currentTime;
+    if (s.set) { // the newer effects set their own levels; their LFOs still deepen with the amount
+      s.set(a, t);
+      s.mods.forEach(([g, depth]) => g.gain.setTargetAtTime(depth * (0.4 + 0.6 * a), t, 0.03));
+      return;
+    }
     const wet = k === "dly" ? 0.65 * a : k === "rev" ? 0.9 * a : (s.type === "flanger" ? 0.8 : 1) * a;
     s.ret.gain.setTargetAtTime(wet, t, 0.03);
     s.dry.gain.setTargetAtTime(k === "dly" ? 1 : 1 - 0.3 * a, t, 0.03);
@@ -1997,7 +2225,7 @@ button { touch-action: manipulation; }
       s.send.disconnect();
       s.oscs.forEach(o => o.stop());
       s.nodes.forEach(n => n.disconnect());
-      Object.assign(s, { type, nodes: [], oscs: [], mods: [], fbs: [], delays: [] });
+      Object.assign(s, { type, nodes: [], oscs: [], mods: [], fbs: [], delays: [], set: null, retune: null, hit: null });
       BUILD[k](s, type, n => (s.nodes.push(n), n));
       if (k === "dly") [0, 1].forEach(i => { if (aims(i, "dlyTime")) routeLfo(i); }); // the delay lines are new
     }
@@ -2018,18 +2246,19 @@ button { touch-action: manipulation; }
     if (!ctx) return;
     updateDrumChain();
     master.gain.setTargetAtTime(volGain(), ctx.currentTime, 0.02);
-    ["cho", "dly", "rev"].forEach(buildFx);
+    FX_KEYS.forEach(buildFx);
     [0, 1].forEach(i => { lfos[i].osc.type = lfoKey(i, "shape"); lfos[i].osc.frequency.value = lfoHz(lfoKey(i, "rate")); anchorLfo(i); routeLfo(i); });
     updateDelayTime();
   }
   function ensureAudio() {
     if (ctx) return;
     ctx = new (window.AudioContext || window.webkitAudioContext)();
-    // voices -> (effects send -> chorus -> delay -> reverb) + (dry) -> mix -> tremolo -> pan -> volume -> out
+    // voices -> (effects send -> drive -> mod -> chorus -> delay -> reverb -> enhancer) + (dry) -> mix -> tremolo -> pan -> volume -> out
     fxIn = ctx.createGain(); dryIn = ctx.createGain();
     const mix = ctx.createGain();
-    fx.cho = makeSlot(fxIn); fx.dly = makeSlot(fx.cho.out); fx.rev = makeSlot(fx.dly.out);
-    fx.rev.out.connect(mix); dryIn.connect(mix);
+    let link = fxIn;
+    FX_KEYS.forEach(k => { fx[k] = makeSlot(link); link = fx[k].out; });
+    link.connect(mix); dryIn.connect(mix);
     trem = ctx.createGain(); trem.gain.value = 1;
     panner = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
     master = ctx.createGain(); master.gain.value = volGain();
@@ -2340,12 +2569,81 @@ button { touch-action: manipulation; }
     }
     return { notes: [], silent: true, cutAll: true };
   }
+  // ---------- counterpoint: osc 2 answers sequencer 1's melody with a line of its own ----------
+  // It works in scale steps, so the line stays in the key. Free style scores every consonant note on the chosen side
+  // by the old rules of first-species counterpoint: contrary motion is best, parallel 5ths and octaves are out,
+  // small steps beat leaps, 3rds and 6ths beat bare 5ths, and it starts on a perfect interval.
+  const cpActive = () => state.cp === "on" && !seq2On() && state.wave2 !== "off";
+  const CONSONANT = [0, 3, 4, 7, 8, 9], PERFECT = [0, 7]; // semitones mod 12: octave, 3rds, 5th, 6ths
+  function counterStep(step, counts) {
+    const c = seqCfg(1), sc = SCALES[c.scale], len = sc.length;
+    const cp = counts.cp || (counts.cp = { i: 0, hist: [], prevM: null, prevC: null, axis: null, same: 0 });
+    const side = state.cpSide === "above" ? 1 : -1;
+    // the distance in scale steps that comes closest to the named interval, so a "5th" is a 5th in any scale
+    const want = { 2: 3.5, 3: 5, 4: 7, 5: 8.5, 7: 12 }[state.cpInt] || 7;
+    let gap = 1;
+    for (let k = 1; k <= len; k++) if (Math.abs((k === len ? 12 : sc[k]) - want) < Math.abs((gap === len ? 12 : sc[gap]) - want)) gap = k;
+    // the melody note it answers: the top one when it sits above, the bottom one when below
+    const ref = step.notes.reduce((a, n) => (side * (n.semi - a.semi) > 0 ? n : a));
+    const m = ref.semi;
+    cp.hist.push(step.silent ? null : m);
+    if (cp.hist.length > 9) cp.hist.shift();
+    if (cp.i++ % state.cpEvery !== 0 || step.silent) return [];
+    const degOf = x => { const pc = ((x % 12) + 12) % 12; let i = len - 1; while (sc[i] > pc) i--; return Math.floor(x / 12) * len + i; }; // off-key notes snap down
+    const semiOf = d => Math.floor(d / len) * 12 + sc[((d % len) + len) % len];
+    const md = degOf(m);
+    const fits = x => x !== m && side * (x - m) > 0 && CONSONANT.includes(Math.abs(x - m) % 12);
+    const best = () => {
+      let top = null, topScore = -Infinity;
+      for (let k = 1; k <= 2 * len; k++) {
+        const x = semiOf(md + side * k);
+        if (!fits(x)) continue;
+        const iv = Math.abs(x - m) % 12, perfect = PERFECT.includes(iv);
+        let score = -0.6 * Math.abs(k - gap) + (perfect ? 0 : 1); // near the chosen distance; 3rds and 6ths are sweeter
+        if (cp.prevC === null) score += perfect ? 1.5 : 0;
+        else {
+          const mm = m - cp.prevM, cm = x - cp.prevC, piv = Math.abs(cp.prevC - cp.prevM) % 12;
+          if (mm && cm && Math.sign(mm) !== Math.sign(cm)) score += 2; // contrary motion
+          else if (!mm || !cm) score += 0.8;                            // oblique motion
+          if (perfect && mm && cm && iv === piv) score -= 8;            // parallel 5ths or octaves
+          else if (perfect && mm && cm && Math.sign(mm) === Math.sign(cm)) score -= 2; // hidden 5ths or octaves
+          score -= 0.35 * Math.abs(cm) + (Math.abs(cm) > 7 ? 3 : 0);    // steps beat leaps
+          if (!cm && cp.same >= 2) score -= 2;                           // don't sit on one note too long
+        }
+        if (score > topScore) { topScore = score; top = x; }
+      }
+      return top ?? semiOf(md + side * gap);
+    };
+    let x;
+    switch (state.cpMode) {
+      case "parallel": x = semiOf(md + side * gap); break;
+      case "contrary": // the melody upside down, mirrored round its first note
+        if (cp.axis === null) cp.axis = md;
+        x = semiOf(cp.axis + side * gap - (md - cp.axis));
+        break;
+      case "canon": {
+        const h = cp.hist[cp.hist.length - 1 - state.cpLag];
+        if (h === undefined || h === null) return []; // the melody hasn't got that far yet, or that step was a rest
+        x = semiOf(degOf(h) + side * gap);
+        break;
+      }
+      case "oblique": x = cp.prevC !== null && fits(cp.prevC) ? cp.prevC : best(); break;
+      default: x = best();
+    }
+    while (x - m > 26) x -= 12; // a mirror can wander off; fold it back by octaves
+    while (m - x > 26) x += 12;
+    cp.same = x === cp.prevC ? cp.same + 1 : 0;
+    cp.prevM = m; cp.prevC = x;
+    return [{ ...ref, semi: x, accent: false, hold: state.cpEvery }];
+  }
   // With sequencer 2 on, sequencer 1 plays osc 1 (or the drums) and sequencer 2 plays osc 2, on the same clock.
+  // With counterpoint on instead, osc 2 plays the counter line.
   function nextPlayable(s1, s2, counts) {
     const step = pullStep(s1, 1, counts);
     if (!step) return null;
     const x = s2 ? pullStep(s2, 2, counts) : null;
     if (x && !x.cutAll) { step.extra = x.notes; step.extraSilent = x.silent; }
+    else if (!s2 && cpActive() && !step.cutAll) { step.extra = counterStep(step, counts); step.extraSilent = false; step.cp = true; }
     return step;
   }
 
@@ -2355,11 +2653,12 @@ button { touch-action: manipulation; }
     step.time = t;
     if (step.extra && !step.extraSilent) {
       const vs2 = 1 / Math.sqrt(step.extra.length);
-      step.extra.forEach(n => playNote(n.semi, t, spb, n.accent, vs2, n.base, 2));
+      step.extra.forEach(n => playNote(n.semi, t, spb * (n.hold || 1), n.accent, vs2, n.base, 2));
     }
     if (step.cutAll) { if (sync.mode === "lead") sendTicks(t, spb); return true; }
+    if (!step.silent && fx.mfx.hit && state.mfxAmt > 0) fx.mfx.hit(t, spb);
     if (!step.silent) {
-      const two = seq2On() && stream2;
+      const two = (seq2On() && stream2) || step.cp;
       const voiceScale = 1 / Math.sqrt(step.notes.length);
       step.notes.forEach(n => playNote(n.semi, t, spb, n.accent, voiceScale, n.base, two ? 1 : 0));
     }
@@ -2466,7 +2765,9 @@ button { touch-action: manipulation; }
       const sel = $(st.dataset.for), label = st.dataset.label;
       st.innerHTML = `<div class="mini">${label}</div><div class="srow">` +
         `<button type="button" class="hw" aria-label="Previous ${label}">◀</button>` +
-        `<select class="lcd" aria-label="${label}">${[...sel.options].map(o => `<option>${shortText(o)}</option>`).join("")}</select>` +
+        `<select class="lcd" aria-label="${label}">${[...sel.children].map(o => o.tagName === "OPTGROUP"
+          ? `<optgroup label="${o.label}">${[...o.children].map(x => `<option>${shortText(x)}</option>`).join("")}</optgroup>`
+          : `<option>${shortText(o)}</option>`).join("")}</select>` +
         `<button type="button" class="hw" aria-label="Next ${label}">▶</button></div>`;
       const [prev, next] = st.querySelectorAll("button"), proxy = st.querySelector("select");
       const pick = i => { if (sel.disabled || i === sel.selectedIndex) return; sel.selectedIndex = i; fire(sel, "change"); };
@@ -2525,6 +2826,7 @@ button { touch-action: manipulation; }
     syncText();
     if ($("skipStrip")) drawSkip();
     if ($("shiftStrip")) drawShift();
+    if ($("cpFor")) drawCp();
   }
 
   // ---------- views ----------
@@ -2648,22 +2950,25 @@ button { touch-action: manipulation; }
     const left = 46, right = 12, top = 12, bottom = 32;
     const plotW = W - left - right, plotH = H - top - bottom;
     const c1 = seqCfg(1), sc = SCALES[c1.scale], maxSemi = 12 * c1.octaves, base1 = baseShift(c1);
-    const y = s => top + plotH - (s / maxSemi) * plotH;
-    const rowGap = plotH / (sc.length * c1.octaves);
+    const cols = Math.max(12, Math.floor(plotW / 22));
+    const shown = history.slice(-cols);
+    // A counter line can sit outside sequencer 1's octaves, so the roll grows by whole octaves to show it.
+    let lo = 0, hi = maxSemi;
+    shown.forEach(st => { if (st.cp) (st.extra || []).forEach(n => { const v = n.semi + n.base - base1; lo = Math.min(lo, 12 * Math.floor(v / 12)); hi = Math.max(hi, 12 * Math.ceil(v / 12)); }); });
+    const y = s => top + plotH - ((s - lo) / (hi - lo)) * plotH;
+    const rowGap = plotH / (sc.length * (hi - lo) / 12);
 
     // scale rows; when rows get tight, only the Cs are labelled
     g2.font = "11px " + css("--mono");
     g2.textBaseline = "middle";
-    for (let o = 0; o < c1.octaves; o++) for (const stepSemi of sc) {
+    for (let o = lo / 12; o < hi / 12; o++) for (const stepSemi of sc) {
       const s = stepSemi + 12 * o;
       g2.strokeStyle = line; g2.lineWidth = 1;
       g2.beginPath(); g2.moveTo(left, Math.round(y(s)) + 0.5); g2.lineTo(W - right, Math.round(y(s)) + 0.5); g2.stroke();
       if (rowGap >= 13 || stepSemi === 0) { g2.fillStyle = muted; g2.textAlign = "right"; g2.fillText(nameFor(s), left - 8, y(s)); }
     }
 
-    const cols = Math.max(12, Math.floor(plotW / 22));
     const slot = plotW / cols;
-    const shown = history.slice(-cols);
     const offset = cols - shown.length;
     const alphaFor = age => preview ? 0.55 : Math.max(0.3, 1 - age / cols);
     const h = Math.max(3, Math.min(10, rowGap - 2));
@@ -2682,10 +2987,10 @@ button { touch-action: manipulation; }
       g2.globalAlpha = alphaFor(shown.length - 1 - i) * (step.extraSilent ? 0.18 : 1);
       (step.extra || []).forEach(n => {
         const ys = n.semi + n.base - base1;
-        if (ys < 0 || ys > maxSemi) return;
+        if (ys < lo || ys > hi) return;
         g2.strokeStyle = n.term.n % 2 ? a2 : a1; g2.lineWidth = 1.5;
         g2.shadowColor = g2.strokeStyle; g2.shadowBlur = fresh ? 8 : 2;
-        g2.beginPath(); g2.roundRect(x + 3, y(ys) - h / 2, Math.max(3, slot - 6), h, 3); g2.stroke();
+        g2.beginPath(); g2.roundRect(x + 3, y(ys) - h / 2, Math.max(3, slot * (n.hold || 1) - 6), h, 3); g2.stroke();
       });
     });
     g2.shadowBlur = 0;
@@ -2787,14 +3092,29 @@ button { touch-action: manipulation; }
       case "shiftProb": case "shiftPat": case "shiftX": case "shiftY": case "shiftSize": case "shiftUnit": case "shiftDist": case "shiftDir":
         drawShift(); syncOutputs(); if (!playing) loadPreview(); break;
       case "wave": syncAll(); break;
+      case "cp":
+        if (state.cp === "on") { // osc 2 has to be free and sounding to answer
+          if (seq2On()) { state.seq2 = "off"; stream2 = null; if (editSeq === 2) setEditSeq(1); }
+          if (state.wave2 === "off") { state.wave2 = "triangle"; $("wave2").value = "triangle"; }
+          syncAll();
+        }
+        syncSeqUI(); drawCp(); if (!playing) loadPreview();
+        break;
+      case "cpMode": case "cpSide": case "cpInt": case "cpEvery": case "cpLag": drawCp(); if (!playing) loadPreview(); break;
       case "dlyType": buildFx("dly"); updateDelayTime(); break;
       case "revType": buildFx("rev"); break;
       case "choType": buildFx("cho"); break;
       case "dlyAmt": setFxAmt("dly"); break;
       case "revAmt": setFxAmt("rev"); break;
       case "choAmt": setFxAmt("cho"); break;
+      case "drvType": buildFx("drv"); break;
+      case "mfxType": buildFx("mfx"); break;
+      case "enhType": buildFx("enh"); break;
+      case "drvAmt": setFxAmt("drv"); break;
+      case "mfxAmt": setFxAmt("mfx"); break;
+      case "enhAmt": setFxAmt("enh"); break;
       case "vol": if (ctx) master.gain.setTargetAtTime(volGain(), ctx.currentTime, 0.02); break;
-      case "transpose": syncTranspose(); if (current) showCurrent(current); draw(); break;
+      case "transpose": if (ctx && fx.mfx.retune) fx.mfx.retune(); syncTranspose(); if (current) showCurrent(current); draw(); break;
       case "scale": case "octaves": case "dir": case "voices": case "mode": settingsChanged(); break;
       case "source":
         state[sk("start")] = SOURCES[cur().source].def; $("start").value = state[sk("start")];
@@ -2852,7 +3172,7 @@ button { touch-action: manipulation; }
 
   // ---------- memory: sounds, patterns and patches (a patch is the whole board). Saved ones live in localStorage. ----------
   const PATTERN_KEYS = ["skipMode", "skipProb", "skipPat", "skipX", "skipY", "shiftProb", "shiftPat", "shiftX", "shiftY", "shiftSize", "shiftUnit", "shiftDist", "shiftDir", "source", "text", "formula", "start", "transpose", "mode", "scale", "dir", "voices", "octaves", "tempo"];
-  const SOUND_KEYS = KEYS.filter(k => !PATTERN_KEYS.includes(k) && k !== "vol" && k !== "seq2" && !k.startsWith("s2"));
+  const SOUND_KEYS = KEYS.filter(k => !PATTERN_KEYS.includes(k) && k !== "vol" && k !== "seq2" && !k.startsWith("s2") && !k.startsWith("cp"));
   // Factory sounds and patterns list only what differs from DEFAULTS.
   const FACTORY_SOUNDS = {
     "Soft triangle":  {},
@@ -2893,8 +3213,30 @@ button { touch-action: manipulation; }
     "Glass organ": { wave: "sine", wave2: "square", pitch2: 12, fine2: 0, vol2: 20, atk: 40, dec: 400, sus: 80, rel: 500, a2atk: 40, a2dec: 400, a2sus: 80, a2rel: 500, cutoff: 60, choType: "ensemble", choAmt: 40, revType: "hall", revAmt: 30 },
     "Soft brass":  { wave: "sawtooth", atk: 60, dec: 400, sus: 70, rel: 300, cutoff: 35, famt: 45, fatk: 80, fdec: 400, fsus: 40, frel: 300, choAmt: 20, revType: "room", revAmt: 20 },
   };
+  Object.assign(FACTORY_SOUNDS, {
+    // With the newer effects
+    "Fuzz lead":     { wave: "sawtooth", atk: 5, dec: 300, sus: 70, rel: 250, cutoff: 70, drvType: "fuzz", drvAmt: 55, dlyType: "echo", dlyAmt: 20, revType: "room", revAmt: 15 },
+    "Rotary organ":  { wave: "sine", wave2: "sine", pitch2: 12, fine2: 0, vol2: 50, atk: 10, dec: 200, sus: 90, rel: 150, a2atk: 10, a2dec: 200, a2sus: 90, a2rel: 150, drvType: "tape", drvAmt: 35, mfxType: "rotary", mfxAmt: 70, revType: "room", revAmt: 20 },
+    "Ring bells":    { wave: "sine", atk: 0, dec: 700, sus: 0, rel: 900, mfxType: "ring", mfxAmt: 60, revType: "plate", revAmt: 35 },
+    "Robot voice":   { wave: "sawtooth", atk: 10, dec: 200, sus: 70, rel: 120, cutoff: 60, mfxType: "robot", mfxAmt: 80, dlyType: "slap", dlyAmt: 20 },
+    "Funky wah":     { wave: "sawtooth", atk: 5, dec: 200, sus: 60, rel: 120, cutoff: 80, mfxType: "wah", mfxAmt: 85, drvType: "overdrive", drvAmt: 25, revType: "room", revAmt: 15 },
+    "Phased pad":    { atk: 400, dec: 800, sus: 70, rel: 1800, mfxType: "phaser", mfxAmt: 80, revType: "hall", revAmt: 40, enhType: "wide", enhAmt: 50 },
+    "Crushed chip":  { wave: "square", atk: 0, dec: 120, sus: 30, rel: 60, drvType: "crush", drvAmt: 60, dlyType: "slap", dlyAmt: 20 },
+    "Octave fuzz":   { atk: 5, dec: 300, sus: 60, rel: 200, drvType: "octave", drvAmt: 50, revType: "room", revAmt: 20 },
+    "Sparkle bells": { wave: "sine", atk: 0, dec: 600, sus: 10, rel: 900, enhType: "exciter", enhAmt: 60, dlyType: "pingpong", dlyAmt: 25, revType: "plate", revAmt: 30 },
+    "Warm bass":     { atk: 5, dec: 300, sus: 60, rel: 150, cutoff: 50, enhType: "warmth", enhAmt: 70, drvType: "tape", drvAmt: 30 },
+  });
   const FACTORY_PATTERNS = {
     "Primes from 2":               {},
+    // Exotic scales
+    "Hijaz primes":                { mode: "digits", scale: "phrygDom", tempo: 240, start: 1009, octaves: 2 },
+    "Persian Fibonacci":           { mode: "digits", source: "fib", scale: "persian", tempo: 220, start: 1, octaves: 2 },
+    "Bebop π":                     { mode: "digits", source: "pi", scale: "bebopDom", tempo: 360, start: 1, octaves: 2, dir: "updown" },
+    "Iwato rain":                  { mode: "digits", scale: "iwato", tempo: 300, start: 2003, octaves: 3, dir: "random" },
+    "Pelog gamelan":               { source: "stern", mode: "mod", scale: "pelog", octaves: 2, tempo: 320, start: 0 },
+    "Double harmonic e":           { mode: "digits", source: "e", scale: "doubleHarm", tempo: 200, start: 1, octaves: 2, voices: 2 },
+    "Diminished primes":           { mode: "digits", scale: "dimHW", tempo: 280, start: 101, octaves: 2 },
+    "Messiaen √2":                 { mode: "digits", source: "sqrt2", scale: "messiaen3", tempo: 180, start: 1, octaves: 2 },
     "Prime pentatonic":            { mode: "digits", scale: "pentaMaj", tempo: 200, start: 1009, octaves: 2 },
     "Primes, two octaves":         { mode: "digits", tempo: 260, octaves: 2 },
     "A million and up":            { mode: "digits", scale: "dorian", tempo: 300, start: 1000000 },
@@ -2940,7 +3282,7 @@ button { touch-action: manipulation; }
     "Powers of 2":                 { source: "pow2", mode: "digits", scale: "minor", octaves: 2, dir: "updown", tempo: 420, start: 0 },
     "Tribonacci":                  { source: "tribonacci", mode: "digits", scale: "harmonic", octaves: 2, tempo: 340, start: 0 },
   };
-  // A factory patch is [sound, pattern, volume if not the default].
+  // A factory patch is [sound, pattern, volume if not the default, other settings it adds (optional)].
   const FACTORY_PATCHES = {
     "Init":                   ["Soft triangle", "Primes from 2"], // every setting at its default: a clean slate
     "Prime bells":            ["Prime bells", "Prime pentatonic"], // what the page opens with
@@ -2990,6 +3332,25 @@ button { touch-action: manipulation; }
     "Bell organ":             ["Glass organ", "Bell numbers", 60],
     "Doubling saws":          ["Fat saws", "Powers of 2", 55],
     "Tribonacci brass":       ["Soft brass", "Tribonacci", 60],
+    // Newer effects and exotic scales
+    "Fuzz primes":            ["Fuzz lead", "Minor run", 55],
+    "Rotary blues":           ["Rotary organ", "Blues chords", 60],
+    "Ring bells":             ["Ring bells", "Prime pentatonic"],
+    "Robot Collatz":          ["Robot voice", "Collatz hailstones", 55],
+    "Hijaz wah":              ["Funky wah", "Hijaz primes", 55],
+    "Phased Persian":         ["Phased pad", "Persian Fibonacci", 65],
+    "Crushed bebop π":        ["Crushed chip", "Bebop π", 55],
+    "Iwato fuzz":             ["Octave fuzz", "Iwato rain", 60],
+    "Sparkle pelog":          ["Sparkle bells", "Pelog gamelan"],
+    "Warm diminished":        ["Warm bass", "Diminished primes", 60],
+    "Messiaen glass":         ["Glass organ", "Messiaen √2", 60],
+    "Double harmonic e":      ["Kalimba", "Double harmonic e"],
+    // Counterpoint: osc 2 answers the melody
+    "Prime counterpoint":     ["Music box", "Primes from 2", null, { cp: "on", wave2: "triangle", vol2: 70, pan1: -25, pan2: 25 }],
+    "Prime canon":            ["Pluck", "Prime pentatonic", null, { cp: "on", cpMode: "canon", cpLag: 4, cpSide: "above", cpInt: 7, wave2: "sine", vol2: 60, pan1: -35, pan2: 35 }],
+    "Mirror Fibonacci":       ["Marimba", "Fibonacci spiral", null, { cp: "on", cpMode: "contrary", cpInt: 7, wave2: "triangle", vol2: 70, a2atk: 0, a2dec: 280, a2sus: 0, a2rel: 120 }],
+    "Parallel sixths":        ["Floating bell", "Primes, two octaves", null, { cp: "on", cpMode: "parallel", cpInt: 5, wave2: "sine", vol2: 65 }],
+    "Hijaz pedal":            ["Soft brass", "Hijaz primes", 60, { cp: "on", cpMode: "oblique", cpInt: 7, cpEvery: 2, wave2: "triangle", vol2: 75, a2atk: 60, a2dec: 400, a2sus: 70, a2rel: 300 }],
   };
   const MEM = {
     patch:   { label: "Patch", store: "prime-melodies-patches", keys: KEYS, factory: {},
@@ -3000,8 +3361,8 @@ button { touch-action: manipulation; }
                note: "Saves the source, start, mapping, scale, arpeggio, octaves, notes at once and tempo." },
   };
   // A stored patch is { values, sound, pattern }: every setting, plus the sound and pattern it was built from (or null).
-  Object.entries(FACTORY_PATCHES).forEach(([name, [snd, pat, vol]]) => {
-    MEM.patch.factory[name] = { values: { ...FACTORY_SOUNDS[snd], ...FACTORY_PATTERNS[pat], ...(vol ? { vol } : {}) }, sound: "f:" + snd, pattern: "f:" + pat };
+  Object.entries(FACTORY_PATCHES).forEach(([name, [snd, pat, vol, extra]]) => {
+    MEM.patch.factory[name] = { values: { ...FACTORY_SOUNDS[snd], ...FACTORY_PATTERNS[pat], ...(vol ? { vol } : {}), ...(extra || {}) }, sound: "f:" + snd, pattern: "f:" + pat };
   });
   const OLD_STORE = "prime-melody-presets"; // before the split, saved patches held the whole board under this key
   const itemValues = (kind, item) => (kind === "patch" ? item.values : item);
@@ -3045,7 +3406,7 @@ button { touch-action: manipulation; }
     showMem(kind);
   }
   function markEdited(k) {
-    const kinds = k === "vol" || k === "seq2" ? ["patch"] : PATTERN_KEYS.includes(k) ? ["pattern", "patch"] : ["sound", "patch"];
+    const kinds = k === "vol" || k === "seq2" || k.startsWith("cp") ? ["patch"] : PATTERN_KEYS.includes(k) ? ["pattern", "patch"] : ["sound", "patch"];
     kinds.forEach(kind => { const m = MEM[kind]; if (m.loaded && !m.edited) { m.edited = true; showMem(kind); } });
   }
 
@@ -3164,6 +3525,11 @@ button { touch-action: manipulation; }
       dlyType: pick(opts("dlyType")), dlyAmt: chance(0.5) ? r(10, 45) : 0,
       revType: pick(opts("revType")), revAmt: chance(0.7) ? r(10, 50) : 0,
       choType: pick(opts("choType")), choAmt: chance(0.3) ? r(20, 60) : 0,
+      drvType: pick(opts("drvType")), drvAmt: chance(0.15) ? r(10, 60) : 0,
+      mfxType: pick(opts("mfxType")), mfxAmt: chance(0.2) ? r(20, 70) : 0,
+      enhType: pick(opts("enhType")), enhAmt: chance(0.25) ? r(15, 60) : 0,
+      ...(v.wave !== "drums" && v.wave2 !== "off" && chance(0.25)
+        ? { cp: "on", cpMode: pick(opts("cpMode")), cpSide: pick(opts("cpSide")), cpInt: +pick(opts("cpInt")), cpEvery: pick([1, 1, 1, 2, 4]), cpLag: r(1, 6), pitch2: 0 } : {}),
       vol: state.vol,
     });
     return v;
@@ -3465,6 +3831,34 @@ button { touch-action: manipulation; }
     if (!shiftActive({ ...v, shiftPat: cleanPat(v.shiftPat) })) v.shiftX = r(3, 8);
     setShift(v);
   }
+  const CP_NOTES = {
+    free: "Free: picks each note by the rules of counterpoint. It moves against the melody when it can, prefers 3rds and 6ths, moves by small steps, and never runs in parallel 5ths or octaves. The distance is where it likes to sit.",
+    parallel: "Parallel: always the same number of scale steps away, like a harmony part. 3rds and 6ths sound sweetest.",
+    contrary: "Contrary: the melody turned upside down. When the melody goes up, this goes down by the same number of scale steps.",
+    oblique: "Oblique: holds one note while the melody moves, and only moves when the two would clash. A pedal that walks.",
+    canon: "Canon: the melody itself, a few steps later and the chosen distance away, like a round.",
+  };
+  function drawCp() {
+    const on = state.cp === "on";
+    $("cpOpen").querySelector(".led").classList.toggle("on", on);
+    $("cpFor").textContent = !on ? "Off: osc 2 plays the melody with osc 1."
+      : seq2On() ? "Seq 2 is unlocked and playing osc 2. Lock it to hear the counterpoint."
+      : state.wave2 === "off" ? "Osc 2 is off. Pick a waveform for it to hear the counterpoint."
+      : "On: osc 1 plays seq 1's melody, osc 2 plays the counter line. On the roll it shows as outlines.";
+    $("cpModeNote").textContent = CP_NOTES[state.cpMode] || "";
+    $("cpLagBox").classList.toggle("dim", state.cpMode !== "canon");
+  }
+  function randomCp() {
+    const pick = a => a[Math.floor(Math.random() * a.length)];
+    const v = { cpMode: pick(["free", "free", "parallel", "contrary", "oblique", "canon"]), cpSide: pick(["below", "above"]), cpInt: pick([2, 4, 5, 5, 7]),
+      cpEvery: pick([1, 1, 1, 2, 2, 4]), cpLag: pick([1, 2, 3, 4, 4, 8]), cp: "on" };
+    Object.entries(v).forEach(([k, x]) => { const el = $(k); el.value = String(x); fire(el, "change"); });
+  }
+  function initCp() {
+    $("cpOpen").addEventListener("click", () => { drawCp(); $("cpDrawer").showModal(); });
+    $("cpClose").addEventListener("click", () => $("cpDrawer").close());
+    $("cpRandom").addEventListener("click", randomCp);
+  }
   function initShift() {
     $("shiftOpen").addEventListener("click", () => { drawShift(); $("shiftDrawer").showModal(); });
     $("shiftClose").addEventListener("click", () => $("shiftDrawer").close());
@@ -3562,7 +3956,7 @@ button { touch-action: manipulation; }
     const panel = document.querySelector(".module.seq");
     panel.classList.toggle("edit2", editSeq === 2);
     panel.querySelector(".mlabel").textContent = `Sequencer ${editSeq}`;
-    $("seqHint").textContent = two
+    $("seqHint").textContent = cpActive() ? "Counterpoint: seq 1 plays osc 1, osc 2 answers it" : two
       ? (state.wave2 === "off" ? "Unlocked, but osc 2 is off" : `Unlocked · seq 1 → osc 1 · seq 2 → osc 2 · sounds → osc ${editSeq}`)
       : editSeq === 2 ? "Locked: seq 2 is silent, osc 2 follows seq 1. Unlock to hear it" : "Locked: seq 1 plays both oscillators";
   }
@@ -3575,6 +3969,7 @@ button { touch-action: manipulation; }
   }
   function toggleSeq2() {
     state.seq2 = seq2On() ? "off" : "on"; touched();
+    if (seq2On() && state.cp === "on") { state.cp = "off"; $("cp").value = "off"; syncAll(); } // seq 2 takes osc 2 back
     markEdited("seq2");
     if (seq2On()) setEditSeq(2);
     if (playing) stream2 = seq2On() ? makeStream(2) : null; else loadPreview();
@@ -3956,7 +4351,7 @@ button { touch-action: manipulation; }
   buildControls();
   initKnobs(); initSteppers(); initBanks(); initOutputs();
   $("oeisList").innerHTML = Object.values(OEIS).map(q => `<li><a href="https://oeis.org/${q.a}" target="_blank" rel="noopener">${q.a}</a> <b>${q.label}:</b> ${q.info}</li>`).join("");
-  wireSettings(); wireDialogs(); initFormula(); initText(); initTranspose(); initSettings(); initSeq(); initTargets(); initSkip(); initShift(); initUndo(); initDock(); initView();
+  wireSettings(); wireDialogs(); initFormula(); initText(); initTranspose(); initSettings(); initSeq(); initTargets(); initSkip(); initShift(); initCp(); initUndo(); initDock(); initView();
   initMemory();
   buildKeyboard();
   updateHint();
