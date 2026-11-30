@@ -458,6 +458,26 @@ body.simple .dlg .msg { color: var(--s-accent2); }
   body.simple .dock .dnote { background: var(--s-bg); color: var(--s-ink); font-family: var(--body); font-weight: 600; text-shadow: none; box-shadow: none; border: 1px solid var(--s-line); border-radius: 8px; }
   body.simple .room { padding: 16px 16px calc(80px + env(safe-area-inset-bottom, 0px)); }
 }
+/* Phone on its side: the same play bar, as a rail down the left edge. */
+@media (orientation: landscape) and (max-height: 500px) and (min-width: 641px) {
+  .room, body.simple .room { padding-left: calc(96px + env(safe-area-inset-left, 0px)); }
+  #undoBtn { display: none; } /* the rail has it */
+  .mem[data-kind="patch"] { flex-basis: 100%; } /* patch on its own row, sound and pattern share the next, so nothing runs off the edge */
+  .dock {
+    display: flex; flex-direction: column; justify-content: center; gap: 8px;
+    position: fixed; left: 0; top: 0; bottom: 0; z-index: 20; width: calc(88px + env(safe-area-inset-left, 0px));
+    padding: max(10px, env(safe-area-inset-top, 0px)) 8px max(10px, env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-left, 0px));
+    background: linear-gradient(90deg, #23272F, #2D313B); border-right: 1px solid #0B0C0F;
+    box-shadow: 8px 0 24px rgba(0, 0, 0, 0.45);
+  }
+  .dock .hw { min-height: 44px; padding: 0 6px; font-size: 0.74rem; justify-content: center; }
+  .dock .dplay { min-height: 64px; font-size: 0.86rem; flex-direction: column; gap: 4px; }
+  .dock .dnote { height: 44px; line-height: 42px; text-align: center; font-size: 1rem; padding: 0 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dock .dnote.rest { opacity: 0.4; }
+  body.simple .dock { background: var(--s-surface); border-right-color: var(--s-line); box-shadow: 6px 0 18px rgba(0, 0, 0, 0.12); }
+  body.simple .dock .dplay { background: var(--s-accent); border-color: var(--s-accent); color: var(--s-surface); font-weight: 600; }
+  body.simple .dock .dnote { background: var(--s-bg); color: var(--s-ink); font-family: var(--body); font-weight: 600; text-shadow: none; box-shadow: none; border: 1px solid var(--s-line); border-radius: 8px; }
+}
 @media (max-width: 380px) {
   .readout { grid-template-columns: 1fr; }
   .dock .dplay { min-width: 0; }
