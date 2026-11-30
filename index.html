@@ -226,6 +226,27 @@ dialog.drawer[open] { animation: slidein 0.18s ease-out; }
 #fdPrev { font-size: 0.82rem; padding: 6px 10px; white-space: normal; text-align: left; word-spacing: 0.35em; overflow-wrap: anywhere; min-height: 2.1em; }
 .fdex { display: flex; flex-wrap: wrap; gap: 6px; }
 .skipbtn { width: 100%; }
+.morphwrap { display: grid; justify-items: center; gap: 4px; }
+.morphring { width: min(220px, 70vw); height: auto; display: block; }
+.morphring .track { fill: none; stroke: var(--seam); stroke-width: 6; }
+.morphring .trail { fill: none; stroke: var(--scr-cyan); stroke-width: 6; stroke-linecap: round; opacity: 0.55; }
+.morphring .slot { fill: var(--module); stroke: var(--silk-dim); stroke-width: 2; }
+.morphring .slot.full { stroke: var(--scr-amber); }
+.morphring .slot.near { fill: var(--scr-amber); }
+.morphring .num { font: 700 15px var(--display); fill: var(--silk); text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+.morphring .slot.near + .num { fill: var(--room); }
+.morphring .head { fill: var(--scr-cyan); stroke: var(--room); stroke-width: 2; }
+.morphring .ctr { font: 600 11px var(--body); fill: var(--silk-dim); text-anchor: middle; dominant-baseline: central; }
+.morphring.off { opacity: 0.45; }
+.morphslots { display: grid; gap: 6px; }
+.mrow { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto auto minmax(0, 9rem); align-items: center; gap: 6px; }
+.mrow.unused { opacity: 0.45; }
+.mrow .mnum { font: 700 0.85rem var(--display); color: var(--scr-amber); text-align: center; }
+.mrow .mname { font: 500 0.82rem var(--body); color: var(--silk); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mrow .mname.empty { color: var(--silk-dim); font-style: italic; }
+.mrow select { font-size: 0.78rem; padding: 4px 6px; min-width: 0; width: 100%; }
+.mrow .hw { padding: 5px 8px; font-size: 0.66rem; }
+@media (max-width: 480px) { .mrow { grid-template-columns: 22px minmax(0, 1fr) auto auto; } .mrow select { grid-column: 2 / -1; } }
 .skiphead { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .skipfor { font: 500 0.8rem var(--body); color: var(--silk-dim); }
 .skipstrip { display: grid; gap: 6px; }
@@ -695,6 +716,7 @@ button { touch-action: manipulation; }
           <button id="skipOpen" class="hw skipbtn" type="button"><span class="led"></span>Skip beat…</button>
           <button id="shiftOpen" class="hw skipbtn" type="button"><span class="led"></span>Shift beat…</button>
           <button id="swayOpen" class="hw skipbtn" type="button"><span class="led"></span>Sway beat…</button>
+          <button id="morphOpen" class="hw skipbtn" type="button"><span class="led"></span>Sound morph…</button>
           <div class="tpose" role="group" aria-label="Transpose">
             <span class="mini">Transpose</span>
             <button type="button" class="hw" data-tp="-12" title="Down an octave">Oct −</button>
@@ -1125,11 +1147,43 @@ button { touch-action: manipulation; }
 
       <h3>Rhythm</h3>
       <div class="bank grid4" data-for="cpEvery" data-label="A new note every"></div>
-      <p class="note-text">Longer values hold each counter note, so osc 2 moves slower than the melody.</p>
+      <p class="note-text">Longer values hold each counter note, so osc 3 moves slower than the melody.</p>
       <div id="cpLagBox">
         <div class="bank grid4" data-for="cpLag" data-label="Canon: steps behind"></div>
       </div>
-      <p class="note-text">Osc 2 keeps its own waveform, envelope, level and pan, and its PITCH knob still moves the whole line.</p>
+      <p class="note-text">Osc 3 keeps its own waveform, level and pan, and its PITCH knob still moves the whole line.</p>
+    </div>
+  </dialog>
+  <dialog id="morphDrawer" class="drawer" aria-labelledby="morphTitle">
+    <div class="dlg">
+      <div class="dlg-head">
+        <h2 id="morphTitle">Sound morph</h2>
+        <div class="dlg-actions"><button id="morphRandom" class="hw" type="button">Random</button><button id="morphClose" class="hw" type="button">Close</button></div>
+      </div>
+      <p class="note-text">Store up to four sounds. While it plays, the board travels from one to the next around the circle, like keyframes: knobs glide, switches flip halfway.</p>
+      <div class="bank grid4" data-for="morph" data-label="Sounds in the circle"></div>
+      <div class="morphwrap">
+        <svg id="morphRing" class="morphring" viewBox="0 0 200 200" role="img" aria-label="Where the sound is between the stored sounds"></svg>
+        <p id="morphNow" class="note-text"></p>
+      </div>
+
+      <h3>Sounds</h3>
+      <div id="morphSlots" class="morphslots"></div>
+      <p class="note-text">Store puts the board's sound in that slot. Load puts a slot's sound back on the board, to change it and store it again (turn the circle off first, or it keeps moving).</p>
+
+      <h3>Timing</h3>
+      <div class="stepper" data-for="morphTime" data-label="Each move takes"></div>
+      <label class="lcdfield skipchance" for="morphGlide"><span class="mini">Glide <output data-for="morphGlide"></output></span>
+        <input id="morphGlide" type="range" min="0" max="100" step="1" value="100"></label>
+      <p class="note-text">At 100% the sound is always on the move. Lower, it rests on each sound and then moves. At 0% it jumps.</p>
+      <p id="morphMoving" class="note-text"></p>
+
+      <div hidden>
+        <select id="morph"><option value="off" data-short="OFF">Off</option><option value="2" data-short="1 ↔ 2">Two sounds</option><option value="3" data-short="1 → 3">Three sounds</option><option value="4" data-short="1 → 4">Four sounds</option></select>
+        <select id="morphTime"><option value="s4" data-short="4 STEPS">4 steps</option><option value="s8" data-short="8 STEPS">8 steps</option><option value="s16" data-short="16 STEPS">16 steps</option><option value="s32" data-short="32 STEPS">32 steps</option><option value="s64" data-short="64 STEPS">64 steps</option><option value="s128" data-short="128 STEPS">128 steps</option><option value="t1" data-short="1 SEC">1 second</option><option value="t2" data-short="2 SEC">2 seconds</option><option value="t5" data-short="5 SEC">5 seconds</option><option value="t10" data-short="10 SEC">10 seconds</option><option value="t30" data-short="30 SEC">30 seconds</option><option value="t60" data-short="60 SEC">60 seconds</option></select>
+        <input id="morphA" type="hidden" value=""><input id="morphB" type="hidden" value=""><input id="morphC" type="hidden" value=""><input id="morphD" type="hidden" value="">
+      </div>
+      <div class="dlg-actions"><button id="morphClear" class="hw" type="button">Clear all</button></div>
     </div>
   </dialog>
   <dialog id="skipDrawer" class="drawer" aria-labelledby="skipTitle">
@@ -1467,6 +1521,10 @@ button { touch-action: manipulation; }
   state.seq2 = "off";
   // Counterpoint: osc 2 plays its own line against sequencer 1's melody (see counterStep).
   Object.assign(state, { cp: "off", cpMode: "free", cpSide: "below", cpInt: 5, cpEvery: 1, cpLag: 4 });
+  // Sound morph: up to four stored sounds (morphA..morphD, each a JSON string { n: name, v: settings that differ
+  // from DEFAULTS }) that the board travels between, around a circle. morph is how many are in use ("off", "2", "3", "4"),
+  // morphTime how long each move takes (sN = N steps, tN = N seconds), morphGlide how much of that time is spent moving.
+  Object.assign(state, { morph: "off", morphTime: "s16", morphGlide: 100, morphA: "", morphB: "", morphC: "", morphD: "" });
   const DEFAULTS = Object.freeze({ ...state }); // a patch only needs the keys it changes
   const KEYS = Object.keys(state);
 
@@ -1488,7 +1546,7 @@ button { touch-action: manipulation; }
     pitch2: v => `${v > 0 ? "+" : ""}${v} ST`, fine2: v => `${v > 0 ? "+" : ""}${v} CT`,
     pitch1: v => `${v > 0 ? "+" : ""}${v} ST`, fine1: v => `${v > 0 ? "+" : ""}${v} CT`,
     drumVol: v => `${v}%`, drumSend: v => `${v}%`, gmVol: v => `${v}%`, gmSend: v => `${v}%`, gmPan: v => (v === 0 ? "C" : v < 0 ? `L${-v}` : `R${v}`), drumPan: v => (v === 0 ? "C" : v < 0 ? `L${-v}` : `R${v}`),
-    vol3: pct, send3: pct, subVol: pct, noiseVol: pct, pan3: v => (v === 0 ? "C" : v < 0 ? `L${-v}` : `R${v}`),
+    vol3: pct, send3: pct, subVol: pct, noiseVol: pct, morphGlide: pct, pan3: v => (v === 0 ? "C" : v < 0 ? `L${-v}` : `R${v}`),
     pitch3: v => `${v > 0 ? "+" : ""}${v} ST`, fine3: v => `${v > 0 ? "+" : ""}${v} CT`,
   };
 
@@ -3236,6 +3294,7 @@ button { touch-action: manipulation; }
   function restart() {
     stop();
     stream = makeStream(1); stream2 = seq2On() ? makeStream(2) : null; stepCounts = { 1: 0, 2: 0 };
+    morphPos = 0; morphLast = null;
     history.length = 0; preview = false; lastTermShown = null;
     play();
   }
@@ -3684,6 +3743,7 @@ button { touch-action: manipulation; }
       }
       if (changed) { showCurrent(current); draw(); }
     }
+    morphTick();
     showMods();
     requestAnimationFrame(frame);
   }
@@ -3725,6 +3785,9 @@ button { touch-action: manipulation; }
         syncSeqUI(); drawCp(); if (!playing) loadPreview();
         break;
       case "cpMode": case "cpSide": case "cpInt": case "cpEvery": case "cpLag": drawCp(); if (!playing) loadPreview(); break;
+      case "morph": morphStart(); drawMorph(); break;
+      case "morphTime": case "morphGlide": drawMorph(); break;
+      case "morphA": case "morphB": case "morphC": case "morphD": morphCache.clear(); drawMorph(); break;
       case "dlyType": buildFx("dly"); updateDelayTime(); syncAll(); break;
       case "dlyDiv": updateDelayTime(); break;
       case "revType": buildFx("rev"); break;
@@ -3798,7 +3861,7 @@ button { touch-action: manipulation; }
 
   // ---------- memory: sounds, patterns and patches (a patch is the whole board). Saved ones live in localStorage. ----------
   const PATTERN_KEYS = ["skipMode", "skipProb", "skipPat", "skipX", "skipY", "shiftProb", "shiftPat", "shiftX", "shiftY", "shiftSize", "shiftUnit", "shiftDist", "shiftDir", "swayProb", "swayPat", "swayX", "swayY", "swayVol", "swayPan", "swayPanDir", "source", "text", "formula", "start", "transpose", "mode", "scale", "dir", "voices", "octaves", "tempo"];
-  const SOUND_KEYS = KEYS.filter(k => !PATTERN_KEYS.includes(k) && k !== "vol" && k !== "seq2" && !k.startsWith("s2") && !k.startsWith("cp"));
+  const SOUND_KEYS = KEYS.filter(k => !PATTERN_KEYS.includes(k) && k !== "vol" && k !== "seq2" && !k.startsWith("s2") && !k.startsWith("cp") && !k.startsWith("morph"));
   // Factory sounds and patterns list only what differs from DEFAULTS.
   const FACTORY_SOUNDS = {
     "Soft triangle":  {},
@@ -4060,7 +4123,7 @@ button { touch-action: manipulation; }
     showMem(kind);
   }
   function markEdited(k) {
-    const kinds = k === "vol" || k === "seq2" || k.startsWith("cp") ? ["patch"] : PATTERN_KEYS.includes(k) ? ["pattern", "patch"] : ["sound", "patch"];
+    const kinds = k === "vol" || k === "seq2" || k.startsWith("cp") || k.startsWith("morph") ? ["patch"] : PATTERN_KEYS.includes(k) ? ["pattern", "patch"] : ["sound", "patch"];
     kinds.forEach(kind => { const m = MEM[kind]; if (m.loaded && !m.edited) { m.edited = true; showMem(kind); } });
   }
 
@@ -4196,6 +4259,7 @@ button { touch-action: manipulation; }
       // the rhythm tricks: skip, shift and sway beats, each now and then
       ...(chance(0.35) ? skipVals() : {}), ...(chance(0.3) ? shiftVals() : {}), ...(chance(0.3) ? swayVals() : {}),
       vol: state.vol,
+      morph: "off", morphTime: state.morphTime, morphGlide: state.morphGlide, morphA: state.morphA, morphB: state.morphB, morphC: state.morphC, morphD: state.morphD,
     });
     return v;
   }
@@ -4231,7 +4295,7 @@ button { touch-action: manipulation; }
     const clean = {};
     KEYS.forEach(k => {
       if (!(k in raw) || typeof raw[k] !== typeof DEFAULTS[k]) return;
-      clean[k] = typeof raw[k] === "string" ? raw[k].slice(0, 2000) : raw[k];
+      clean[k] = typeof raw[k] === "string" ? raw[k].slice(0, /^morph[A-D]$/.test(k) ? 20000 : 2000) : raw[k];
     });
     applyValues("patch", { ...DEFAULTS, ...clean });
     ["patch", "sound", "pattern"].forEach(kind => { MEM[kind].loaded = null; MEM[kind].edited = false; showMem(kind); });
@@ -4378,6 +4442,185 @@ button { touch-action: manipulation; }
       inp.addEventListener("change", () => commitText(inp.value));
       inp.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); commitText(inp.value); } });
     });
+  }
+
+  // ---------- sound morph: the board travels between up to four stored sounds, around a circle ----------
+  // Only settings that differ between the sounds in use are driven; the rest stay free to turn by hand.
+  // Numbers glide (with an ease in and out), switches and lists flip halfway through each move.
+  const MORPH_SLOTS = ["morphA", "morphB", "morphC", "morphD"];
+  const escapeHtml = t => String(t).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  const morphCache = new Map(); // slot string -> { name, vals } (or null)
+  let morphPos = 0, morphLast = null, morphApplied = 0;
+  const morphCount = () => (state.morph === "off" ? 0 : +state.morph);
+  function morphSlot(i) {
+    const str = state[MORPH_SLOTS[i]];
+    if (!str) return null;
+    if (morphCache.has(str)) return morphCache.get(str);
+    let out = null;
+    try {
+      const o = JSON.parse(str), raw = legacyDrums(o && typeof o.v === "object" && o.v ? o.v : {});
+      out = { name: typeof o.n === "string" ? o.n.slice(0, 60) : "Sound", vals: Object.fromEntries(SOUND_KEYS.map(k => [k, soundVal(raw, k)])) };
+    } catch { out = null; }
+    morphCache.set(str, out);
+    return out;
+  }
+  // A slot holds only what differs from DEFAULTS, so a shared link stays short.
+  const packSound = (name, vals) => JSON.stringify({ n: name, v: Object.fromEntries(SOUND_KEYS.filter(k => vals[k] !== DEFAULTS[k]).map(k => [k, vals[k]])) });
+  const boardSound = () => Object.fromEntries(SOUND_KEYS.map(k => [k, state[k]]));
+  function setSlot(i, str) {
+    const k = MORPH_SLOTS[i];
+    state[k] = str; $(k).value = str;
+    morphCache.clear(); markEdited(k); touched(); drawMorph();
+  }
+  function morphMoving(n = morphCount()) {
+    const s = Array.from({ length: n }, (_, i) => morphSlot(i));
+    if (n < 2 || s.some(x => !x)) return [];
+    return SOUND_KEYS.filter(k => s.some(x => x.vals[k] !== s[0].vals[k]));
+  }
+  // Turning the circle on fills the slots it needs from the board, so it always has something to travel between.
+  function morphStart() {
+    morphPos = 0; morphLast = null;
+    for (let i = 0; i < morphCount(); i++) if (!morphSlot(i)) { const k = MORPH_SLOTS[i]; state[k] = packSound("Board", boardSound()); $(k).value = state[k]; }
+    morphCache.clear();
+    morphApply();
+  }
+  const morphSecs = () => { const v = state.morphTime, n = parseFloat(v.slice(1)) || 16; return v[0] === "t" ? n : n * 60 / state.tempo; };
+  // Where on the circle the sound is: leg i (slot i to slot i+1) and how far along it, 0..1 after glide and easing.
+  function morphPlace() {
+    const n = morphCount(), i = Math.floor(morphPos) % n, f = morphPos - Math.floor(morphPos), g = state.morphGlide / 100;
+    const x = g <= 0 ? 0 : Math.max(0, (f - (1 - g)) / g);
+    return { n, i, j: (i + 1) % n, e: (1 - Math.cos(Math.PI * Math.min(1, x))) / 2 };
+  }
+  function morphApply() {
+    const n = morphCount(), keys = morphMoving(n);
+    if (!keys.length) return;
+    const { i, j, e } = morphPlace(), a = morphSlot(i).vals, b = morphSlot(j).vals;
+    const knobs = [];
+    let flipped = false;
+    keys.forEach(k => {
+      let v;
+      if (typeof DEFAULTS[k] === "number") {
+        const el = $(k), step = el && +el.step > 0 ? +el.step : 1;
+        v = Math.round((a[k] + (b[k] - a[k]) * e) / step) * step;
+      } else v = e < 0.5 ? a[k] : b[k];
+      if (state[k] === v) return;
+      state[k] = v;
+      if ($(k)) $(k).value = v;
+      onSetting(k); markEdited(k);
+      if (typeof v === "number") knobs.push(k); else flipped = true;
+    });
+    if (flipped) { syncAll(); drawEnvelope(); }
+    else knobs.forEach(k => document.querySelectorAll(`.knob[data-for="${k}"]`).forEach(syncKnob));
+  }
+  function morphTick() {
+    const n = morphCount();
+    if (!n || !ctx || !playing) { morphLast = null; if ($("morphDrawer").open && n) drawRing(); return; }
+    const now = ctx.currentTime;
+    if (morphLast !== null) morphPos = (morphPos + Math.min(0.25, Math.max(0, now - morphLast)) / Math.max(0.05, morphSecs())) % n;
+    morphLast = now;
+    if (now - morphApplied >= 0.04) { morphApplied = now; morphApply(); } // about 25 times a second is smooth enough
+    if ($("morphDrawer").open) drawRing();
+  }
+
+  const MORPH_NAMES = {
+    wave: "Osc 1 wave", pitch1: "Osc 1 pitch", fine1: "Osc 1 fine", vol1: "Osc 1 level", pan1: "Osc 1 pan", send1: "Osc 1 FX send",
+    wave2: "Osc 2 wave", pitch2: "Osc 2 pitch", fine2: "Osc 2 fine", vol2: "Osc 2 level", pan2: "Osc 2 pan", send2: "Osc 2 FX send",
+    wave3: "Osc 3 wave", pitch3: "Osc 3 pitch", fine3: "Osc 3 fine", vol3: "Osc 3 level", pan3: "Osc 3 pan", send3: "Osc 3 FX send",
+    atk: "Attack", dec: "Decay", sus: "Sustain", rel: "Release", a2atk: "Osc 2 attack", a2dec: "Osc 2 decay", a2sus: "Osc 2 sustain", a2rel: "Osc 2 release",
+    sub: "Sub", subWave: "Sub wave", subVol: "Sub level", noise: "Noise", noiseVol: "Noise level",
+    drums: "Drums", kit: "Drum kit", drumVol: "Drum level", drumPan: "Drum pan", drumSend: "Drum FX send",
+    gm: "GM", gmInst: "GM instrument", gmVol: "GM level", gmPan: "GM pan", gmSend: "GM FX send",
+    ftype: "Filter type", cutoff: "Cutoff", res: "Resonance", famt: "Filter env", fatk: "Filter attack", fdec: "Filter decay", fsus: "Filter sustain", frel: "Filter release",
+    l1dest: "Mod 1 targets", l1shape: "Mod 1 shape", l1rate: "Mod 1 rate", l1depth: "Mod 1 depth", l2dest: "Mod 2 targets", l2shape: "Mod 2 shape", l2rate: "Mod 2 rate", l2depth: "Mod 2 depth",
+    dlyType: "Delay type", dlyAmt: "Delay", dlyDiv: "Delay time", revType: "Reverb type", revAmt: "Reverb", choType: "Chorus type", choAmt: "Chorus",
+    drvType: "Drive type", drvAmt: "Drive", mfxType: "Mod FX type", mfxAmt: "Mod FX", enhType: "Enhance type", enhAmt: "Enhance",
+  };
+  // The circle: one dot per sound in use, clockwise from the top, and a cyan head that sits on a dot and then sweeps to the next.
+  function drawRing() {
+    const svg = $("morphRing"), n = morphCount(), shown = n || 4, R = 72, C = 100;
+    const pt = a => [C + R * Math.cos((a - 90) * Math.PI / 180), C + R * Math.sin((a - 90) * Math.PI / 180)];
+    const full = Array.from({ length: shown }, (_, i) => !!morphSlot(i));
+    let head = "", trail = "", near = -1;
+    if (n >= 2) {
+      const { i, e } = morphPlace(), at = 360 * (i + e) / n;
+      near = e < 0.5 ? i : (i + 1) % n;
+      const [hx, hy] = pt(at), from = 360 * i / n, [fx, fy] = pt(from);
+      if (at - from > 0.5) trail = `<path class="trail" d="M${fx.toFixed(1)} ${fy.toFixed(1)} A${R} ${R} 0 ${at - from > 180 ? 1 : 0} 1 ${hx.toFixed(1)} ${hy.toFixed(1)}"/>`;
+      head = `<circle class="head" cx="${hx.toFixed(1)}" cy="${hy.toFixed(1)}" r="8"/>`;
+    }
+    const dots = full.map((f, i) => { const [x, y] = pt(360 * i / shown); return `<circle class="slot${f ? " full" : ""}${i === near ? " near" : ""}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="15"/><text class="num" x="${x.toFixed(1)}" y="${y.toFixed(1)}">${i + 1}</text>`; }).join("");
+    const mid = !n ? "Off" : playing ? "" : "Press play";
+    svg.innerHTML = `<circle class="track" cx="${C}" cy="${C}" r="${R}"/>${trail}${dots}${head}<text class="ctr" x="${C}" y="${C}">${mid}</text>`;
+    svg.classList.toggle("off", !n);
+    if (n >= 2) {
+      const { i, j, e } = morphPlace(), a = morphSlot(i), b = morphSlot(j);
+      $("morphNow").textContent = a && b ? (e <= 0 ? `On ${i + 1} · ${a.name}` : e >= 1 ? `On ${j + 1} · ${b.name}` : `${i + 1} → ${j + 1} · ${Math.round(e * 100)}%`) : "";
+    } else $("morphNow").textContent = "";
+  }
+  function soundOptions() {
+    const saved = Object.keys(readMem("sound") || {}).sort((a, b) => a.localeCompare(b));
+    return `<option value="">Sound…</option><optgroup label="Factory">${Object.keys(FACTORY_SOUNDS).map(n => `<option value="f:${escapeHtml(n)}">${escapeHtml(n)}</option>`).join("")}</optgroup>` +
+      (saved.length ? `<optgroup label="Saved">${saved.map(n => `<option value="u:${escapeHtml(n)}">${escapeHtml(n)}</option>`).join("")}</optgroup>` : "");
+  }
+  function drawMorph() {
+    const n = morphCount();
+    $("morphOpen").querySelector(".led").classList.toggle("on", n >= 2);
+    if (!$("morphDrawer").open) return;
+    const opts = soundOptions();
+    $("morphSlots").innerHTML = MORPH_SLOTS.map((k, i) => {
+      const s = morphSlot(i);
+      return `<div class="mrow${n && i >= n ? " unused" : ""}"><span class="mnum">${i + 1}</span>` +
+        `<span class="mname${s ? "" : " empty"}">${s ? escapeHtml(s.name) : "Empty"}</span>` +
+        `<button type="button" class="hw" data-mstore="${i}" title="Put the board's sound in slot ${i + 1}">Store</button>` +
+        `<button type="button" class="hw" data-mload="${i}" title="Put slot ${i + 1}'s sound on the board"${s ? "" : " disabled"}>Load</button>` +
+        `<select data-mpick="${i}" aria-label="Fill slot ${i + 1} with a sound">${opts}</select></div>`;
+    }).join("");
+    const moving = morphMoving();
+    $("morphMoving").textContent = n < 2 ? "Pick 2, 3 or 4 to start the circle." : !moving.length ? "The sounds in use are all the same: store a different sound in one of them."
+      : `Moving: ${moving.map(k => MORPH_NAMES[k] || k).join(", ")}.`;
+    drawRing();
+  }
+  // Random: slot 1 is the board as it is, the others are the board with a handful of tone settings moved,
+  // so the circle travels between relatives rather than strangers.
+  function randomMorph() {
+    const r = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+    const pool = { cutoff: () => r(30, 100), res: () => r(0, 55), famt: () => r(0, 70), atk: () => pick([0, 5, 30, 120, 300]), dec: () => r(80, 1200), sus: () => r(0, 80),
+      rel: () => r(80, 1500), dlyAmt: () => r(0, 45), revAmt: () => r(0, 55), choAmt: () => r(0, 60), mfxAmt: () => r(0, 60), drvAmt: () => r(0, 40),
+      pan1: () => r(-50, 50), pan2: () => r(-60, 60), fine2: () => r(-20, 20), vol2: () => r(20, 90), l1rate: () => r(10, 80), l1depth: () => r(0, 60) };
+    const n = morphCount() || 4, base = boardSound();
+    for (let i = 0; i < 4; i++) {
+      const vals = { ...base };
+      if (i > 0) Object.keys(pool).sort(() => Math.random() - 0.5).slice(0, r(4, 7)).forEach(k => { vals[k] = pool[k](); });
+      state[MORPH_SLOTS[i]] = packSound(i ? `Variation ${i + 1}` : "Board", vals);
+    }
+    if (!morphCount()) state.morph = String(n);
+    refreshControls(); morphCache.clear(); markEdited("morph"); touched();
+    morphStart(); syncAll(); drawMorph();
+  }
+  function initMorph() {
+    $("morphOpen").addEventListener("click", () => { $("morphDrawer").showModal(); drawMorph(); });
+    $("morphClose").addEventListener("click", () => $("morphDrawer").close());
+    $("morphRandom").addEventListener("click", randomMorph);
+    $("morphClear").addEventListener("click", () => {
+      MORPH_SLOTS.forEach(k => { state[k] = ""; $(k).value = ""; });
+      state.morph = "off"; $("morph").value = "off";
+      morphCache.clear(); markEdited("morph"); touched(); syncAll(); drawMorph();
+    });
+    $("morphSlots").addEventListener("click", e => {
+      const st = e.target.closest("[data-mstore]"), ld = e.target.closest("[data-mload]");
+      if (st) setSlot(+st.dataset.mstore, packSound(MEM.sound.loaded && !MEM.sound.edited ? MEM.sound.loaded.slice(2) : "Board", boardSound()));
+      if (ld) {
+        const s = morphSlot(+ld.dataset.mload);
+        if (s) { applyValues("sound", { ...s.vals }); MEM.sound.loaded = null; showMem("sound"); drawMorph(); }
+      }
+    });
+    $("morphSlots").addEventListener("change", e => {
+      const sel = e.target.closest("[data-mpick]");
+      if (!sel || !sel.value) return;
+      const item = memItem("sound", sel.value);
+      if (item) setSlot(+sel.dataset.mpick, packSound(sel.value.slice(2), Object.fromEntries(SOUND_KEYS.map(k => [k, soundVal(item, k)]))));
+    });
+    drawMorph();
   }
 
   // ---------- skip beat drawer: edits the sequencer being edited (the Seq 1 / Seq 2 buttons) ----------
@@ -5085,7 +5328,7 @@ button { touch-action: manipulation; }
   buildControls();
   initKnobs(); initSteppers(); initBanks(); initOutputs();
   $("oeisList").innerHTML = Object.values(OEIS).map(q => `<li><a href="https://oeis.org/${q.a}" target="_blank" rel="noopener">${q.a}</a> <b>${q.label}:</b> ${q.info}</li>`).join("");
-  wireSettings(); wireDialogs(); initFormula(); initText(); initTranspose(); initSettings(); initSeq(); initTargets(); initSkip(); initShift(); initSway(); initCp(); initUndo(); initDock(); initView();
+  wireSettings(); wireDialogs(); initFormula(); initText(); initTranspose(); initSettings(); initSeq(); initTargets(); initSkip(); initShift(); initSway(); initCp(); initMorph(); initUndo(); initDock(); initView();
   initMemory();
   buildKeyboard();
   updateHint();
