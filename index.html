@@ -17,7 +17,7 @@
   --room: #131519; --panel: #282C35; --module: #2F343F; --seam: #16191F;
   --silk: #DDE0E7; --silk-dim: #8D93A2;
   --scr-bg: #0D0A05; --scr-ink: #FFCB7A; --scr-dim: #7C5D2C; --scr-line: #2A2113;
-  --scr-amber: #FFB648; --scr-cyan: #6FE0D0;
+  --scr-amber: #FFB648; --scr-cyan: #6FE0D0; --scr-violet: #D69AFF;
   --led-on: #FF4A3D; --led-off: #3B1D1B;
   --s-bg: #F2F4F8; --s-surface: #FFFFFF; --s-ink: #151B2E; --s-muted: #5E6782; --s-line: #D9DEEA; --s-accent: #2E56E6; --s-accent2: #C2255C;
   /* All three faces are SIL Open Font License fonts from Google Fonts; fallbacks are generic families only. */
@@ -251,6 +251,15 @@ body.simple .shiftgrid button { background: var(--s-bg); color: var(--s-muted); 
 body.simple .shiftgrid button.x { background: var(--s-accent); color: var(--s-surface); border-color: var(--s-accent); }
 body.simple .shiftstrip .stripcells b { border-color: var(--s-line); }
 body.simple .shiftstrip .stripcells b.on { background: var(--s-accent); border-color: var(--s-accent); }
+.swaystrip .stripcells b { background: transparent; box-shadow: none; border: 1px solid rgba(214, 154, 255, 0.25); }
+.swaystrip .stripcells b.on { background: var(--scr-violet); border-color: var(--scr-violet); box-shadow: 0 0 6px rgba(214, 154, 255, 0.45); }
+.swaystrip .stripcells b.maybe { background: repeating-linear-gradient(135deg, var(--scr-violet) 0 2px, transparent 2px 6px); }
+.swaygrid button { background: var(--scr-bg); color: var(--scr-dim); box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.7); }
+.swaygrid button.x { background: linear-gradient(180deg, #EBD1FF, var(--scr-violet)); color: #2E0F45; box-shadow: 0 0 8px rgba(214, 154, 255, 0.35); }
+body.simple .swaygrid button { background: var(--s-bg); color: var(--s-muted); border-color: var(--s-line); }
+body.simple .swaygrid button.x { background: var(--s-accent); color: var(--s-surface); border-color: var(--s-accent); }
+body.simple .swaystrip .stripcells b { border-color: var(--s-line); }
+body.simple .swaystrip .stripcells b.on { background: var(--s-accent); border-color: var(--s-accent); }
 .skipchance input[type=range] { width: 100%; accent-color: var(--scr-amber); }
 body.simple .patgrid button { background: var(--s-accent); color: var(--s-surface); border-color: var(--s-accent); box-shadow: none; }
 body.simple .patgrid button.x { background: var(--s-bg); color: var(--s-muted); border-color: var(--s-line); }
@@ -595,6 +604,7 @@ button { touch-action: manipulation; }
           </label>
           <button id="skipOpen" class="hw skipbtn" type="button"><span class="led"></span>Skip beat…</button>
           <button id="shiftOpen" class="hw skipbtn" type="button"><span class="led"></span>Shift beat…</button>
+          <button id="swayOpen" class="hw skipbtn" type="button"><span class="led"></span>Sway beat…</button>
           <div class="tpose" role="group" aria-label="Transpose">
             <span class="mini">Transpose</span>
             <button type="button" class="hw" data-tp="-12" title="Down an octave">Oct −</button>
@@ -854,6 +864,62 @@ button { touch-action: manipulation; }
   </dialog>
 
   <div id="tgtMenu" class="tgtmenu" role="menu" hidden></div>
+  <dialog id="swayDrawer" class="drawer" aria-labelledby="swayTitle">
+    <div class="dlg">
+      <div class="dlg-head">
+        <h2 id="swayTitle">Sway beat</h2>
+        <div class="dlg-actions"><button id="swayRandom" class="hw" type="button">Random</button><button id="swayClose" class="hw" type="button">Close</button></div>
+      </div>
+      <div class="skiphead">
+        <div class="seqtabs" role="group" aria-label="Which sequencer's sways to edit">
+          <button type="button" class="hw" data-seq="1"><span class="led"></span>Seq 1</button>
+          <button type="button" class="hw" data-seq="2"><span class="led"></span>Seq 2</button>
+        </div>
+        <span id="swayFor" class="skipfor"></span>
+      </div>
+      <p class="note-text">Like Skip beat, but a chosen step gets louder or quieter and moves left or right.</p>
+      <div id="swayStrip" class="skipstrip swaystrip" aria-label="Which of the next 32 steps sway"></div>
+      <p id="swayStripNote" class="note-text"></p>
+
+      <h3>How much</h3>
+      <label class="lcdfield skipchance" for="swayVol"><span class="mini">Volume <output data-for="swayVol"></output></span>
+        <input id="swayVol" type="range" min="-30" max="6" step="1" value="-9"></label>
+      <p class="note-text">Below 0 makes quiet ghost notes; above 0 makes accents.</p>
+      <label class="lcdfield skipchance" for="swayPan"><span class="mini">Pan <output data-for="swayPan"></output></span>
+        <input id="swayPan" type="range" min="0" max="100" step="1" value="0"></label>
+      <div class="bank grid4" data-for="swayPanDir" data-label="Pan to"></div>
+      <p id="swayDirNote" class="note-text"></p>
+
+      <h3>Rhythm</h3>
+      <p class="note-text">Tap a step to sway it. The rhythm repeats over and over.</p>
+      <div id="swayPatGrid" class="patgrid swaygrid" role="group" aria-label="Rhythm steps"></div>
+      <div class="patctl">
+        <span class="mini">Steps</span>
+        <button type="button" class="hw" data-wlen="-1" aria-label="Fewer steps">−</button>
+        <output id="swayPatLen" class="lcd"></output>
+        <button type="button" class="hw" data-wlen="1" aria-label="More steps">+</button>
+        <span class="grow"></span>
+        <button id="swayReroll" class="hw" type="button">New rhythm</button>
+        <button id="swayPatClear" class="hw" type="button">Clear</button>
+      </div>
+
+      <h3>Every</h3>
+      <div class="bank grid5" data-for="swayX" data-label="Sway every Xth step"></div>
+      <div class="bank grid5" data-for="swayY" data-label="And every Yth step"></div>
+
+      <h3>Chance</h3>
+      <label class="lcdfield skipchance" for="swayProb"><span class="mini">Sway any step with a chance of <output data-for="swayProb"></output></span>
+        <input id="swayProb" type="range" min="0" max="100" step="1" value="0"></label>
+
+      <div hidden>
+        <select id="swayPanDir"><option value="alt" data-short="PING-PONG">Ping-pong (left, then right)</option><option value="left" data-short="LEFT">Left</option><option value="right" data-short="RIGHT">Right</option><option value="random" data-short="RANDOM">Random</option></select>
+        <select id="swayX"><option value="0" data-short="OFF">Off</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option></select>
+        <select id="swayY"><option value="0" data-short="OFF">Off</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option></select>
+        <input id="swayPat" type="hidden" value="........">
+      </div>
+      <div class="dlg-actions"><button id="swayClear" class="hw" type="button">Clear all</button></div>
+    </div>
+  </dialog>
   <dialog id="shiftDrawer" class="drawer" aria-labelledby="shiftTitle">
     <div class="dlg">
       <div class="dlg-head">
@@ -1262,9 +1328,13 @@ button { touch-action: manipulation; }
   // Shift beat: the same kinds of rules pick steps whose pitch moves instead. How far: shiftSize in shiftUnit
   // (scale steps, semitones or octaves), drawn from shiftDist, in shiftDir. shiftPat: "x" shifts, "." stays.
   Object.assign(state, { shiftProb: 0, shiftPat: "........", shiftX: 0, shiftY: 0, shiftSize: 2, shiftUnit: "scale", shiftDist: "fixed", shiftDir: "up" });
+  // Sway beat: the same kinds of rules pick steps that change level (swayVol, in dB) and move in the stereo field
+  // (swayPan, 0-100, added to each oscillator's own pan, towards swayPanDir). swayPat: "x" sways, "." stays.
+  Object.assign(state, { swayProb: 0, swayPat: "........", swayX: 0, swayY: 0, swayVol: -9, swayPan: 0, swayPanDir: "alt" });
   // Sequencer 2 has its own copy of every sequencer setting (s2source, s2scale…). When it's on, it feeds osc 2.
   const SEQ_KEYS = ["source", "text", "formula", "start", "mode", "scale", "dir", "voices", "octaves", "skipMode", "skipProb", "skipPat", "skipX", "skipY",
-    "shiftProb", "shiftPat", "shiftX", "shiftY", "shiftSize", "shiftUnit", "shiftDist", "shiftDir"];
+    "shiftProb", "shiftPat", "shiftX", "shiftY", "shiftSize", "shiftUnit", "shiftDist", "shiftDir",
+    "swayProb", "swayPat", "swayX", "swayY", "swayVol", "swayPan", "swayPanDir"];
   SEQ_KEYS.forEach(k => { state["s2" + k] = state[k]; });
   state.seq2 = "off";
   // Counterpoint: osc 2 plays its own line against sequencer 1's melody (see counterStep).
@@ -1282,7 +1352,8 @@ button { touch-action: manipulation; }
     tempo: v => `${v}/MIN`, vol: pct, transpose: v => (v ? `${v > 0 ? "+" : ""}${v} ST` : "0 ST"), atk: ms, dec: ms, sus: pct, rel: ms,
     cutoff: v => hzText(cutoffHz(v)), res: pct, famt: v => `${(v * 0.06).toFixed(1)} OCT`, fatk: ms, fdec: ms, fsus: pct, frel: ms,
     l1rate: v => hzText(lfoHz(v)), l1depth: pct, l2rate: v => hzText(lfoHz(v)), l2depth: pct,
-    dlyAmt: pct, revAmt: pct, choAmt: pct, drvAmt: pct, mfxAmt: pct, enhAmt: pct, skipProb: pct, shiftProb: pct,
+    dlyAmt: pct, revAmt: pct, choAmt: pct, drvAmt: pct, mfxAmt: pct, enhAmt: pct, skipProb: pct, shiftProb: pct, swayProb: pct, swayPan: pct,
+    swayVol: v => `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v)} dB`,
     shiftSize: v => { const u = state[sk("shiftUnit")]; return `${v} ${u === "oct" ? "OCT" : u === "semi" ? "ST" : v === 1 ? "STEP" : "STEPS"}`; },
     vol1: pct, vol2: pct, send1: pct, send2: pct, a2atk: ms, a2dec: ms, a2sus: pct, a2rel: ms,
     pan1: v => (v === 0 ? "C" : v < 0 ? `L${-v}` : `R${v}`), pan2: v => (v === 0 ? "C" : v < 0 ? `L${-v}` : `R${v}`),
@@ -2551,29 +2622,30 @@ button { touch-action: manipulation; }
   const quietFor = w => (w === "square" || w === "sawtooth" ? 0.5 : 1);
   // which: 0 = both oscillators, 1 = osc 1 (or the drums) only, 2 = osc 2 only. base = the note's sequencer pitch offset.
   // sub: whether this note also gets the sub oscillator and the noise (only the lowest note of a chord does).
-  function playNote(semi, t, stepDur, accent, voiceScale, base = baseShift(), which = 0, sub = true) {
-    const vel = (accent ? 0.32 : 0.2) * voiceScale * (1 + 0.8 * modAt("velocity", t));
+  // sw: the step's sway ({ g, pan }), or nothing.
+  function playNote(semi, t, stepDur, accent, voiceScale, base = baseShift(), which = 0, sub = true, sw = null) {
+    const vel = (accent ? 0.32 : 0.2) * voiceScale * (1 + 0.8 * modAt("velocity", t)) * (sw ? sw.g : 1);
     const gate = Math.max(0.02, stepDur * GATE * Math.pow(2, 1.5 * modAt("gate", t)));
     const freq = 261.63 * Math.pow(2, (semi + base + state.transpose) / 12);
     // Drums have their own envelopes and filters; they go through osc 1's volume, pan and send.
     if (which === 2) { /* osc 2 only */ }
-    else if (isDrums()) GM[drumKey(semi)][2](t, (accent ? 1 : 0.75) * voiceScale * (1 + 0.8 * modAt("velocity", t)));
+    else if (isDrums()) GM[drumKey(semi)][2](t, (accent ? 1 : 0.75) * voiceScale * (1 + 0.8 * modAt("velocity", t)) * (sw ? sw.g : 1));
     else voiceOsc(state.wave, freq, t, gate, vel * quietFor(state.wave) * state.vol1 / 100,
-      [secs(state.atk, 0.003), secs(state.dec, 0.001), state.sus / 100, secs(state.rel, 0.01)], state.pan1, state.send1, 1);
+      [secs(state.atk, 0.003), secs(state.dec, 0.001), state.sus / 100, secs(state.rel, 0.01)], panBy(state.pan1, sw), state.send1, 1);
     if (state.wave2 !== "off" && which !== 1) voiceOsc(state.wave2, freq * Math.pow(2, (state.pitch2 + state.fine2 / 100) / 12), t, gate,
       vel * quietFor(state.wave2) * state.vol2 / 100,
-      [secs(state.a2atk, 0.003), secs(state.a2dec, 0.001), state.a2sus / 100, secs(state.a2rel, 0.01)], state.pan2, state.send2, 2);
+      [secs(state.a2atk, 0.003), secs(state.a2dec, 0.001), state.a2sus / 100, secs(state.a2rel, 0.01)], panBy(state.pan2, sw), state.send2, 2);
     if (which === 2) return;
     // Osc 3 and the sub ride along with osc 1, on osc 1's envelope.
     const env1 = [secs(state.atk, 0.003), secs(state.dec, 0.001), state.sus / 100, secs(state.rel, 0.01)];
     if (state.wave3 !== "off") voiceOsc(state.wave3, freq * Math.pow(2, (state.pitch3 + state.fine3 / 100) / 12), t, gate,
-      vel * quietFor(state.wave3) * state.vol3 / 100, env1, state.pan3, state.send3, 3);
+      vel * quietFor(state.wave3) * state.vol3 / 100, env1, panBy(state.pan3, sw), state.send3, 3);
     // The sub stays centred and dry: low end through reverb and stereo effects turns to mud.
     if (state.sub !== "off" && sub && !isDrums()) voiceOsc(state.subWave, freq / Math.pow(2, +state.sub), t, gate,
       (vel / voiceScale) * quietFor(state.subWave) * state.subVol / 100, env1, 0, 0, 0);
     // Noise once per step, through osc 1's pan, send and the filter: with the filter envelope it makes breath, chiff or a snare.
     if (state.noise !== "off" && sub) voiceOsc("noise:" + state.noise, 0, t, gate,
-      (vel / voiceScale) * 0.5 * state.noiseVol / 100, env1, state.pan1, state.send1, 0);
+      (vel / voiceScale) * 0.5 * state.noiseVol / 100, env1, panBy(state.pan1, sw), state.send1, 0);
   }
 
   // Plays the next step at audio time t, lasting spb seconds. False when the source has run out.
@@ -2615,6 +2687,18 @@ button { touch-action: manipulation; }
     const up = c.shiftDir === "up" || (c.shiftDir === "both" && Math.random() < 0.5) || (c.shiftDir === "alt" && flip % 2 === 0);
     return up ? m : -m;
   }
+  // ---------- sway beat ----------
+  const swayFixed = (c, i) => (c.swayX > 0 && (i + 1) % c.swayX === 0) || (c.swayY > 0 && (i + 1) % c.swayY === 0) ||
+    c.swayPat[i % c.swayPat.length] === "x";
+  const swayNow = (c, i) => swayFixed(c, i) || (c.swayProb > 0 && Math.random() * 100 < c.swayProb);
+  const swayActive = c => c.swayProb > 0 || c.swayX > 0 || c.swayY > 0 || c.swayPat.includes("x");
+  // One sway: a gain and a pan offset (-100..100). `flip` counts sways so ping-pong can take turns.
+  function swayAmount(c, flip) {
+    const d = c.swayPanDir, P = c.swayPan;
+    const pan = d === "left" ? -P : d === "right" ? P : d === "random" ? Math.round((Math.random() * 2 - 1) * P) : (flip % 2 ? P : -P);
+    return { g: Math.pow(10, c.swayVol / 20), db: c.swayVol, pan };
+  }
+  const panBy = (pan, sw) => (sw ? Math.max(-100, Math.min(100, pan + sw.pan)) : pan);
   // Moves a note by k units: scale steps stay in the key, semitones go anywhere, octaves are 12 semitones.
   function shiftSemi(semi, k, c) {
     if (c.shiftUnit === "semi") return semi + k;
@@ -2639,6 +2723,12 @@ button { touch-action: manipulation; }
         counts[fk] = (counts[fk] || 0) + 1;
         step.notes = step.notes.map(n => ({ ...n, semi: shiftSemi(n.semi, k, c) }));
         step.shift = k;
+      }
+      if (swayNow(c, counts[which] - 1)) {
+        const wk = "w" + which, sw = swayAmount(c, counts[wk] || 0);
+        counts[wk] = (counts[wk] || 0) + 1;
+        step.notes = step.notes.map(n => ({ ...n, sway: sw }));
+        step.sway = sw;
       }
       return step;
     }
@@ -2728,7 +2818,7 @@ button { touch-action: manipulation; }
     step.time = t;
     if (step.extra && !step.extraSilent) {
       const vs2 = 1 / Math.sqrt(step.extra.length);
-      step.extra.forEach(n => playNote(n.semi, t, spb * (n.hold || 1), n.accent, vs2, n.base, 2));
+      step.extra.forEach(n => playNote(n.semi, t, spb * (n.hold || 1), n.accent, vs2, n.base, 2, false, n.sway));
     }
     if (step.cutAll) { if (sync.mode === "lead") sendTicks(t, spb); return true; }
     if (!step.silent && fx.mfx.hit && state.mfxAmt > 0) fx.mfx.hit(t, spb);
@@ -2736,7 +2826,9 @@ button { touch-action: manipulation; }
       const two = (seq2On() && stream2) || step.cp;
       const voiceScale = 1 / Math.sqrt(step.notes.length);
       const low = step.notes.reduce((a, n) => (n.semi + n.base < a.semi + a.base ? n : a), step.notes[0]);
-      step.notes.forEach(n => playNote(n.semi, t, spb, n.accent, voiceScale, n.base, two ? 1 : 0, n === low));
+      step.notes.forEach(n => playNote(n.semi, t, spb, n.accent, voiceScale, n.base, two ? 1 : 0, n === low, n.sway));
+      // Drums share one panner, so a sway moves it for this step and the next unswayed step puts it back.
+      if (isDrums() && dPan && dPan.pan && swayActive(seqCfg(1))) dPan.pan.setValueAtTime(panBy(state.pan1, step.sway) / 100, t);
     }
     queue.push(step);
     if (sync.mode === "lead") sendTicks(t, spb);
@@ -2905,6 +2997,7 @@ button { touch-action: manipulation; }
     syncText();
     if ($("skipStrip")) drawSkip();
     if ($("shiftStrip")) drawShift();
+    if ($("swayStrip")) drawSway();
     if ($("cpFor")) drawCp();
   }
 
@@ -3003,6 +3096,8 @@ button { touch-action: manipulation; }
       meta = `${fmtLabel(t.label)} in base ${step.base} · digit ${t.digits[first.pos]} → ${name}` + (t.sub ? ` · ${t.sub}` : "");
     }
     if (step.shift) meta += ` · shifted ${step.shift > 0 ? "+" : "−"}${Math.abs(step.shift)}${{ scale: "", semi: " st", oct: " oct" }[seqCfg(1).shiftUnit]}`;
+    if (step.sway) { const w = step.sway, bits = [w.db ? FMT.swayVol(w.db) : "", w.pan ? `${w.pan < 0 ? "L" : "R"}${Math.abs(w.pan)}` : ""].filter(Boolean);
+      if (bits.length) meta += ` · swayed ${bits.join(" ")}`; }
     $("meta").textContent = step.silent ? `Skipped · ${meta}` : meta;
     $("meta").title = $("meta").textContent;
     noteEl.classList.toggle("rest", !!step.silent);
@@ -3171,6 +3266,8 @@ button { touch-action: manipulation; }
         drawSkip(); if (!playing) loadPreview(); break;
       case "shiftProb": case "shiftPat": case "shiftX": case "shiftY": case "shiftSize": case "shiftUnit": case "shiftDist": case "shiftDir":
         drawShift(); syncOutputs(); if (!playing) loadPreview(); break;
+      case "swayProb": case "swayPat": case "swayX": case "swayY": case "swayVol": case "swayPan": case "swayPanDir":
+        drawSway(); syncOutputs(); break;
       case "wave": syncAll(); break;
       case "cp":
         if (state.cp === "on") { // osc 2 has to be free and sounding to answer
@@ -3251,7 +3348,7 @@ button { touch-action: manipulation; }
   }
 
   // ---------- memory: sounds, patterns and patches (a patch is the whole board). Saved ones live in localStorage. ----------
-  const PATTERN_KEYS = ["skipMode", "skipProb", "skipPat", "skipX", "skipY", "shiftProb", "shiftPat", "shiftX", "shiftY", "shiftSize", "shiftUnit", "shiftDist", "shiftDir", "source", "text", "formula", "start", "transpose", "mode", "scale", "dir", "voices", "octaves", "tempo"];
+  const PATTERN_KEYS = ["skipMode", "skipProb", "skipPat", "skipX", "skipY", "shiftProb", "shiftPat", "shiftX", "shiftY", "shiftSize", "shiftUnit", "shiftDist", "shiftDir", "swayProb", "swayPat", "swayX", "swayY", "swayVol", "swayPan", "swayPanDir", "source", "text", "formula", "start", "transpose", "mode", "scale", "dir", "voices", "octaves", "tempo"];
   const SOUND_KEYS = KEYS.filter(k => !PATTERN_KEYS.includes(k) && k !== "vol" && k !== "seq2" && !k.startsWith("s2") && !k.startsWith("cp"));
   // Factory sounds and patterns list only what differs from DEFAULTS.
   const FACTORY_SOUNDS = {
@@ -3369,6 +3466,9 @@ button { touch-action: manipulation; }
     "Collatz steps":               { source: "hailsteps", mode: "mod", scale: "blues", octaves: 2, tempo: 300, start: 1 },
     "Bell numbers":                { source: "bell", mode: "digits", octaves: 2, voices: 2, tempo: 180, start: 0 },
     "Powers of 2":                 { source: "pow2", mode: "digits", scale: "minor", octaves: 2, dir: "updown", tempo: 420, start: 0 },
+    "Ping-pong primes":            { mode: "digits", scale: "pentaMaj", tempo: 240, start: 1009, octaves: 2, swayPat: "xx", swayVol: 0, swayPan: 80, swayPanDir: "alt" },
+    "Ghost-note ruler":            { source: "ruler", mode: "mod", scale: "minor", tempo: 380, start: 1, swayPat: ".x.xx.x.", swayVol: -16 },
+    "Swaying Fibonacci":           { mode: "digits", source: "fib", scale: "dorian", tempo: 280, start: 1, octaves: 2, swayX: 3, swayProb: 20, swayVol: -6, swayPan: 70, swayPanDir: "random" },
     "Tribonacci":                  { source: "tribonacci", mode: "digits", scale: "harmonic", octaves: 2, tempo: 340, start: 0 },
   };
   // A factory patch is [sound, pattern, volume if not the default, other settings it adds (optional)].
@@ -3448,6 +3548,10 @@ button { touch-action: manipulation; }
     "Breathy pentatonic":     ["Breathy flute", "Prime pentatonic"],
     "Windy √2":               ["Wind pad", "√2", 65],
     "Ruler snares":           ["Snare tom", "Ruler beat"],
+    // Sway beat: volume and pan move on chosen steps
+    "Ping-pong primes":       ["Pluck", "Ping-pong primes"],
+    "Ghost snares":           ["Snare tom", "Ghost-note ruler"],
+    "Swaying Fibonacci":      ["Marimba", "Swaying Fibonacci"],
     "Hijaz pedal":            ["Soft brass", "Hijaz primes", 60, { cp: "on", cpMode: "oblique", cpInt: 7, cpEvery: 2, wave2: "triangle", vol2: 75, a2atk: 60, a2dec: 400, a2sus: 70, a2rel: 300 }],
   };
   const MEM = {
@@ -3527,7 +3631,7 @@ button { touch-action: manipulation; }
       const v = k in raw ? raw[k] : DEFAULTS[k];
       state[target] = typeof v === typeof DEFAULTS[k] ? v : DEFAULTS[k];
     });
-    ["skipPat", "s2skipPat", "shiftPat", "s2shiftPat"].forEach(k => { state[k] = cleanPat(state[k]); });
+    ["skipPat", "s2skipPat", "shiftPat", "s2shiftPat", "swayPat", "s2swayPat"].forEach(k => { state[k] = cleanPat(state[k]); });
     refreshControls();
     [1, 2].forEach(i => { const key = i === 2 ? "s2start" : "start"; state[key] = clampStart(state[key], seqCfg(i)); });
     $("start").value = state[sk("start")];
@@ -3932,6 +4036,73 @@ button { touch-action: manipulation; }
     };
     if (!shiftActive({ ...v, shiftPat: cleanPat(v.shiftPat) })) v.shiftX = r(3, 8);
     setShift(v);
+  }
+  // ---------- sway beat drawer: edits the sequencer being edited ----------
+  function setSway(vals) {
+    Object.entries(vals).forEach(([k, v]) => { state[sk(k)] = v; });
+    refreshControls(); syncAll(); onSetting("swayPat"); markEdited("swayPat"); touched();
+  }
+  const SWAY_DIR_NOTES = {
+    alt: "Ping-pong: the first swayed step goes left, the next goes right, and so on.",
+    left: "Left: every swayed step moves left.",
+    right: "Right: every swayed step moves right.",
+    random: "Random: each swayed step lands anywhere up to the pan amount, left or right.",
+  };
+  function drawSway() {
+    const c = cur(), pat = cleanPat(c.swayPat), two = seq2On();
+    const rows = two ? [1, 2] : [1];
+    if (editSeq === 2 && !two) rows.push(2);
+    $("swayStrip").innerHTML = rows.map(i => {
+      const ci = seqCfg(i), idle = i === 2 && !two;
+      const cells = Array.from({ length: 32 }, (_, k) => `<b class="${swayFixed(ci, k) ? "on" : ci.swayProb > 0 ? "maybe" : ""}"></b>`).join("");
+      return `<div class="striprow${i === editSeq ? " cur" : ""}${idle ? " idle" : ""}"><span class="mini">Seq ${i}</span><div class="stripcells">${cells}</div></div>`;
+    }).join("");
+    $("swayStripNote").textContent = !swayActive(c) ? `Seq ${editSeq} never sways.` :
+      (c.swayVol === 0 && c.swayPan === 0 ? "Lit steps are chosen, but volume and pan are both at 0, so nothing changes yet." :
+      "Lit steps sway" + (c.swayProb > 0 ? `, striped ones sway ${c.swayProb}% of the time.` : "."));
+    $("swayFor").textContent = editSeq === 2 && !two ? "Seq 2 is locked to seq 1: unlock the padlock to hear it"
+      : two ? `Editing seq ${editSeq} (osc ${editSeq})` : "Seq 1 plays all the oscillators";
+    $("swayDirNote").textContent = c.swayPan === 0 ? "Pan is at 0: swayed steps stay where they are." : SWAY_DIR_NOTES[c.swayPanDir] || "";
+    $("swayPatGrid").innerHTML = [...pat].map((ch, k) =>
+      `<button type="button" class="${ch === "x" ? "x" : ""}" data-k="${k}" aria-pressed="${ch === "x"}" title="Step ${k + 1}: ${ch === "x" ? "sways" : "stays"}">${k + 1}</button>`).join("");
+    $("swayPatLen").textContent = pat.length;
+    const live = c2 => swayActive(c2) && (c2.swayVol !== 0 || c2.swayPan !== 0);
+    $("swayOpen").querySelector(".led").classList.toggle("on", live(seqCfg(1)) || (two && live(seqCfg(2))));
+  }
+  // Random: fresh sway rules for the edited sequencer, either ghost notes, accents, or a stereo bounce.
+  function randomSway() {
+    const r = (a, b) => a + Math.floor(Math.random() * (b - a + 1)), pick = a => a[r(0, a.length - 1)];
+    const kind = pick(["ghost", "accent", "bounce", "bounce"]);
+    const v = {
+      swayPat: Math.random() < 0.8 ? randomPat(pick([2, 4, 6, 8, 8, 16]), 0.25 + Math.random() * 0.3) : "........",
+      swayX: Math.random() < 0.35 ? r(2, 8) : 0, swayY: 0,
+      swayProb: Math.random() < 0.3 ? r(10, 40) : 0,
+      swayVol: kind === "ghost" ? r(-20, -8) : kind === "accent" ? r(3, 6) : r(-4, 0),
+      swayPan: kind === "bounce" ? r(50, 100) : pick([0, 0, r(20, 50)]),
+      swayPanDir: pick(["alt", "alt", "random", "left", "right"]),
+    };
+    if (!swayActive({ ...v, swayPat: cleanPat(v.swayPat) })) v.swayX = r(2, 6);
+    setSway(v);
+  }
+  function initSway() {
+    $("swayOpen").addEventListener("click", () => { drawSway(); $("swayDrawer").showModal(); });
+    $("swayClose").addEventListener("click", () => $("swayDrawer").close());
+    $("swayRandom").addEventListener("click", randomSway);
+    $("swayPatGrid").addEventListener("click", e => {
+      const b = e.target.closest("button[data-k]");
+      if (!b) return;
+      const p = [...cleanPat(cur().swayPat)], k = +b.dataset.k;
+      p[k] = p[k] === "x" ? "." : "x";
+      setSway({ swayPat: p.join("") });
+    });
+    document.querySelectorAll("[data-wlen]").forEach(b => b.addEventListener("click", () => {
+      const p = cleanPat(cur().swayPat), n = Math.min(16, Math.max(2, p.length + +b.dataset.wlen));
+      if (n !== p.length) setSway({ swayPat: n > p.length ? p.padEnd(n, ".") : p.slice(0, n) });
+    }));
+    $("swayReroll").addEventListener("click", () => setSway({ swayPat: randomPat(cleanPat(cur().swayPat).length, 0.25 + Math.random() * 0.25) }));
+    $("swayPatClear").addEventListener("click", () => setSway({ swayPat: ".".repeat(cleanPat(cur().swayPat).length) }));
+    $("swayClear").addEventListener("click", () => setSway({ swayProb: 0, swayPat: ".".repeat(cleanPat(cur().swayPat).length), swayX: 0, swayY: 0 }));
+    drawSway();
   }
   const CP_NOTES = {
     free: "Free: picks each note by the rules of counterpoint. It moves against the melody when it can, prefers 3rds and 6ths, moves by small steps, and never runs in parallel 5ths or octaves. The distance is where it likes to sit.",
@@ -4453,7 +4624,7 @@ button { touch-action: manipulation; }
   buildControls();
   initKnobs(); initSteppers(); initBanks(); initOutputs();
   $("oeisList").innerHTML = Object.values(OEIS).map(q => `<li><a href="https://oeis.org/${q.a}" target="_blank" rel="noopener">${q.a}</a> <b>${q.label}:</b> ${q.info}</li>`).join("");
-  wireSettings(); wireDialogs(); initFormula(); initText(); initTranspose(); initSettings(); initSeq(); initTargets(); initSkip(); initShift(); initCp(); initUndo(); initDock(); initView();
+  wireSettings(); wireDialogs(); initFormula(); initText(); initTranspose(); initSettings(); initSeq(); initTargets(); initSkip(); initShift(); initSway(); initCp(); initUndo(); initDock(); initView();
   initMemory();
   buildKeyboard();
   updateHint();
