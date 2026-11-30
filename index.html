@@ -2482,6 +2482,8 @@ button { touch-action: manipulation; }
   // Factory sounds and patterns list only what differs from DEFAULTS.
   const FACTORY_SOUNDS = {
     "Soft triangle":  {},
+    // The sound the page opens with: a sine bell with a quiet triangle an octave up for shimmer, a little ping-pong and a plate.
+    "Prime bells":    { wave: "sine", atk: 5, dec: 600, sus: 20, rel: 900, wave2: "triangle", pitch2: 12, fine2: 4, vol2: 30, pan1: -15, pan2: 20, a2atk: 0, a2dec: 250, a2sus: 0, a2rel: 400, cutoff: 85, choAmt: 20, dlyType: "pingpong", dlyAmt: 20, revType: "plate", revAmt: 35 },
     "Music box":      { wave: "sine", atk: 0, dec: 400, sus: 0, rel: 700, revType: "room", revAmt: 30 },
     "Pluck":          { atk: 5, dec: 180, sus: 40, rel: 250 },
     "Raindrops":      { wave: "sine", atk: 5, dec: 220, sus: 15, rel: 1200, l1dest: "pan", l1rate: 20, l1depth: 60, dlyType: "pingpong", dlyAmt: 35, revType: "hall", revAmt: 35 },
@@ -2514,6 +2516,7 @@ button { touch-action: manipulation; }
   };
   const FACTORY_PATTERNS = {
     "Primes from 2":               {},
+    "Prime pentatonic":            { mode: "digits", scale: "pentaMaj", tempo: 200, start: 1009, octaves: 2 },
     "Primes, two octaves":         { mode: "digits", tempo: 260, octaves: 2 },
     "A million and up":            { mode: "digits", scale: "dorian", tempo: 300, start: 1000000 },
     "Pentatonic rain":             { mode: "digits", scale: "pentaMaj", tempo: 360, start: 1009, octaves: 3, dir: "random" },
@@ -2540,6 +2543,7 @@ button { touch-action: manipulation; }
   // A factory patch is [sound, pattern, volume if not the default].
   const FACTORY_PATCHES = {
     "Init":                   ["Soft triangle", "Primes from 2"], // every setting at its default: a clean slate
+    "Prime bells":            ["Prime bells", "Prime pentatonic"], // what the page opens with
     "Music box":              ["Music box", "Primes, two octaves"],
     "Pentatonic rain":        ["Raindrops", "Pentatonic rain", 65],
     "Blues chords":           ["Blues keys", "Blues chords", 60],
@@ -3381,6 +3385,10 @@ button { touch-action: manipulation; }
   loadPreview();
   resize();
   requestAnimationFrame(frame);
+  if (!/[#&]p=/.test(location.hash)) { // no shared link: open on a factory patch, so the lists show what's playing
+    restoring = true; loadMem("patch", "f:Prime bells"); restoring = false;
+    lastSnap = snap(); $("undoBtn").disabled = true;
+  }
   readSharedLink();
   window.addEventListener("hashchange", readSharedLink);
 })();
