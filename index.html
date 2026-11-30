@@ -42,7 +42,7 @@ body { background: var(--room); color: var(--silk); font-family: var(--body); fo
 
 /* ---------- case ---------- */
 .synth {
-  width: 100%; max-width: 1200px; display: grid; grid-template-columns: 20px minmax(0, 1fr) 20px;
+  width: 100%; max-width: 2200px; display: grid; grid-template-columns: 20px minmax(0, 1fr) 20px;
   border-radius: 12px; overflow: hidden; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55), 0 0 0 1px #0B0C0F;
 }
 .cheek {
@@ -446,6 +446,13 @@ body.simple .dlg .msg { color: var(--s-accent2); }
   body:not(.simple) .panel { grid-template-rows: auto minmax(min-content, 1fr) auto auto auto; }
 }
 @media (max-width: 1350px) { .model, .power { display: none; } }
+/* Big screens: the case grows with the window, and the oscillators spread into one row of four so the
+   middle row of modules gets shorter instead of taller. */
+@media (min-width: 1500px) {
+  .top { grid-template-columns: minmax(0, 1fr) 300px; }
+  .modules { grid-template-columns: minmax(0, 1.1fr) minmax(0, 2fr) minmax(0, 1.2fr); }
+  .oscgrid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
 @media (max-width: 900px) {
   .top { grid-template-columns: 1fr; }
   .rollbox { min-height: 220px; }
