@@ -2487,12 +2487,11 @@ button { touch-action: manipulation; }
     document.querySelectorAll(".bank").forEach(syncBank);
   }
 
-  function digitWindow(digits, lit, allOn) {
-    const W = 14;
+  function digitWindow(digits, lit, allOn, W = 14) {
     let a = 0, b = digits.length;
     if (b > W) {
       const focus = lit.size ? Math.min(...lit) : 0;
-      a = Math.max(0, Math.min(focus - 4, b - W)); b = a + W;
+      a = Math.max(0, Math.min(focus - Math.min(4, Math.floor(W / 3)), b - W)); b = a + W;
     }
     let html = a > 0 ? "<span>…</span>" : "";
     for (let i = a; i < b; i++) html += `<span class="${allOn || lit.has(i) ? "on" : ""}">${digits[i]}</span>`;
@@ -2508,9 +2507,12 @@ button { touch-action: manipulation; }
       ? `${src.name} · digits ${t.i + 1}–${t.i + t.digits.length}`
       : t.src === "custom" ? `f(${t.n.toLocaleString()})`
         : t.src === "text" ? `Text · ${t.ch}` : `${src.name} #${t.n.toLocaleString()}`;
-    $("prime").innerHTML = step.mod
-      ? digitWindow(t.label, lit, true)
-      : digitWindow(t.digits, lit, false) + `<sub>${step.base}</sub>`;
+    // Long numbers show a window around the digit that's playing, as wide as the screen has room for.
+    const primeEl = $("prime");
+    const render = W => step.mod ? digitWindow(t.label, lit, true, W) : digitWindow(t.digits, lit, false, W) + `<sub>${step.base}</sub>`;
+    let W = 14;
+    primeEl.innerHTML = render(W);
+    while (W > 4 && primeEl.scrollWidth > primeEl.clientWidth + 1) primeEl.innerHTML = render(--W);
     const noteEl = $("note");
     noteEl.textContent = step.notes.map(n => noteLabel(n.semi)).join(" ");
     noteEl.title = noteEl.textContent;
