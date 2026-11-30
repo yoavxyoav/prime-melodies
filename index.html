@@ -301,6 +301,8 @@ body.simple .scope { border-color: var(--s-line); box-shadow: none; --scope-ink:
   .scope { display: none; }
 }
 .osccol > .oscscope { grid-column: 1 / -1; }
+.osccol.stack { grid-template-columns: minmax(0, 1fr); }
+.gmstat { font: 600 0.56rem var(--body); letter-spacing: 0.12em; text-transform: uppercase; color: var(--silk-dim); min-height: 1.2em; }
 
 /* ---------- module rows ---------- */
 .modules { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.95fr) minmax(0, 1.3fr); gap: 9px; }
@@ -489,7 +491,19 @@ body.simple .dlg .msg { color: var(--s-accent2); }
   .oscside .knobs.tiny { justify-content: flex-start; gap: 4px; }
 }
 @media (max-width: 1350px) { .model, .power { display: none; } }
-@media (min-width: 1200px) { .oscgrid { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+@media (min-width: 1200px) { .oscgrid { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+/* Six sources in one row get narrow below 1500px: slimmer waveform buttons and knobs so three knobs still fit. */
+@media (min-width: 1200px) and (max-width: 1499px) {
+  .oscgrid { column-gap: 12px; }
+  .osccol { column-gap: 6px; }
+  .osccol > .bank.vstack { min-width: 52px; }
+  .osccol .bank.vstack .brow .hw { padding: 4px 5px; }
+  .oscside .knobs.tiny { gap: 2px; }
+  .oscside .knobs.tiny .knob { width: 32px; }
+  .oscside .knobs.tiny .kval { min-width: 0; width: 100%; }
+  .oscside > * { min-width: 0; }
+  .oscside .skipbtn { font-size: 0.56rem; letter-spacing: 0.03em; padding: 5px 4px; gap: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
 /* Wide desktop: the two amp envelopes sit side by side, each a wide screen over its four knobs. */
 @media (min-width: 1200px) {
   .env { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 22px; align-content: start; }
@@ -799,6 +813,17 @@ button { touch-action: manipulation; }
                   <div class="knob" data-for="drumPan" data-label="PAN"></div>
                   <div class="knob" data-for="drumSend" data-label="FX"></div>
                 </div>
+              </div>
+            </div>
+            <div class="osccol stack">
+              <div class="oscscope"><canvas id="scopeGm" role="img" aria-label="General MIDI instrument waveform"></canvas></div>
+              <div class="bank grid2" data-for="gm" data-label="GM instrument"></div>
+              <div class="stepper kitsel gmdim" data-for="gmInst" data-label="Instrument"></div>
+              <div id="gmStat" class="gmstat gmdim" aria-live="polite"></div>
+              <div class="knobs tiny gmdim">
+                <div class="knob" data-for="gmVol" data-label="VOL"></div>
+                <div class="knob" data-for="gmPan" data-label="PAN"></div>
+                <div class="knob" data-for="gmSend" data-label="FX"></div>
               </div>
             </div>
           </div>
@@ -1196,7 +1221,7 @@ button { touch-action: manipulation; }
       <p><b>GM drums:</b> instead of a pitched note, each note plays a General MIDI drum or percussion sound, all 47 of them (kick, snares, toms, hi-hats, cymbals, congas, bongos, cowbell, guiro, triangle…), made inside the page. The kit decides which drum each scale note plays; more octaves reach more drums. The envelopes, filter and pitch or cutoff modulators don't apply to drums, but volume, tremolo, pan and the effects do.</p>
       <p><b>Two sequencers:</b> normally one sequencer plays both oscillators. Turn on <b>SEQ 2 FEEDS OSC 2</b> (under the readout) and sequencer 2 plays osc 2 on its own, with its own source, formula, start, scale, mapping, arpeggio, octaves and notes at once, step for step with sequencer 1, which then plays osc 1 (or the drums). SEQ 1 and SEQ 2 choose which one the Sequencer panel edits; tempo and transpose are shared. On the roll, sequencer 2's notes are outlines. A pattern loads into, and saves from, the sequencer being edited; a patch holds both.</p>
       <p><b>Oscillators:</b> Osc 1 and Osc 2 play together, each with its own amp envelope and its own small knobs: <b>VOL</b> (volume), <b>PAN</b> (left to right) and <b>FX</b> (how much of it goes through the effects; 0% skips them). Osc 2 can be shifted by whole semitones (<b>PITCH</b>) and detuned by cents (<b>FINE</b>) for a fatter sound. It also plays over GM drums, so drums and a bass line can come from the same numbers.</p>
-      <p><b>Osc 3</b> adds a third oscillator that plays with osc 1, on osc 1's amp envelope, with its own pitch, fine tune, level, pan and send. Two saws detuned a few cents either side of osc 1 make a thick, wide lead. <b>Sub</b> doubles osc 1 one or two octaves down, on osc 1's envelope, centred and kept out of the effects, for weight in the low end. In a chord only the lowest note gets the sub. <b>Drums</b> are a voice of their own: seq 1's notes become General MIDI drum hits from the chosen kit, with their own level, pan and send, alongside osc 1 (turn osc 1 off for drums alone). <b>Noise</b> adds hiss on every step, on osc 1's envelope and through the filter: <b>white</b> is bright, <b>pink</b> is even like rain, <b>brown</b> is a deep rumble like wind. A little on a slow attack sounds like breath; a short burst through the filter envelope sounds like a snare.</p>
+      <p><b>Osc 3</b> adds a third oscillator that plays with osc 1, on osc 1's amp envelope, with its own pitch, fine tune, level, pan and send. Two saws detuned a few cents either side of osc 1 make a thick, wide lead. <b>Sub</b> doubles osc 1 one or two octaves down, on osc 1's envelope, centred and kept out of the effects, for weight in the low end. In a chord only the lowest note gets the sub. <b>Drums</b> are a voice of their own: seq 1's notes become General MIDI drum hits from the chosen kit, with their own level, pan and send, alongside osc 1 (turn osc 1 off for drums alone). <b>GM instrument</b> plays seq 1's notes on a real sampled instrument (piano, electric piano, marimba, nylon guitar, strings or flute), alongside osc 1; each instrument downloads the first time you pick it (about 2–3 MB). The samples are from the <b>Fluid R3 General MIDI SoundFont</b> by Frank Wen (MIT license), as rendered by Benjamin Gleitzman's MIDI.js soundfonts (Creative Commons Attribution 3.0). <b>Noise</b> adds hiss on every step, on osc 1's envelope and through the filter: <b>white</b> is bright, <b>pink</b> is even like rain, <b>brown</b> is a deep rumble like wind. A little on a slow attack sounds like breath; a short burst through the filter envelope sounds like a snare.</p>
       <p><b>Counterpoint</b> (the button under osc 3) makes osc 3 answer the melody instead of doubling it: osc 3 plays a second line worked out from sequencer 1, note by note, in the same scale, while osc 1 and osc 2 carry on as before (locked or unlocked). <b>Free</b> picks each note by the old rules of counterpoint: move against the melody when possible, prefer 3rds and 6ths, move by small steps, and never run in parallel 5ths or octaves. <b>Parallel</b> stays a fixed distance away, like a harmony part. <b>Contrary</b> is the melody upside down. <b>Oblique</b> holds a note until it clashes, then moves. <b>Canon</b> is the melody itself, 1 to 8 steps later, like a round. Choose above or below, the distance (a 3rd up to an octave, in scale steps) and how often it moves. Turning it on wakes osc 3 if it was off. On the roll the counter line is dashed outlines.</p>
       <p><b>Filter:</b> every note runs through its own low-pass, high-pass or band-pass filter. Cutoff runs from 40 Hz to 18 kHz, Reso boosts the frequencies right at the cutoff, and Env amount sweeps the cutoff up by as much as 6 octaves, following the filter envelope.</p>
       <p><b>Mod 1 and Mod 2</b> are low-frequency oscillators (0.1 to 20 Hz). Point each at pitch (vibrato), filter cutoff (wah and wobble), volume (tremolo) or pan (left-right movement), and set how fast and how deep.</p>
@@ -1400,7 +1425,7 @@ button { touch-action: manipulation; }
 
   const state = {
     source: "primes", text: "Prime Melodies", formula: "f(n) = n^2 + n + 41", mode: "mod", scale: "major", dir: "written", voices: 1, octaves: 1, tempo: 220, vol: 70, start: 2, transpose: 0,
-    wave: "triangle", pitch1: 0, fine1: 0, vol1: 100, pan1: 0, send1: 100, drums: "off", kit: "standard", drumVol: 100, drumPan: 0, drumSend: 100, atk: 10, dec: 150, sus: 50, rel: 200,
+    wave: "triangle", pitch1: 0, fine1: 0, vol1: 100, pan1: 0, send1: 100, drums: "off", kit: "standard", drumVol: 100, drumPan: 0, drumSend: 100, gm: "off", gmInst: "acoustic_grand_piano", gmVol: 80, gmPan: 0, gmSend: 100, atk: 10, dec: 150, sus: 50, rel: 200,
     wave2: "off", pitch2: 0, fine2: 7, vol2: 60, pan2: 0, send2: 100, a2atk: 10, a2dec: 150, a2sus: 50, a2rel: 200,
     wave3: "off", pitch3: 0, fine3: -7, vol3: 60, pan3: 0, send3: 100, sub: "off", subWave: "sine", subVol: 70, noise: "off", noiseVol: 30,
     ftype: "lowpass", cutoff: 100, res: 0, famt: 0, fatk: 0, fdec: 300, fsus: 100, frel: 300,
@@ -1446,7 +1471,7 @@ button { touch-action: manipulation; }
     pan1: v => (v === 0 ? "C" : v < 0 ? `L${-v}` : `R${v}`), pan2: v => (v === 0 ? "C" : v < 0 ? `L${-v}` : `R${v}`),
     pitch2: v => `${v > 0 ? "+" : ""}${v} ST`, fine2: v => `${v > 0 ? "+" : ""}${v} CT`,
     pitch1: v => `${v > 0 ? "+" : ""}${v} ST`, fine1: v => `${v > 0 ? "+" : ""}${v} CT`,
-    drumVol: v => `${v}%`, drumSend: v => `${v}%`, drumPan: v => (v === 0 ? "C" : v < 0 ? `L${-v}` : `R${v}`),
+    drumVol: v => `${v}%`, drumSend: v => `${v}%`, gmVol: v => `${v}%`, gmSend: v => `${v}%`, gmPan: v => (v === 0 ? "C" : v < 0 ? `L${-v}` : `R${v}`), drumPan: v => (v === 0 ? "C" : v < 0 ? `L${-v}` : `R${v}`),
     vol3: pct, send3: pct, subVol: pct, noiseVol: pct, pan3: v => (v === 0 ? "C" : v < 0 ? `L${-v}` : `R${v}`),
     pitch3: v => `${v > 0 ? "+" : ""}${v} ST`, fine3: v => `${v > 0 ? "+" : ""}${v} CT`,
   };
@@ -1514,6 +1539,11 @@ button { touch-action: manipulation; }
     { id: "drumVol", label: "Drums volume", range: [0, 100, 1] },
     { id: "drumPan", label: "Drums pan", range: [-100, 100, 1] },
     { id: "drumSend", label: "Drums effects send", range: [0, 100, 1] },
+    { id: "gm", label: "General MIDI instrument (sampled, played by seq 1)", options: [["off", "Off", "OFF"], ["on", "On", "ON"]] },
+    { id: "gmInst", label: "Instrument", options: [["acoustic_grand_piano", "Grand piano", "PIANO"], ["electric_piano_1", "Electric piano", "E-PIANO"], ["marimba", "Marimba", "MARIMBA"], ["acoustic_guitar_nylon", "Nylon guitar", "GUITAR"], ["string_ensemble_1", "String ensemble", "STRINGS"], ["flute", "Flute", "FLUTE"]] },
+    { id: "gmVol", label: "Instrument volume", range: [0, 100, 1] },
+    { id: "gmPan", label: "Instrument pan", range: [-100, 100, 1] },
+    { id: "gmSend", label: "Instrument effects send", range: [0, 100, 1] },
     { id: "kit", label: "Drum kit", options: [["standard", "Standard kit", "STANDARD"], ["electronic", "Electronic kit", "ELECTRONIC"], ["latin", "Latin percussion", "LATIN"], ["hand", "Hand percussion", "HAND PERC"], ["cymbals", "Cymbals and metal", "CYMBALS"], ["full", "Full GM map (35–81)", "FULL GM"]] },
     { id: "vol1", label: "Osc 1 volume", range: [0, 100, 1] },
     { id: "pan1", label: "Osc 1 pan", range: [-100, 100, 1] },
@@ -2457,6 +2487,64 @@ button { touch-action: manipulation; }
     if (ctx) fx.dly.delays.forEach(d => d.delayTime.setTargetAtTime(delaySecs(), ctx.currentTime, 0.05));
   }
 
+  // ---------- General MIDI instruments: sampled notes from the Fluid R3 soundfont (gm/<name>.json, see gm/LICENSE.txt) ----------
+  // Each file holds all 88 piano-range notes as base64 MP3. An instrument loads the first time it is picked and stays loaded.
+  const gmOn = () => state.gm === "on";
+  const GM_NOTE = ["C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B"];
+  const gmBank = {}, gmFailed = new Set(); // name -> { state: "loading" | "ready", done, notes: Map(midi -> AudioBuffer) }
+  function gmStatus() {
+    const b = gmBank[state.gmInst], el = $("gmStat");
+    if (!el) return;
+    el.textContent = !gmOn() ? "" : gmFailed.has(state.gmInst) ? "Couldn't load: pick it again to retry"
+      : !b ? (ctx ? "" : "Loads when you press play") : b.state === "loading" ? `Loading ${b.done} of 88…` : "Fluid R3 · ready";
+  }
+  async function loadGm(name) {
+    if (!ctx || gmBank[name]) return;
+    gmFailed.delete(name);
+    const b = gmBank[name] = { state: "loading", done: 0, notes: new Map() };
+    gmStatus();
+    try {
+      const res = await fetch(`gm/${name}.json`);
+      if (!res.ok) throw new Error(res.status);
+      const data = await res.json();
+      await Promise.all(Object.entries(data).map(async ([note, b64]) => {
+        const m = note.match(/^([A-G]b?)(\d)$/), midi = 12 * (+m[2] + 1) + GM_NOTE.indexOf(m[1]);
+        const bytes = Uint8Array.from(atob(b64), ch => ch.charCodeAt(0));
+        b.notes.set(midi, await ctx.decodeAudioData(bytes.buffer));
+        b.done++; if (b.done % 11 === 0 && name === state.gmInst) gmStatus();
+      }));
+      b.state = "ready";
+    } catch (e) {
+      delete gmBank[name]; gmFailed.add(name); // a later pick tries again
+      console.warn("General MIDI instrument failed to load:", name, e);
+      if (name === state.gmInst) gmStatus();
+      return;
+    }
+    if (name === state.gmInst) gmStatus();
+  }
+  // One sampled note: the nearest recorded note, retuned by playback rate, held for the gate and then released.
+  function playGm(midi, t, gate, level) {
+    const b = gmBank[state.gmInst];
+    if (!b || !b.notes.size) return; // still loading: the note is skipped
+    let near = midi;
+    if (!b.notes.has(near)) near = [...b.notes.keys()].reduce((a, k) => (Math.abs(k - midi) < Math.abs(a - midi) ? k : a));
+    const src = ctx.createBufferSource(), g = ctx.createGain(), rel = 0.25;
+    src.buffer = b.notes.get(near);
+    src.playbackRate.value = Math.pow(2, (midi - near) / 12);
+    g.gain.setValueAtTime(level, t);
+    g.gain.setValueAtTime(level, t + gate);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + gate + rel);
+    src.connect(g).connect(gmBus);
+    src.start(t); src.stop(t + gate + rel + 0.02);
+  }
+  function updateGmChain() {
+    if (!ctx || !gmBus) return;
+    const t = ctx.currentTime, send = state.gmSend / 100;
+    gmBus.gain.setTargetAtTime(1.6 * state.gmVol / 100, t, 0.02);
+    if (gPan.pan) gPan.pan.setTargetAtTime(state.gmPan / 100, t, 0.02);
+    gFx.gain.setTargetAtTime(send, t, 0.02); gDry.gain.setTargetAtTime(1 - send, t, 0.02);
+  }
+
   function updateDrumChain() {
     if (!ctx) return;
     const t = ctx.currentTime, send = state.drumSend / 100;
@@ -2466,7 +2554,7 @@ button { touch-action: manipulation; }
   }
   function applyAudioState() {
     if (!ctx) return;
-    updateDrumChain();
+    updateDrumChain(); updateGmChain();
     master.gain.setTargetAtTime(volGain(), ctx.currentTime, 0.02);
     FX_KEYS.forEach(buildFx);
     [0, 1].forEach(i => { lfos[i].osc.type = lfoKey(i, "shape"); lfos[i].osc.frequency.value = lfoHz(lfoKey(i, "rate")); anchorLfo(i); routeLfo(i); });
@@ -2495,6 +2583,11 @@ button { touch-action: manipulation; }
     // Each source also feeds a listening-only analyser for its tiny scope: [sub and noise, osc 1, osc 2, osc 3].
     oscTaps = [2048, 1024, 1024, 1024].map(size => { const an = ctx.createAnalyser(); an.fftSize = size; return an; });
     ["scopeSub", "scopeOsc1", "scopeOsc2", "scopeOsc3"].forEach((id, n) => addScope($(id), oscTaps[n]));
+    gmBus = ctx.createGain(); gPan = ctx.createStereoPanner ? ctx.createStereoPanner() : ctx.createGain();
+    gFx = ctx.createGain(); gDry = ctx.createGain();
+    gmBus.connect(gPan); gPan.connect(gFx).connect(fxIn); gPan.connect(gDry).connect(dryIn);
+    const gmTap = ctx.createAnalyser(); gmTap.fftSize = 1024; gmBus.connect(gmTap); addScope($("scopeGm"), gmTap);
+    if (gmOn()) loadGm(state.gmInst);
     const drumTap = ctx.createAnalyser(); drumTap.fftSize = 1024; drumBus.connect(drumTap); addScope($("scopeDrums"), drumTap);
     if (sync.out) applyOutput();
     [0, 1].forEach(i => {
@@ -2530,6 +2623,7 @@ button { touch-action: manipulation; }
   // ---------- General MIDI percussion (GM drum map, keys 35-81), synthesised: no samples to download ----------
   // Building blocks: a pitched tone with a pitch sweep, filtered noise, and an 808-style "metal" cluster of
   // inharmonic square waves for hats and cymbals. Each goes through a fast-attack, exponential-decay envelope.
+  let gmBus = null, gPan = null, gFx = null, gDry = null;
   let oscTaps = null, noiseBuf = null, drumBus = null, dPan = null, dFx = null, dDry = null;
   function drumEnv(input, t, dur, gain, filter, attack = 0.001) {
     const g = ctx.createGain();
@@ -2760,6 +2854,7 @@ button { touch-action: manipulation; }
     if (which !== 2) {
       // Drums are a voice of their own, with their own envelopes, filters, level, pan and send.
       if (drumsOn()) GM[drumKey(semi)][2](t, (accent ? 1 : 0.75) * voiceScale * (1 + 0.8 * modAt("velocity", t)) * (sw ? sw.g : 1));
+      if (gmOn()) playGm(60 + semi + base + state.transpose, t, gate, vel);
       if (state.wave !== "off") voiceOsc(state.wave, f1, t, gate, vel * quietFor(state.wave) * state.vol1 / 100, env1, panBy(state.pan1, sw), state.send1, 1);
     }
     if (state.wave2 !== "off" && which !== 1) voiceOsc(state.wave2, freq * Math.pow(2, (state.pitch2 + state.fine2 / 100) / 12), t, gate,
@@ -3240,6 +3335,9 @@ button { touch-action: manipulation; }
     document.querySelectorAll(".subdim").forEach(el => el.classList.toggle("dim", state.sub === "off" || state.wave === "off"));
     document.querySelectorAll(".osc1dim").forEach(el => el.classList.toggle("dim", state.wave === "off"));
     document.querySelectorAll(".drumdim").forEach(el => el.classList.toggle("dim", !drumsOn()));
+    document.querySelectorAll(".gmdim").forEach(el => el.classList.toggle("dim", !gmOn()));
+    $("gmInst").disabled = !gmOn();
+    gmStatus();
     document.querySelectorAll(".noisedim").forEach(el => el.classList.toggle("dim", state.noise === "off"));
     document.querySelectorAll(".knob").forEach(syncKnob);
     document.querySelectorAll(".stepper").forEach(syncStepper);
@@ -3587,6 +3685,8 @@ button { touch-action: manipulation; }
       case "a2atk": case "a2dec": case "a2sus": case "a2rel": drawEnvelope(); break;
       case "drumVol": case "drumPan": case "drumSend": updateDrumChain(); break;
       case "drums": syncAll(); break;
+      case "gm": case "gmInst": syncAll(); if (gmOn()) loadGm(state.gmInst); gmStatus(); break;
+      case "gmVol": case "gmPan": case "gmSend": updateGmChain(); break;
       case "wave2": syncAll(); syncSeqUI(); break;
       case "wave3": case "sub": case "noise": syncAll(); break;
       case "skipMode": case "skipProb": case "skipPat": case "skipX": case "skipY":
@@ -3717,6 +3817,9 @@ button { touch-action: manipulation; }
     "GM hand percussion":  { wave: "off", drums: "on", kit: "hand", revType: "plate", revAmt: 20 },
     "GM cymbals":          { wave: "off", drums: "on", kit: "cymbals", revType: "hall", revAmt: 15 },
     "GM full map":         { wave: "off", drums: "on", kit: "full", revType: "room", revAmt: 15 },
+    "Grand piano":         { wave: "off", gm: "on", gmInst: "acoustic_grand_piano", gmVol: 85, revType: "hall", revAmt: 25 },
+    "Marimba":             { wave: "off", gm: "on", gmInst: "marimba", gmVol: 85, revType: "room", revAmt: 20 },
+    "Strings and saw":     { wave: "sawtooth", vol1: 35, atk: 200, dec: 400, sus: 70, rel: 600, cutoff: 55, gm: "on", gmInst: "string_ensemble_1", gmVol: 80, choType: "chorus", choAmt: 30, revType: "hall", revAmt: 35 },
     // More sounds
     "Kalimba":     { wave: "sine", atk: 0, dec: 350, sus: 0, rel: 300, wave2: "triangle", pitch2: 24, fine2: 0, vol2: 18, a2atk: 0, a2dec: 60, a2sus: 0, a2rel: 60, revType: "room", revAmt: 25 },
     "Vibraphone":  { wave: "sine", atk: 0, dec: 900, sus: 10, rel: 1200, l1dest: "volume", l1rate: 40, l1depth: 45, revType: "plate", revAmt: 30 },
@@ -3976,7 +4079,7 @@ button { touch-action: manipulation; }
   function applyOscSound(raw, osc) {
     touched();
     OSC_MAP.forEach(([a, b]) => { state[osc === 1 ? a : b] = soundVal(raw, a); });
-    if (osc === 1) ["pitch1", "fine1", "drums", "kit", "drumVol", "drumPan", "drumSend"].forEach(k => { state[k] = soundVal(raw, k); });
+    if (osc === 1) ["pitch1", "fine1", "drums", "kit", "drumVol", "drumPan", "drumSend", "gm", "gmInst", "gmVol", "gmPan", "gmSend"].forEach(k => { state[k] = soundVal(raw, k); });
     refreshControls();
     applyAudioState();
     drawEnvelope();
@@ -4028,7 +4131,10 @@ button { touch-action: manipulation; }
     v.tempo = r(100, 480, 10);
     v.transpose = pick([0, 0, 0, -12, -5, -2, 2, 5, 7, 12]);
     v.drums = chance(0.2) ? "on" : "off";
-    v.wave = v.drums === "on" && chance(0.5) ? "off" : pick(["triangle", "sine", "square", "sawtooth"]);
+    v.gm = chance(0.2) ? "on" : "off";
+    v.gmInst = pick(opts("gmInst"));
+    v.wave = (v.drums === "on" || v.gm === "on") && chance(0.5) ? "off" : pick(["triangle", "sine", "square", "sawtooth"]);
+    Object.assign(v, { gmVol: r(60, 95), gmPan: chance(0.7) ? 0 : r(-40, 40), gmSend: r(40, 100) });
     Object.assign(v, { pitch1: chance(0.8) ? 0 : pick([12, -12, 7]), fine1: chance(0.7) ? 0 : r(-10, 10), drumVol: r(70, 100), drumPan: chance(0.7) ? 0 : r(-40, 40), drumSend: r(30, 100) });
     v.kit = pick(opts("kit"));
     Object.assign(v, { atk: pick([0, 0, 5, 10, 30, 80, 200]), dec: r(60, 1200, 10), sus: r(0, 80), rel: r(60, 1500, 10) });
