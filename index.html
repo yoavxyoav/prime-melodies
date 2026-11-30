@@ -286,10 +286,27 @@ body.simple .skipfor { color: var(--s-muted); }
 .tgtbox { display: grid; gap: 4px; min-width: 0; }
 .tgtopen { width: 100%; min-width: 0; cursor: pointer; font: 0.76rem var(--mono); padding: 5px 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center; }
 .tgtopen.none { color: var(--scr-dim); }
-.tgtgroup { display: grid; gap: 5px; margin-top: 10px; }
-.tgtgroup[hidden] { display: none; }
-.tgtgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 5px; }
-.tgtgrid .hw { justify-content: flex-start; padding: 6px 8px; gap: 6px; font-size: 0.66rem; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* The targets dropdown: a list printed on the panel, each with a lamp that lights when that target is on. */
+.tgtmenu {
+  position: fixed; z-index: 60; overflow-y: auto; overscroll-behavior: contain; padding: 6px 4px;
+  background: linear-gradient(180deg, #2D313B, #23272F); border: 1px solid #0B0C0F; border-radius: 6px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+.tgtmenu[hidden] { display: none; }
+.tgtmenu .tgh { font: 600 0.56rem var(--body); letter-spacing: 0.14em; text-transform: uppercase; color: var(--silk-dim); padding: 8px 10px 3px; }
+.tgtmenu .tgh:first-child { padding-top: 2px; }
+.tgtrow {
+  display: flex; align-items: center; gap: 9px; width: 100%; padding: 6px 10px; border: 0; border-radius: 4px; background: transparent;
+  font: 600 0.64rem var(--body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--silk); cursor: pointer; text-align: left; touch-action: manipulation;
+}
+.tgtrow:hover { background: rgba(255, 255, 255, 0.05); }
+.tgtrow.on .led { background: var(--led-on); box-shadow: 0 0 7px var(--led-on), inset 0 -1px 2px rgba(255, 255, 255, 0.35); }
+.tgtrow.off { color: var(--silk-dim); border-top: 1px solid rgba(0, 0, 0, 0.5); border-radius: 0 0 4px 4px; margin-top: 4px; }
+@media (max-width: 640px), (pointer: coarse) { .tgtrow { padding: 10px 12px; font-size: 0.72rem; } }
+body.simple .tgtmenu { background: var(--s-surface); border-color: var(--s-line); box-shadow: 0 10px 26px rgba(0, 0, 0, 0.15); }
+body.simple .tgtrow { color: var(--s-ink); font-family: var(--body); }
+body.simple .tgtrow.on { color: var(--s-accent); }
+body.simple .tgtmenu .tgh, body.simple .tgtrow.off { color: var(--s-muted); }
 body.simple .tgtopen { font-family: var(--body); }
 .modsel .stepper:last-child { grid-area: shape; align-self: center; }
 .modsel .stepper:last-child .srow { grid-template-columns: minmax(0, 1fr); }
@@ -707,7 +724,7 @@ button { touch-action: manipulation; }
           <h2 class="mlabel">Mod 1</h2>
           <div class="modrow">
             <div class="modsel">
-              <div class="tgtbox"><div class="mini">Targets</div><button type="button" class="lcd tgtopen" data-lfo="0" aria-haspopup="dialog"></button></div>
+              <div class="tgtbox"><div class="mini">Targets</div><button type="button" class="lcd tgtopen" data-lfo="0" aria-haspopup="menu" aria-expanded="false"></button></div>
               <div class="stepper" data-for="l1shape" data-label="Shape"></div>
             </div>
             <div class="knobs">
@@ -720,7 +737,7 @@ button { touch-action: manipulation; }
           <h2 class="mlabel">Mod 2</h2>
           <div class="modrow">
             <div class="modsel">
-              <div class="tgtbox"><div class="mini">Targets</div><button type="button" class="lcd tgtopen" data-lfo="1" aria-haspopup="dialog"></button></div>
+              <div class="tgtbox"><div class="mini">Targets</div><button type="button" class="lcd tgtopen" data-lfo="1" aria-haspopup="menu" aria-expanded="false"></button></div>
               <div class="stepper" data-for="l2shape" data-label="Shape"></div>
             </div>
             <div class="knobs">
@@ -804,20 +821,7 @@ button { touch-action: manipulation; }
     </div>
   </dialog>
 
-  <dialog id="modDrawer" class="drawer" aria-labelledby="modTitle">
-    <div class="dlg">
-      <div class="dlg-head">
-        <h2 id="modTitle">Mod targets</h2>
-        <div class="dlg-actions"><button id="modClear" class="hw" type="button">Clear</button><button id="modClose" class="hw" type="button">Close</button></div>
-      </div>
-      <div class="seqtabs" role="group" aria-label="Which modulator">
-        <button type="button" class="hw" data-lfotab="0"><span class="led"></span>Mod 1</button>
-        <button type="button" class="hw" data-lfotab="1"><span class="led"></span>Mod 2</button>
-      </div>
-      <p class="note-text">Turn on as many targets as you like. The modulator moves them all together, and Depth sets how far.</p>
-      <div id="modGroups"></div>
-    </div>
-  </dialog>
+  <div id="tgtMenu" class="tgtmenu" role="menu" hidden></div>
   <dialog id="shiftDrawer" class="drawer" aria-labelledby="shiftTitle">
     <div class="dlg">
       <div class="dlg-head">
@@ -3434,12 +3438,9 @@ button { touch-action: manipulation; }
       b.classList.toggle("none", !list.length);
       b.title = list.length ? list.map(d => MOD_INFO[d].t).join(", ") : "No targets: tap to choose";
     });
-    const dlg = $("modDrawer");
-    if (!dlg) return;
-    $("modTitle").textContent = `Mod ${pickLfo + 1} targets`;
-    dlg.querySelectorAll("[data-lfotab]").forEach(b => { const on = +b.dataset.lfotab === pickLfo; b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); });
-    dlg.querySelectorAll("[data-t]").forEach(b => { const on = aims(pickLfo, b.dataset.t); b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); });
-    dlg.querySelectorAll(".tgtgroup").forEach(g => { g.hidden = g.dataset.only !== undefined && +g.dataset.only !== pickLfo; });
+    const menu = $("tgtMenu");
+    if (!menu || menu.hidden) return;
+    menu.querySelectorAll("[data-t]").forEach(b => { const on = aims(pickLfo, b.dataset.t); b.classList.toggle("on", on); b.setAttribute("aria-checked", String(on)); });
   }
   function setDests(i, list) {
     const el = $(`l${i + 1}dest`);
@@ -3447,27 +3448,57 @@ button { touch-action: manipulation; }
     el.dispatchEvent(new Event("input"));
     syncTargets();
   }
+  // The dropdown opens under the Targets box it came from (or above it, when there's more room there).
+  let menuFrom = null;
+  function closeTargets() {
+    const menu = $("tgtMenu");
+    if (menu.hidden) return;
+    menu.hidden = true;
+    if (menuFrom) menuFrom.setAttribute("aria-expanded", "false");
+    menuFrom = null;
+  }
+  function openTargets(btn) {
+    const menu = $("tgtMenu");
+    pickLfo = +btn.dataset.lfo; menuFrom = btn;
+    menu.innerHTML = MOD_GROUPS.filter(([, list]) => list.every(d => targetsFor(pickLfo).includes(d))).map(([name, list]) =>
+      `<div class="tgh">${name}</div>` +
+      list.map(d => `<button type="button" class="tgtrow" role="menuitemcheckbox" data-t="${d}" title="${MOD_INFO[d].t}"><span class="led"></span>${MOD_INFO[d].chip}</button>`).join("")).join("") +
+      `<button type="button" class="tgtrow off" data-clear="1"><span class="led"></span>All off</button>`;
+    (btn.closest("dialog") || document.body).append(menu); // inside an open dialog, so it shows above it
+    menu.hidden = false;
+    const r = btn.getBoundingClientRect(), vw = document.documentElement.clientWidth, vh = window.innerHeight;
+    const dock = document.querySelector(".dock"), dr = dock.getBoundingClientRect();
+    const floor = getComputedStyle(dock).display !== "none" && dr.top > vh / 2 ? dr.top : vh; // stop above the phone play bar
+    const w = Math.min(vw - 16, Math.max(r.width, 220));
+    const below = floor - r.bottom - 8, above = r.top - 8, down = below >= 260 || below >= above;
+    menu.style.width = `${w}px`;
+    menu.style.left = `${Math.max(8, Math.min(r.left, vw - w - 8))}px`;
+    menu.style.maxHeight = `${Math.max(160, down ? below : above)}px`;
+    menu.style.top = down ? `${r.bottom + 4}px` : "auto";
+    menu.style.bottom = down ? "auto" : `${vh - r.top + 4}px`; // measured from the window's bottom edge
+    btn.setAttribute("aria-expanded", "true");
+    syncTargets();
+  }
   function initTargets() {
-    $("modGroups").innerHTML = MOD_GROUPS.map(([name, list]) =>
-      `<div class="tgtgroup"${list.includes("rate1") ? ' data-only="1"' : ""}><div class="mini">${name}</div><div class="tgtgrid">` +
-      list.map(d => `<button type="button" class="hw" data-t="${d}" title="${MOD_INFO[d].t}"><span class="led"></span>${MOD_INFO[d].chip}</button>`).join("") +
-      `</div></div>`).join("");
-    $("modGroups").addEventListener("click", e => {
-      const b = e.target.closest("[data-t]");
+    const menu = $("tgtMenu");
+    menu.addEventListener("click", e => {
+      const b = e.target.closest(".tgtrow");
       if (!b) return;
+      if (b.dataset.clear) { setDests(pickLfo, []); return; }
       const list = lfoDests(pickLfo), d = b.dataset.t;
       setDests(pickLfo, list.includes(d) ? list.filter(x => x !== d) : [...list, d]);
     });
-    document.querySelectorAll("[data-lfotab]").forEach(b => b.addEventListener("click", () => { pickLfo = +b.dataset.lfotab; syncTargets(); }));
     document.addEventListener("click", e => {
       const b = e.target.closest(".tgtopen");
       if (!b) return;
-      pickLfo = +b.dataset.lfo; syncTargets();
-      if ($("settingsDlg").open) $("settingsDlg").close();
-      $("modDrawer").showModal();
+      if (menuFrom === b && !menu.hidden) closeTargets(); else openTargets(b);
     });
-    $("modClear").addEventListener("click", () => setDests(pickLfo, []));
-    $("modClose").addEventListener("click", () => $("modDrawer").close());
+    document.addEventListener("close", closeTargets, true); // a dialog it was opened from has closed
+    // A tap anywhere else, scrolling the page, or Escape puts it away.
+    document.addEventListener("pointerdown", e => { if (!(e.target instanceof Element && e.target.closest("#tgtMenu, .tgtopen"))) closeTargets(); }, true);
+    window.addEventListener("scroll", e => { if (!menu.contains(e.target)) closeTargets(); }, true);
+    window.addEventListener("resize", closeTargets);
+    window.addEventListener("keydown", e => { if (e.key === "Escape" && !menu.hidden) { e.preventDefault(); e.stopPropagation(); closeTargets(); } }, true);
     syncTargets();
   }
   function initSeq() {
