@@ -982,6 +982,7 @@ button { touch-action: manipulation; }
         <li><b>Squares</b> (1, 4, 9, 16…) and <b>triangular numbers</b> (1, 3, 6, 10…).</li>
         <li><b>Recamán:</b> start at 0; at step n, go back n if that lands on a new positive number, otherwise go forward n.</li>
         <li><b>Collatz:</b> halve an even number, triple an odd one and add 1, until you reach 1. Then the next starting number begins. The default start, 27, takes 111 steps and climbs as high as 9232 on the way.</li>
+        <li><b>From the OEIS</b> (the On-Line Encyclopedia of Integer Sequences, <a href="https://oeis.org" target="_blank" rel="noopener">oeis.org</a>), each listed with its A-number:<ul id="oeisList"></ul></li>
         <li><b>Your formula f(n):</b> type your own, stack functions on top of each other, or press Random. Advanced opens the editor, with examples and a list of everything you can use.</li>
         <li><b>π, e, φ, √2:</b> digits of each constant, calculated exactly in the scale's base and played in groups of four. The MOD mapping is off for these, because each is one endless number rather than a list of terms.</li>
       </ul>
@@ -1032,6 +1033,87 @@ button { touch-action: manipulation; }
     chromatic: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
   };
   // min/max/def describe the "Start at" field for each source
+  // OEIS-BEGIN
+  // Sequences from the OEIS (oeis.org), worked out here: at(n) gives a(n) directly, gen() walks the terms in order.
+  // a(n) counts from the OEIS's own first index (off).
+  const B = BigInt;
+  const popcount = n => { let c = 0; while (n) { c += n & 1; n = Math.floor(n / 2); } return c; };
+  const factorize = n => { const f = []; for (let p = 2; p * p <= n; p++) { let k = 0; while (n % p === 0) { n /= p; k++; } if (k) f.push([p, k]); } if (n > 1) f.push([n, 1]); return f; };
+  const OEIS = {
+    ruler: { a: "A001511", name: "Ruler", label: "Ruler function", short: "RULER", off: 1, max: 1000000,
+      info: "how many times 2 divides 2n: 1 2 1 3 1 2 1 4… the tick marks on a ruler, a natural drum pattern.",
+      at: n => { let k = 1; while (n % 2 === 0) { n /= 2; k++; } return B(k); } },
+    thue: { a: "A010060", name: "Thue–Morse", label: "Thue–Morse", short: "THUE–MORSE", off: 0, max: 1000000,
+      info: "0 or 1, by whether n has an even or odd count of 1s in binary. Never repeats any block three times in a row.",
+      at: n => B(popcount(n) % 2) },
+    binwt: { a: "A000120", name: "Binary weight", label: "Binary weight", short: "BINARY 1s", off: 0, max: 1000000,
+      info: "how many 1s n has in binary. Climbs in self-similar waves.",
+      at: n => B(popcount(n)) },
+    stern: { a: "A002487", name: "Stern", label: "Stern's diatomic", short: "STERN", off: 0, max: 1000000,
+      info: "a(2n) = a(n), a(2n+1) = a(n) + a(n+1). Rises and falls in arches that double in size; neighbouring pairs list every fraction exactly once.",
+      *gen() { const a = [0, 1]; yield 0n; yield 1n; for (let n = 2; ; n++) { a[n] = n % 2 ? a[(n - 1) / 2] + a[(n + 1) / 2] : a[n / 2]; yield B(a[n]); } } },
+    golomb: { a: "A001462", name: "Golomb", label: "Golomb's sequence", short: "GOLOMB", off: 1, max: 1000000,
+      info: "a(n) is how many times n appears in the sequence: 1 2 2 3 3 4 4 4… a slow staircase.",
+      *gen() { const a = [0, 1]; yield 1n; for (let n = 2; ; n++) { a[n] = 1 + a[n - a[a[n - 1]]]; yield B(a[n]); } } },
+    hofq: { a: "A005185", name: "Hofstadter Q", label: "Hofstadter Q", short: "HOFSTADTER Q", off: 1, max: 1000000,
+      info: "each term looks back by the two terms before it: a(n) = a(n − a(n−1)) + a(n − a(n−2)). Wanders around n/2, never settling.",
+      *gen() { const a = [0, 1, 1]; yield 1n; yield 1n; for (let n = 3; ; n++) { a[n] = a[n - a[n - 1]] + a[n - a[n - 2]]; yield B(a[n]); } } },
+    conway: { a: "A004001", name: "Conway $10,000", label: "Hofstadter–Conway $10,000", short: "CONWAY $10K", off: 1, max: 1000000,
+      info: "a(n) = a(a(n−1)) + a(n − a(n−1)). Hugs n/2 in smooth humps, one per power of 2. Conway offered $10,000 for a proof about it.",
+      *gen() { const a = [0, 1, 1]; yield 1n; yield 1n; for (let n = 3; ; n++) { a[n] = a[a[n - 1]] + a[n - a[n - 1]]; yield B(a[n]); } } },
+    vaneck: { a: "A181391", name: "Van Eck", label: "Van Eck's sequence", short: "VAN ECK", off: 1, max: 1000000,
+      info: "how long ago the last term was seen before (0 if never): echoes of itself.",
+      *gen() { const last = new Map(); let x = 0; for (let n = 0; ; n++) { yield B(x); const p = last.get(x); last.set(x, n); x = p === undefined ? 0 : n - p; } } },
+    kolakoski: { a: "A000002", name: "Kolakoski", label: "Kolakoski", short: "KOLAKOSKI", off: 1, max: 1000000,
+      info: "only 1s and 2s, and the lengths of its runs spell out the sequence itself.",
+      *gen() { const a = [1, 2, 2]; let n = 0; for (let i = 2; ; i++) { while (n < a.length) yield B(a[n++]); const v = a[a.length - 1] === 1 ? 2 : 1; for (let r = 0; r < a[i]; r++) a.push(v); } } },
+    divisors: { a: "A000005", name: "Divisors", label: "Number of divisors", short: "DIVISORS", off: 1, max: 1000000,
+      info: "how many numbers divide n. 2 for every prime, high for numbers like 60 and 360.",
+      at: n => B(factorize(n).reduce((t, [, k]) => t * (k + 1), 1)) },
+    totient: { a: "A000010", name: "Totient", label: "Euler's totient", short: "TOTIENT", off: 1, max: 1000000,
+      info: "how many numbers up to n share no factor with it. Jumps high on primes, low on numbers with many factors.",
+      at: n => B(factorize(n).reduce((t, [p, k]) => t * (p - 1) * p ** (k - 1), 1)) },
+    sigma: { a: "A000203", name: "Divisor sum", label: "Sum of divisors", short: "DIVISOR SUM", off: 1, max: 1000000,
+      info: "all the divisors of n added up (6 → 1+2+3+6 = 12).",
+      at: n => B(factorize(n).reduce((t, [p, k]) => t * (p ** (k + 1) - 1) / (p - 1), 1)) },
+    pascal: { a: "A007318", name: "Pascal", label: "Pascal's triangle", short: "PASCAL", off: 0, max: 100000,
+      info: "the triangle read row by row (1, 1 1, 1 2 1, 1 3 3 1…). Taken mod a prime it draws Sierpiński triangles.",
+      *gen() { for (let r = 0; ; r++) { let c = 1n; for (let k = 0; k <= r; k++) { yield c; c = c * B(r - k) / B(k + 1); } } } },
+    catalan: { a: "A000108", name: "Catalan", label: "Catalan numbers", short: "CATALAN", off: 0, max: 2000,
+      info: "1, 1, 2, 5, 14, 42… the number of ways to pair brackets, split polygons, or grow binary trees.",
+      *gen() { let c = 1n; for (let n = 0; ; n++) { yield c; c = c * B(2 * (2 * n + 1)) / B(n + 2); } } },
+    partitions: { a: "A000041", name: "Partitions", label: "Partition numbers", short: "PARTITIONS", off: 0, max: 5000,
+      info: "how many ways n can be written as a sum (4 = 3+1 = 2+2 = 2+1+1 = 1+1+1+1, so 5).",
+      *gen() { const p = [1n]; yield 1n; for (let n = 1; ; n++) { let s = 0n; for (let k = 1; ; k++) { const g1 = k * (3 * k - 1) / 2, g2 = k * (3 * k + 1) / 2; if (g1 > n) break; const sg = k % 2 ? 1n : -1n; s += sg * p[n - g1]; if (g2 <= n) s += sg * p[n - g2]; } p[n] = s; yield s; } } },
+    padovan: { a: "A000931", name: "Padovan", label: "Padovan sequence", short: "PADOVAN", off: 0, max: 5000,
+      info: "a(n) = a(n−2) + a(n−3): Fibonacci's slower cousin, the spiral of equilateral triangles.",
+      *gen() { let [a, b, c] = [1n, 0n, 0n]; for (;;) { yield a; [a, b, c] = [b, c, a + b]; } } },
+    pell: { a: "A000129", name: "Pell", label: "Pell numbers", short: "PELL", off: 0, max: 3000,
+      info: "a(n) = 2·a(n−1) + a(n−2). Neighbouring ratios close in on 1 + √2.",
+      *gen() { let [a, b] = [0n, 1n]; for (;;) { yield a; [a, b] = [b, 2n * b + a]; } } },
+    tribonacci: { a: "A000073", name: "Tribonacci", label: "Tribonacci numbers", short: "TRIBONACCI", off: 0, max: 3000,
+      info: "each term is the sum of the three before it.",
+      *gen() { let [a, b, c] = [0n, 0n, 1n]; for (;;) { yield a; [a, b, c] = [b, c, a + b + c]; } } },
+    lookandsay: { a: "A005150", name: "Look and say", label: "Look and say", short: "LOOK + SAY", off: 1, max: 40,
+      info: "read the last term out loud: 1 is “one 1” → 11, then “two 1s” → 21, then 1211… Only the digits 1, 2 and 3 ever appear.",
+      *gen() { let s = "1"; for (;;) { yield B(s); let t = ""; for (let i = 0; i < s.length;) { let j = i; while (s[j] === s[i]) j++; t += (j - i) + s[i]; i = j; } s = t; } } },
+    hailsteps: { a: "A006577", name: "Collatz steps", label: "Collatz steps", short: "COLLATZ STEPS", off: 1, max: 1000000,
+      info: "how many halve-or-triple-plus-one steps n takes to reach 1.",
+      at: n => { let k = 0; while (n !== 1) { n = n % 2 ? 3 * n + 1 : n / 2; k++; } return B(k); } },
+    cubes: { a: "A000578", name: "Cube", label: "Cubes", short: "CUBES", off: 0, max: 1000000,
+      info: "0, 1, 8, 27, 64…",
+      at: n => B(n) ** 3n },
+    pow2: { a: "A000079", name: "2ⁿ", label: "Powers of 2", short: "POWERS OF 2", off: 0, max: 5000,
+      info: "1, 2, 4, 8, 16… doubling forever.",
+      at: n => 2n ** B(n) },
+    bell: { a: "A000110", name: "Bell", label: "Bell numbers", short: "BELL", off: 0, max: 600,
+      info: "how many ways a set of n things can be split into groups.",
+      *gen() { let row = [1n]; yield 1n; for (;;) { const nx = [row[row.length - 1]]; for (const v of row) nx.push(nx[nx.length - 1] + v); row = nx; yield row[0]; } } },
+    motzkin: { a: "A001006", name: "Motzkin", label: "Motzkin numbers", short: "MOTZKIN", off: 0, max: 3000,
+      info: "ways to draw non-crossing chords between n points on a circle.",
+      *gen() { let [a, b] = [1n, 1n]; yield 1n; yield 1n; for (let n = 2; ; n++) { const c = (B(2 * n + 1) * b + B(3 * n - 3) * a) / B(n + 2); yield c; [a, b] = [b, c]; } } },
+  };
+  // OEIS-END
   const SOURCES = {
     primes:     { name: "Prime",      kind: "int",   min: 2, max: MAX,     def: 2,  startLabel: "Start at number" },
     fib:        { name: "Fibonacci",  kind: "int",   min: 1, max: 2000,    def: 1,  startLabel: "Start at term" },
@@ -1047,6 +1129,7 @@ button { touch-action: manipulation; }
     custom:     { name: "f(n)",       kind: "int",   min: 0, max: 1000000, def: 1,  startLabel: "Start at n" },
     text:       { name: "Text",       kind: "int",   min: 1, max: 100000,  def: 1,  startLabel: "Start at character" },
   };
+  for (const [k, q] of Object.entries(OEIS)) SOURCES[k] = { name: q.name, kind: "int", min: q.off, max: q.max, def: q.off, startLabel: "Start at term", oeis: q.a };
   const CHUNK = 4; // constants are played four digits per group
   const NAMES = ["C", "C♯", "D", "E♭", "E", "F", "F♯", "G", "A♭", "A", "B♭", "B"];
   const GATE = 0.9; // a note is held for 90% of its step, then released
@@ -1133,7 +1216,7 @@ button { touch-action: manipulation; }
   const MOD_SHAPES = [["sine", "Sine", "SINE"], ["triangle", "Triangle", "TRI"], ["square", "Square", "SQUARE"], ["sawtooth", "Saw", "SAW"]];
   const CONTROLS = [
     { group: "Sequence" },
-    { id: "source", label: "Source", options: [["primes", "Primes", "PRIMES"], ["fib", "Fibonacci", "FIBONACCI"], ["lucas", "Lucas numbers", "LUCAS"], ["squares", "Square numbers", "SQUARES"], ["triangular", "Triangular numbers", "TRIANGULAR"], ["recaman", "Recamán sequence", "RECAMÁN"], ["collatz", "Collatz hailstones", "COLLATZ"], ["pi", "Digits of π", "π DIGITS"], ["e", "Digits of e", "e DIGITS"], ["phi", "Digits of φ (golden ratio)", "φ DIGITS"], ["sqrt2", "Digits of √2", "√2 DIGITS"], ["custom", "Your formula f(n)", "YOUR f(n)"]] },
+    { id: "source", label: "Source", options: [["primes", "Primes", "PRIMES"], ["fib", "Fibonacci", "FIBONACCI"], ["lucas", "Lucas numbers", "LUCAS"], ["squares", "Square numbers", "SQUARES"], ["triangular", "Triangular numbers", "TRIANGULAR"], ["recaman", "Recamán sequence", "RECAMÁN"], ["collatz", "Collatz hailstones", "COLLATZ"], ["pi", "Digits of π", "π DIGITS"], ["e", "Digits of e", "e DIGITS"], ["phi", "Digits of φ (golden ratio)", "φ DIGITS"], ["sqrt2", "Digits of √2", "√2 DIGITS"], ...Object.entries(OEIS).map(([k, q]) => [k, `${q.label} · OEIS ${q.a}`, q.short]), ["custom", "Your formula f(n)", "YOUR f(n)"]] },
     { id: "text", label: "Text", textbox: true },
     { id: "formula", label: "Formula", formula: true },
     { id: "mode", label: "Mapping", options: [["digits", "Each digit is a note", "DIGITS"], ["mod", "Each term is one note (mod)", "MOD N"]] },
@@ -1594,6 +1677,13 @@ button { touch-action: manipulation; }
   function* termsFrom(c) {
     const src = c.source, start = c.start;
     const int = (n, big, sub) => ({ n, src, big, label: big.toString(), sub });
+    const q = OEIS[src];
+    if (q) {
+      if (q.at) { for (let n = start; ; n++) yield int(n, q.at(n)); }
+      let n = q.off;
+      for (const v of q.gen()) { if (n >= start) yield int(n, v); n++; }
+      return;
+    }
     switch (src) {
       case "primes": {
         let p = nextPrime(start), n = p ? countUpTo(p) : 0;
@@ -2797,6 +2887,11 @@ button { touch-action: manipulation; }
     "GM hand percussion":  { wave: "drums", kit: "hand", revType: "plate", revAmt: 20 },
     "GM cymbals":          { wave: "drums", kit: "cymbals", revType: "hall", revAmt: 15 },
     "GM full map":         { wave: "drums", kit: "full", revType: "room", revAmt: 15 },
+    // More sounds
+    "Kalimba":     { wave: "sine", atk: 0, dec: 350, sus: 0, rel: 300, wave2: "triangle", pitch2: 24, fine2: 0, vol2: 18, a2atk: 0, a2dec: 60, a2sus: 0, a2rel: 60, revType: "room", revAmt: 25 },
+    "Vibraphone":  { wave: "sine", atk: 0, dec: 900, sus: 10, rel: 1200, l1dest: "volume", l1rate: 40, l1depth: 45, revType: "plate", revAmt: 30 },
+    "Glass organ": { wave: "sine", wave2: "square", pitch2: 12, fine2: 0, vol2: 20, atk: 40, dec: 400, sus: 80, rel: 500, a2atk: 40, a2dec: 400, a2sus: 80, a2rel: 500, cutoff: 60, choType: "ensemble", choAmt: 40, revType: "hall", revAmt: 30 },
+    "Soft brass":  { wave: "sawtooth", atk: 60, dec: 400, sus: 70, rel: 300, cutoff: 35, famt: 45, fatk: 80, fdec: 400, fsus: 40, frel: 300, choAmt: 20, revType: "room", revAmt: 20 },
   };
   const FACTORY_PATTERNS = {
     "Primes from 2":               {},
@@ -2823,6 +2918,27 @@ button { touch-action: manipulation; }
     "Euler's n² + n + 41":         { mode: "digits", source: "custom", formula: "f(n) = n^2 + n + 41", start: 0 },
     "Sine wave (mod 14)":          { source: "custom", formula: "f(n) = floor(6 * sin(n / 2)) + 7", mode: "mod", start: 1, octaves: 2, tempo: 280 },
     "Layers: g, h, f":             { source: "custom", formula: "g(x) = x^2 + 1\nh(x) = g(x) % 17\nf(n) = h(prime(n))", mode: "mod", start: 1, octaves: 3, tempo: 300 },
+    // From the OEIS
+    "Ruler beat":                  { source: "ruler", mode: "mod", tempo: 420, start: 1 },
+    "Thue–Morse groove":           { source: "thue", mode: "mod", scale: "pentaMin", tempo: 360, start: 0 },
+    "Binary waves":                { source: "binwt", mode: "mod", scale: "pentaMaj", octaves: 2, tempo: 320, start: 0 },
+    "Stern's arches":              { source: "stern", mode: "mod", scale: "pentaMaj", octaves: 2, tempo: 300, start: 0 },
+    "Golomb staircase":            { source: "golomb", mode: "mod", octaves: 2, tempo: 260, start: 1 },
+    "Hofstadter chaos":            { source: "hofq", mode: "mod", scale: "dorian", octaves: 2, tempo: 340, start: 1 },
+    "Conway's humps":              { source: "conway", mode: "mod", scale: "hirajoshi", octaves: 2, tempo: 240, start: 1 },
+    "Van Eck echoes":              { source: "vaneck", mode: "mod", scale: "blues", octaves: 2, tempo: 280, start: 1 },
+    "Kolakoski clave":             { source: "kolakoski", mode: "mod", tempo: 400, start: 1 },
+    "Divisor chords":              { source: "divisors", mode: "mod", scale: "pentaMaj", octaves: 2, voices: 2, tempo: 200, start: 1 },
+    "Totient":                     { source: "totient", mode: "digits", scale: "minor", octaves: 2, tempo: 300, start: 1 },
+    "Sierpiński (Pascal mod 7)":   { source: "pascal", mode: "mod", tempo: 360, start: 0 },
+    "Catalan cascade":             { source: "catalan", mode: "digits", scale: "harmonic", octaves: 2, tempo: 380, start: 0 },
+    "Partitions":                  { source: "partitions", mode: "digits", scale: "dorian", octaves: 2, tempo: 260, start: 20 },
+    "Look and say":                { source: "lookandsay", mode: "digits", scale: "pentaMin", tempo: 480, start: 1 },
+    "Padovan spiral":              { source: "padovan", mode: "digits", scale: "pentaMaj", octaves: 3, dir: "up", tempo: 300, start: 0 },
+    "Collatz steps":               { source: "hailsteps", mode: "mod", scale: "blues", octaves: 2, tempo: 300, start: 1 },
+    "Bell numbers":                { source: "bell", mode: "digits", octaves: 2, voices: 2, tempo: 180, start: 0 },
+    "Powers of 2":                 { source: "pow2", mode: "digits", scale: "minor", octaves: 2, dir: "updown", tempo: 420, start: 0 },
+    "Tribonacci":                  { source: "tribonacci", mode: "digits", scale: "harmonic", octaves: 2, tempo: 340, start: 0 },
   };
   // A factory patch is [sound, pattern, volume if not the default].
   const FACTORY_PATCHES = {
@@ -2853,6 +2969,27 @@ button { touch-action: manipulation; }
     "Prime drums":            ["GM standard kit", "Primes, two octaves"],
     "Latin Fibonacci":        ["GM Latin percussion", "Fibonacci spiral"],
     "π on drums":             ["GM electronic kit", "π in hirajoshi"],
+    // From the OEIS
+    "Ruler drums":            ["GM standard kit", "Ruler beat"],
+    "Thue–Morse groove":      ["GM electronic kit", "Thue–Morse groove"],
+    "Binary waves":           ["Marimba", "Binary waves"],
+    "Stern's arches":         ["Steel pan", "Stern's arches"],
+    "Golomb staircase":       ["Music box", "Golomb staircase"],
+    "Hofstadter chaos":       ["Saw stab", "Hofstadter chaos", 55],
+    "Conway's humps":         ["Dream", "Conway's humps", 65],
+    "Van Eck echoes":         ["Blues keys", "Van Eck echoes", 60],
+    "Kolakoski clave":        ["GM Latin percussion", "Kolakoski clave"],
+    "Divisor chords":         ["Kalimba", "Divisor chords"],
+    "Totient pluck":          ["Pluck", "Totient"],
+    "Sierpiński rain":        ["Raindrops", "Sierpiński (Pascal mod 7)", 65],
+    "Catalan cascade":        ["Floating bell", "Catalan cascade"],
+    "Partition vibes":        ["Vibraphone", "Partitions"],
+    "Look and say":           ["Chip lead", "Look and say", 55],
+    "Padovan spiral":         ["Octave bell", "Padovan spiral"],
+    "Collatz steps":          ["Acid bass", "Collatz steps", 55],
+    "Bell organ":             ["Glass organ", "Bell numbers", 60],
+    "Doubling saws":          ["Fat saws", "Powers of 2", 55],
+    "Tribonacci brass":       ["Soft brass", "Tribonacci", 60],
   };
   const MEM = {
     patch:   { label: "Patch", store: "prime-melodies-patches", keys: KEYS, factory: {},
@@ -2995,7 +3132,7 @@ button { touch-action: manipulation; }
     v.source = chance(0.12) ? "custom" : pick(opts("source").filter(x => x !== "custom" && x !== "text"));
     if (v.source === "custom") v.formula = randomFormula();
     const src = SOURCES[v.source];
-    v.start = { primes: r(2, 100000), collatz: r(1, 1000), custom: r(0, 50) }[v.source] ?? (src.kind === "const" ? r(1, 2000) : r(1, 40));
+    v.start = { primes: r(2, 100000), collatz: r(1, 1000), custom: r(0, 50) }[v.source] ?? (src.kind === "const" ? r(1, 2000) : Math.min(src.max, r(src.min || 1, 40)));
     v.mode = src.kind === "int" && chance(0.3) ? "mod" : "digits";
     v.scale = pick(opts("scale"));
     v.dir = pick(opts("dir"));
@@ -3818,6 +3955,7 @@ button { touch-action: manipulation; }
   // ---------- boot ----------
   buildControls();
   initKnobs(); initSteppers(); initBanks(); initOutputs();
+  $("oeisList").innerHTML = Object.values(OEIS).map(q => `<li><a href="https://oeis.org/${q.a}" target="_blank" rel="noopener">${q.a}</a> <b>${q.label}:</b> ${q.info}</li>`).join("");
   wireSettings(); wireDialogs(); initFormula(); initText(); initTranspose(); initSettings(); initSeq(); initTargets(); initSkip(); initShift(); initUndo(); initDock(); initView();
   initMemory();
   buildKeyboard();
