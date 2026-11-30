@@ -271,7 +271,15 @@ body.simple .skipfor { color: var(--s-muted); }
 .filtrow { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 8px; align-items: start; }
 .modrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "dest dest" "shape knobs"; gap: 8px; align-items: end; }
 .modsel { display: contents; } /* target gets the whole width, so its longer names can be read; shape sits beside the knobs */
-.modsel .stepper:first-child { grid-area: dest; }
+.modsel > :first-child { grid-area: dest; }
+.tgtbox { display: grid; gap: 4px; min-width: 0; }
+.tgtopen { width: 100%; min-width: 0; cursor: pointer; font: 0.76rem var(--mono); padding: 5px 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center; }
+.tgtopen.none { color: var(--scr-dim); }
+.tgtgroup { display: grid; gap: 5px; margin-top: 10px; }
+.tgtgroup[hidden] { display: none; }
+.tgtgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 5px; }
+.tgtgrid .hw { justify-content: flex-start; padding: 6px 8px; gap: 6px; font-size: 0.66rem; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body.simple .tgtopen { font-family: var(--body); }
 .modsel .stepper:last-child { grid-area: shape; align-self: center; }
 .modsel .stepper:last-child .srow { grid-template-columns: minmax(0, 1fr); }
 .modsel .stepper:last-child .srow .hw { display: none; }
@@ -687,7 +695,7 @@ button { touch-action: manipulation; }
           <h2 class="mlabel">Mod 1</h2>
           <div class="modrow">
             <div class="modsel">
-              <div class="stepper" data-for="l1dest" data-label="Target"></div>
+              <div class="tgtbox"><div class="mini">Targets</div><button type="button" class="lcd tgtopen" data-lfo="0" aria-haspopup="dialog"></button></div>
               <div class="stepper" data-for="l1shape" data-label="Shape"></div>
             </div>
             <div class="knobs">
@@ -700,7 +708,7 @@ button { touch-action: manipulation; }
           <h2 class="mlabel">Mod 2</h2>
           <div class="modrow">
             <div class="modsel">
-              <div class="stepper" data-for="l2dest" data-label="Target"></div>
+              <div class="tgtbox"><div class="mini">Targets</div><button type="button" class="lcd tgtopen" data-lfo="1" aria-haspopup="dialog"></button></div>
               <div class="stepper" data-for="l2shape" data-label="Shape"></div>
             </div>
             <div class="knobs">
@@ -784,6 +792,20 @@ button { touch-action: manipulation; }
     </div>
   </dialog>
 
+  <dialog id="modDrawer" class="drawer" aria-labelledby="modTitle">
+    <div class="dlg">
+      <div class="dlg-head">
+        <h2 id="modTitle">Mod targets</h2>
+        <div class="dlg-actions"><button id="modClear" class="hw" type="button">Clear</button><button id="modClose" class="hw" type="button">Close</button></div>
+      </div>
+      <div class="seqtabs" role="group" aria-label="Which modulator">
+        <button type="button" class="hw" data-lfotab="0"><span class="led"></span>Mod 1</button>
+        <button type="button" class="hw" data-lfotab="1"><span class="led"></span>Mod 2</button>
+      </div>
+      <p class="note-text">Turn on as many targets as you like. The modulator moves them all together, and Depth sets how far.</p>
+      <div id="modGroups"></div>
+    </div>
+  </dialog>
   <dialog id="skipDrawer" class="drawer" aria-labelledby="skipTitle">
     <div class="dlg">
       <div class="dlg-head">
@@ -1010,6 +1032,18 @@ button { touch-action: manipulation; }
   ];
   // Mod 2 can also drive Mod 1's speed. Not the other way round too: two LFOs feeding each other would be a loop.
   const MOD2_TARGETS = [...MOD_TARGETS, ["rate1", "Mod 1 rate", "MOD 1 RATE"]];
+  // A modulator can aim at several targets at once: l1dest holds them comma-separated ("pitch,cutoff"), or "off".
+  const MOD_GROUPS = [["Pitch and tone", ["pitch", "pitch1", "pitch2", "cutoff", "res"]], ["Level and space", ["volume", "mix", "level2", "pan", "spread"]],
+    ["Effects", ["dlyAmt", "dlyTime", "revAmt", "choAmt"]], ["Per note", ["tempo", "gate", "velocity", "decay", "famt"]], ["The other modulator", ["rate1"]]];
+  const MOD_CHIP = { pitch: "Pitch (both)", pitch1: "Osc 1 pitch", pitch2: "Osc 2 pitch", cutoff: "Cutoff", res: "Resonance", volume: "Volume",
+    mix: "Osc 1 ↔ 2 mix", level2: "Osc 2 level", pan: "Pan", spread: "Stereo spread", dlyAmt: "Delay amount", dlyTime: "Delay time",
+    revAmt: "Reverb amount", choAmt: "Chorus amount", tempo: "Tempo", gate: "Note length", velocity: "Velocity", decay: "Decay", famt: "Filter env", rate1: "Mod 1 rate" };
+  const MOD_INFO = Object.fromEntries(MOD2_TARGETS.map(([v, t, sh]) => [v, { t, sh, chip: MOD_CHIP[v] }]));
+  const targetsFor = i => (i === 1 ? MOD2_TARGETS : MOD_TARGETS).map(o => o[0]).filter(v => v !== "off");
+  const cleanDests = (v, i) => {
+    const ok = targetsFor(i), list = [...new Set(String(v || "").split(","))].filter(x => ok.includes(x));
+    return list.length ? list.join(",") : "off";
+  };
   const MOD_SHAPES = [["sine", "Sine", "SINE"], ["triangle", "Triangle", "TRI"], ["square", "Square", "SQUARE"], ["sawtooth", "Saw", "SAW"]];
   const CONTROLS = [
     { group: "Sequence" },
@@ -1055,11 +1089,11 @@ button { touch-action: manipulation; }
     { id: "fsus", label: "Filter sustain", range: [0, 100, 1] },
     { id: "frel", label: "Filter release", range: [10, 3000, 10] },
     { group: "Modulators" },
-    { id: "l1dest", label: "Mod 1 target", options: MOD_TARGETS },
+    { id: "l1dest", label: "Mod 1 targets", targets: 0 },
     { id: "l1shape", label: "Mod 1 shape", options: MOD_SHAPES },
     { id: "l1rate", label: "Mod 1 rate", range: [0, 100, 1] },
     { id: "l1depth", label: "Mod 1 depth", range: [0, 100, 1] },
-    { id: "l2dest", label: "Mod 2 target", options: MOD2_TARGETS },
+    { id: "l2dest", label: "Mod 2 targets", targets: 1 },
     { id: "l2shape", label: "Mod 2 shape", options: MOD_SHAPES },
     { id: "l2rate", label: "Mod 2 rate", range: [0, 100, 1] },
     { id: "l2depth", label: "Mod 2 depth", range: [0, 100, 1] },
@@ -1091,6 +1125,14 @@ button { touch-action: manipulation; }
         box.innerHTML = `<span class="lab">${c.label}</span><input id="${c.id}" type="hidden" value="">` +
           `<div class="frow"><button type="button" class="fsum lcd" title="Open the formula editor"></button>` +
           `<button type="button" class="hw frand">Random f(n)</button><button type="button" class="hw fedit">Advanced</button></div><div class="fmsg"></div>`;
+        grid.append(box);
+        return;
+      }
+      if (c.targets !== undefined) { // a hidden field holds the list; the button opens the target picker
+        const box = document.createElement("div");
+        box.className = "sfield";
+        box.innerHTML = `<span class="lab">${c.label}</span><input id="${c.id}" type="hidden" value="${state[c.id]}">` +
+          `<button type="button" class="hw tgtopen" data-lfo="${c.targets}"></button>`;
         grid.append(box);
         return;
       }
@@ -1594,8 +1636,10 @@ button { touch-action: manipulation; }
   // How far each LFO swings its target: cents for pitch and cutoff, dB for resonance, gain for levels, -1..1 for pan,
   // seconds for delay time, Hz for Mod 1's rate. Per-note targets have no audio link, so they swing nothing here.
   const GAIN_TARGETS = ["volume", "mix", "level2", "dlyAmt", "revAmt", "choAmt"];
-  function lfoAmount(i) {
-    const d = lfoKey(i, "depth") / 100, dest = lfoKey(i, "dest");
+  const lfoDests = i => { const v = lfoKey(i, "dest"); return v === "off" ? [] : v.split(","); };
+  const aims = (i, dest) => lfoDests(i).includes(dest);
+  function lfoAmount(i, dest) {
+    const d = lfoKey(i, "depth") / 100;
     if (GAIN_TARGETS.includes(dest)) return d / 2; // swings between full and silent at full depth
     switch (dest) {
       case "pitch": case "pitch1": case "pitch2": return 1200 * d * d; // up to an octave either way; small depths stay subtle
@@ -1607,7 +1651,7 @@ button { touch-action: manipulation; }
       default: return 0;
     }
   }
-  const swingOf = (dest, n) => [0, 1].reduce((a, i) => a + (lfoKey(i, "dest") === dest ? lfoAmount(i) : 0), 0);
+  const swingOf = dest => [0, 1].reduce((a, i) => a + (aims(i, dest) ? lfoAmount(i, dest) : 0), 0);
   // A level target sits at 1 - swing, so the LFO moves it between silent and full instead of above full.
   function updateModBases() {
     if (!ctx) return;
@@ -1616,18 +1660,23 @@ button { touch-action: manipulation; }
     ["dly", "rev", "cho"].forEach(k => fx[k].wm.gain.setTargetAtTime(1 - swingOf(k + "Amt"), t, 0.02));
   }
   // Pitch, cutoff, resonance, levels and spread are per voice, so new notes attach themselves in voiceOsc.
-  // Volume, pan, the effects and Mod 1's rate are global and connect here. L.inv is the LFO upside down.
+  // Volume, pan, the effects and Mod 1's rate are global and connect here. Each target has its own pair of gains
+  // on the LFO (L.g[target]): amt scales it into the target's units, inv is the same upside down.
   function routeLfo(i) {
     if (!ctx) return;
-    const L = lfos[i], dest = lfoKey(i, "dest");
-    L.amt.disconnect(); L.inv.disconnect();
-    L.amt.connect(L.inv);
-    L.amt.gain.setTargetAtTime(lfoAmount(i), ctx.currentTime, 0.02);
-    if (dest === "volume") L.amt.connect(trem.gain);
-    if (dest === "pan" && panner) L.amt.connect(panner.pan);
-    if (dest === "dlyAmt" || dest === "revAmt" || dest === "choAmt") L.amt.connect(fx[dest.slice(0, 3)].wm.gain);
-    if (dest === "dlyTime") fx.dly.delays.forEach(d => L.amt.connect(d.delayTime));
-    if (dest === "rate1" && i === 1) L.amt.connect(lfos[0].osc.frequency);
+    const L = lfos[i], now = ctx.currentTime;
+    Object.entries(L.g).forEach(([dest, g]) => {
+      g.amt.disconnect(); g.inv.disconnect();
+      g.amt.connect(g.inv);
+      const on = aims(i, dest);
+      g.amt.gain.setTargetAtTime(on ? lfoAmount(i, dest) : 0, now, 0.02);
+      if (!on) return;
+      if (dest === "volume") g.amt.connect(trem.gain);
+      if (dest === "pan" && panner) g.amt.connect(panner.pan);
+      if (dest === "dlyAmt" || dest === "revAmt" || dest === "choAmt") g.amt.connect(fx[dest.slice(0, 3)].wm.gain);
+      if (dest === "dlyTime") fx.dly.delays.forEach(d => g.amt.connect(d.delayTime));
+      if (dest === "rate1" && i === 1) g.amt.connect(lfos[0].osc.frequency);
+    });
     updateModBases();
   }
   // Per-note targets read the LFO in code, so each LFO's phase is tracked here too: anchored whenever its rate changes.
@@ -1647,7 +1696,7 @@ button { touch-action: manipulation; }
   // -1..1: where the LFOs aimed at `dest` are at audio time t, scaled by their depth.
   function modAt(dest, t) {
     let v = 0;
-    [0, 1].forEach(i => { if (lfoKey(i, "dest") === dest) v += lfoWave(lfoKey(i, "shape"), phaseAt(i, t)) * lfoKey(i, "depth") / 100; });
+    [0, 1].forEach(i => { if (aims(i, dest)) v += lfoWave(lfoKey(i, "shape"), phaseAt(i, t)) * lfoKey(i, "depth") / 100; });
     return Math.max(-1, Math.min(1, v));
   }
   function updateLfo(i, what) {
@@ -1656,10 +1705,10 @@ button { touch-action: manipulation; }
     if (what === "rate") {
       anchorLfo(i);
       L.osc.frequency.setTargetAtTime(lfoHz(lfoKey(i, "rate")), ctx.currentTime, 0.02);
-      if (i === 0 && state.l2dest === "rate1") lfos[1].amt.gain.setTargetAtTime(lfoAmount(1), ctx.currentTime, 0.02);
+      if (i === 0 && aims(1, "rate1")) lfos[1].g.rate1.amt.gain.setTargetAtTime(lfoAmount(1, "rate1"), ctx.currentTime, 0.02);
     }
     else if (what === "shape") L.osc.type = lfoKey(i, "shape");
-    else if (what === "depth") { L.amt.gain.setTargetAtTime(lfoAmount(i), ctx.currentTime, 0.02); updateModBases(); }
+    else if (what === "depth") { lfoDests(i).forEach(dest => L.g[dest].amt.gain.setTargetAtTime(lfoAmount(i, dest), ctx.currentTime, 0.02)); updateModBases(); }
     else routeLfo(i);
   }
 
@@ -1774,7 +1823,7 @@ button { touch-action: manipulation; }
       s.nodes.forEach(n => n.disconnect());
       Object.assign(s, { type, nodes: [], oscs: [], mods: [], fbs: [], delays: [] });
       BUILD[k](s, type, n => (s.nodes.push(n), n));
-      if (k === "dly") [0, 1].forEach(i => { if (lfoKey(i, "dest") === "dlyTime") routeLfo(i); }); // the delay lines are new
+      if (k === "dly") [0, 1].forEach(i => { if (aims(i, "dlyTime")) routeLfo(i); }); // the delay lines are new
     }
     setFxAmt(k);
   }
@@ -1817,10 +1866,15 @@ button { touch-action: manipulation; }
     drumBus.connect(dPan); dPan.connect(dFx).connect(fxIn); dPan.connect(dDry).connect(dryIn);
     if (sync.out) applyOutput();
     [0, 1].forEach(i => {
-      const osc = ctx.createOscillator(), amt = ctx.createGain(), inv = ctx.createGain();
-      amt.gain.value = 0; inv.gain.value = -1;
-      osc.connect(amt); osc.start();
-      lfos[i] = { osc, amt, inv };
+      const osc = ctx.createOscillator(), g = {};
+      targetsFor(1).forEach(t => {
+        const amt = ctx.createGain(), inv = ctx.createGain();
+        amt.gain.value = 0; inv.gain.value = -1;
+        osc.connect(amt); amt.connect(inv);
+        g[t] = { amt, inv };
+      });
+      osc.start();
+      lfos[i] = { osc, g };
       lfoPhase[i] = { t0: ctx.currentTime, p0: 0, hz: lfoHz(lfoKey(i, "rate")) };
     });
     applyAudioState();
@@ -2013,15 +2067,15 @@ button { touch-action: manipulation; }
     const p = route(tail, pan, send);
     const links = [];
     const link = (node, param) => { if (param) { node.connect(param); links.push([node, param]); } };
-    lfos.forEach((L, i) => {
-      const dest = lfoKey(i, "dest");
-      if (dest === "pitch" || dest === "pitch" + n) link(L.amt, o.detune);
-      if (dest === "cutoff") link(L.amt, f.detune);
-      if (dest === "res") link(L.amt, f.Q);
-      if (dest === "mix" && lv) link(n === 1 ? L.amt : L.inv, lv.gain);
-      if (dest === "level2" && n === 2 && lv) link(L.amt, lv.gain);
-      if (dest === "spread" && p) link(n === 1 ? L.amt : L.inv, p.pan);
-    });
+    lfos.forEach((L, i) => lfoDests(i).forEach(dest => {
+      const { amt, inv } = L.g[dest];
+      if (dest === "pitch" || dest === "pitch" + n) link(amt, o.detune);
+      if (dest === "cutoff") link(amt, f.detune);
+      if (dest === "res") link(amt, f.Q);
+      if (dest === "mix" && lv) link(n === 1 ? amt : inv, lv.gain);
+      if (dest === "level2" && n === 2 && lv) link(amt, lv.gain);
+      if (dest === "spread" && p) link(n === 1 ? amt : inv, p.pan);
+    }));
     // Unhook the LFOs when the note ends. routeLfo may already have cut a link, and disconnecting it again throws.
     o.onended = () => links.forEach(([node, param]) => { try { node.disconnect(param); } catch { /* already disconnected */ } });
     o.start(t); o.stop(t + gate + R + 0.03);
@@ -2254,6 +2308,7 @@ button { touch-action: manipulation; }
     document.querySelectorAll(".knob").forEach(syncKnob);
     document.querySelectorAll(".stepper").forEach(syncStepper);
     document.querySelectorAll(".bank").forEach(syncBank);
+    syncTargets();
     syncOutputs();
     syncFormula();
     syncText();
@@ -2738,6 +2793,7 @@ button { touch-action: manipulation; }
       el.value = state[sk(k)];
       state[sk(k)] = typeof DEFAULTS[k] === "number" ? +el.value : el.value; // a select ignores values it has no option for
     });
+    ["l1dest", "l2dest"].forEach((k, i) => { state[k] = cleanDests(state[k], i); $(k).value = state[k]; });
   }
   function applyValues(kind, raw) {
     raw = legacySkip(raw);
@@ -2832,10 +2888,13 @@ button { touch-action: manipulation; }
     Object.assign(v, { ftype: pick(["lowpass", "lowpass", "lowpass", "bandpass", "highpass"]), cutoff: r(35, 100), res: r(0, 60), famt: r(0, 60) });
     Object.assign(v, { fatk: r(0, 300, 10), fdec: r(50, 1200, 10), fsus: r(0, 100), frel: r(50, 1500, 10) });
     ["l1", "l2"].forEach(l => {
-      v[l + "dest"] = chance(0.45) ? "off" : pick(["pitch", "pitch2", "cutoff", "cutoff", "res", "volume", "pan", "spread", "mix", "dlyAmt", "revAmt", "tempo", "gate", "velocity", "velocity", "decay", "famt"]);
+      const pool = ["pitch", "pitch2", "cutoff", "cutoff", "res", "volume", "pan", "spread", "mix", "dlyAmt", "revAmt", "tempo", "gate", "velocity", "velocity", "decay", "famt"];
+      const n = chance(0.45) ? 0 : pick([1, 1, 1, 2, 2, 3]), dests = new Set();
+      while (dests.size < n) dests.add(pick(pool));
+      v[l + "dest"] = dests.size ? [...dests].join(",") : "off";
       v[l + "shape"] = pick(opts(l + "shape"));
       v[l + "rate"] = r(10, 80);
-      v[l + "depth"] = /^pitch/.test(v[l + "dest"]) ? r(5, 25) : v[l + "dest"] === "tempo" ? r(10, 40) : r(15, 80);
+      v[l + "depth"] = [...dests].some(d => /^pitch/.test(d)) ? r(5, 25) : dests.has("tempo") ? r(10, 40) : r(15, 80);
     });
     Object.assign(v, {
       dlyType: pick(opts("dlyType")), dlyAmt: chance(0.5) ? r(10, 45) : 0,
@@ -3181,6 +3240,57 @@ button { touch-action: manipulation; }
     if (playing) stream2 = seq2On() ? makeStream(2) : null; else loadPreview();
     syncSeqUI();
   }
+  // ---------- mod targets: each modulator can aim at several ----------
+  let pickLfo = 0;
+  function targetSummary(i) {
+    const list = lfoDests(i);
+    if (!list.length) return "OFF";
+    if (list.length <= 2) return list.map(d => MOD_INFO[d].sh).join(" + ");
+    return `${MOD_INFO[list[0]].sh} +${list.length - 1}`;
+  }
+  function syncTargets() {
+    document.querySelectorAll(".tgtopen").forEach(b => {
+      const i = +b.dataset.lfo, list = lfoDests(i);
+      b.textContent = targetSummary(i);
+      b.classList.toggle("none", !list.length);
+      b.title = list.length ? list.map(d => MOD_INFO[d].t).join(", ") : "No targets: tap to choose";
+    });
+    const dlg = $("modDrawer");
+    if (!dlg) return;
+    $("modTitle").textContent = `Mod ${pickLfo + 1} targets`;
+    dlg.querySelectorAll("[data-lfotab]").forEach(b => { const on = +b.dataset.lfotab === pickLfo; b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); });
+    dlg.querySelectorAll("[data-t]").forEach(b => { const on = aims(pickLfo, b.dataset.t); b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); });
+    dlg.querySelectorAll(".tgtgroup").forEach(g => { g.hidden = g.dataset.only !== undefined && +g.dataset.only !== pickLfo; });
+  }
+  function setDests(i, list) {
+    const el = $(`l${i + 1}dest`);
+    el.value = cleanDests(list.join(","), i);
+    el.dispatchEvent(new Event("input"));
+    syncTargets();
+  }
+  function initTargets() {
+    $("modGroups").innerHTML = MOD_GROUPS.map(([name, list]) =>
+      `<div class="tgtgroup"${list.includes("rate1") ? ' data-only="1"' : ""}><div class="mini">${name}</div><div class="tgtgrid">` +
+      list.map(d => `<button type="button" class="hw" data-t="${d}" title="${MOD_INFO[d].t}"><span class="led"></span>${MOD_INFO[d].chip}</button>`).join("") +
+      `</div></div>`).join("");
+    $("modGroups").addEventListener("click", e => {
+      const b = e.target.closest("[data-t]");
+      if (!b) return;
+      const list = lfoDests(pickLfo), d = b.dataset.t;
+      setDests(pickLfo, list.includes(d) ? list.filter(x => x !== d) : [...list, d]);
+    });
+    document.querySelectorAll("[data-lfotab]").forEach(b => b.addEventListener("click", () => { pickLfo = +b.dataset.lfotab; syncTargets(); }));
+    document.addEventListener("click", e => {
+      const b = e.target.closest(".tgtopen");
+      if (!b) return;
+      pickLfo = +b.dataset.lfo; syncTargets();
+      if ($("settingsDlg").open) $("settingsDlg").close();
+      $("modDrawer").showModal();
+    });
+    $("modClear").addEventListener("click", () => setDests(pickLfo, []));
+    $("modClose").addEventListener("click", () => $("modDrawer").close());
+    syncTargets();
+  }
   function initSeq() {
     document.querySelectorAll("[data-seq]").forEach(b => b.addEventListener("click", () => setEditSeq(+b.dataset.seq)));
     $("seq2On").addEventListener("click", toggleSeq2);
@@ -3478,7 +3588,7 @@ button { touch-action: manipulation; }
   // ---------- boot ----------
   buildControls();
   initKnobs(); initSteppers(); initBanks(); initOutputs();
-  wireSettings(); wireDialogs(); initFormula(); initText(); initTranspose(); initSettings(); initSeq(); initSkip(); initUndo(); initDock(); initView();
+  wireSettings(); wireDialogs(); initFormula(); initText(); initTranspose(); initSettings(); initSeq(); initTargets(); initSkip(); initUndo(); initDock(); initView();
   initMemory();
   buildKeyboard();
   updateHint();
