@@ -444,14 +444,18 @@ body.simple .dlg .msg { color: var(--s-accent2); }
   body:not(.simple) .room { min-height: 100%; }
   body:not(.simple) .synth { min-height: calc(100vh - 24px); }
   body:not(.simple) .panel { grid-template-rows: auto minmax(min-content, 1fr) auto auto auto; }
+  /* Desktop: sequencer and amp envelopes share a row, and the oscillators get a full row of their own,
+     all four columns side by side. */
+  .modules { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "seq env" "osc osc"; }
+  .modules .seq { grid-area: seq; }
+  .modules .env { grid-area: env; }
+  .modules .osc { grid-area: osc; }
+  .oscgrid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px 18px; }
 }
 @media (max-width: 1350px) { .model, .power { display: none; } }
-/* Big screens: the case grows with the window, and the oscillators spread into one row of four so the
-   middle row of modules gets shorter instead of taller. */
+/* Big screens: the case grows with the window. */
 @media (min-width: 1500px) {
   .top { grid-template-columns: minmax(0, 1fr) 300px; }
-  .modules { grid-template-columns: minmax(0, 1.1fr) minmax(0, 2fr) minmax(0, 1.2fr); }
-  .oscgrid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 @media (max-width: 900px) {
   .top { grid-template-columns: 1fr; }
