@@ -453,6 +453,17 @@ body.simple .dlg .msg { color: var(--s-accent2); }
   .oscgrid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px 18px; }
 }
 @media (max-width: 1350px) { .model, .power { display: none; } }
+/* Wide desktop: the two amp envelopes sit side by side, each a wide screen over its four knobs. */
+@media (min-width: 1200px) {
+  .env { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 22px; align-content: start; }
+  .env > h2 { grid-column: 1 / -1; }
+  .env > div:nth-of-type(1) { grid-column: 1; grid-row: 2; }
+  .env > div:nth-of-type(2) { grid-column: 1; grid-row: 3; }
+  .env > div:nth-of-type(3) { grid-column: 2; grid-row: 2; }
+  .env > div:nth-of-type(4) { grid-column: 2; grid-row: 3; }
+  .env .envrow { grid-template-columns: 1fr; gap: 8px; }
+  .env .shape { height: 84px; --fit: 1; }
+}
 /* Big screens: the case grows with the window. */
 @media (min-width: 1500px) {
   .top { grid-template-columns: minmax(0, 1fr) 300px; }
@@ -3208,7 +3219,13 @@ button { touch-action: manipulation; }
   }
   function drawEnv(id, A, D, sus, R) {
     const hold = Math.max(120, (A + D + R) * 0.3);
-    const total = A + D + hold + R, W = 160, H = 90, pad = 8, base = H - 14;
+    // The width follows the screen's shape, so a wide screen gets a wide curve instead of a stretched one.
+    // Only where the CSS fixes the screen's height (--fit); elsewhere the height follows the width.
+    const svg = $(id), cw = svg.clientWidth, ch = svg.clientHeight, H = 90;
+    const fit = getComputedStyle(svg).getPropertyValue("--fit").trim() === "1";
+    const W = fit && cw && ch ? Math.max(120, Math.round(H * cw / ch)) : 160;
+    svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+    const total = A + D + hold + R, pad = 8, base = H - 14;
     const x = t => pad + (t / total) * (W - 2 * pad);
     const lvl = v => base - v * (base - pad);
     const s = sus / 100;
@@ -3356,6 +3373,7 @@ button { touch-action: manipulation; }
 
     new ResizeObserver(resize).observe(canvas);
     new ResizeObserver(sizeKeyboard).observe(document.querySelector(".kbwrap"));
+    new ResizeObserver(drawEnvelope).observe($("shape"));
   }
 
   // ---------- memory: sounds, patterns and patches (a patch is the whole board). Saved ones live in localStorage. ----------
