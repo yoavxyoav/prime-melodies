@@ -269,9 +269,14 @@ body.simple .skipfor { color: var(--s-muted); }
 .seq-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; }
 .envrow { display: grid; grid-template-columns: minmax(80px, 120px) minmax(0, 1fr); gap: 10px; align-items: center; }
 .filtrow { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 8px; align-items: start; }
-.modrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: start; }
+.modrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "dest dest" "shape knobs"; gap: 8px; align-items: end; }
+.modsel { display: contents; } /* target gets the whole width, so its longer names can be read; shape sits beside the knobs */
+.modsel .stepper:first-child { grid-area: dest; }
+.modsel .stepper:last-child { grid-area: shape; align-self: center; }
+.modsel .stepper:last-child .srow { grid-template-columns: minmax(0, 1fr); }
+.modsel .stepper:last-child .srow .hw { display: none; }
+.modrow .knobs { grid-area: knobs; }
 .modrow .knobs { flex-wrap: nowrap; }
-.modsel { display: grid; gap: 6px; min-width: 0; }
 .envscreen { border-radius: 6px; border: 1px solid #08090B; padding: 4px; background: var(--scr-bg); box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.7); }
 .shape { display: block; width: 100%; height: auto; }
 .shape .axis { stroke: var(--scr-line); stroke-width: 1; }
@@ -980,7 +985,31 @@ button { touch-action: manipulation; }
   };
 
   // Every setting, in the order the simple view lists them. [value, text, short text for the panel]
-  const MOD_TARGETS = [["off", "Off", "OFF"], ["pitch", "Pitch (vibrato)", "PITCH"], ["cutoff", "Filter cutoff", "CUTOFF"], ["volume", "Volume (tremolo)", "VOLUME"], ["pan", "Pan", "PAN"]];
+  // What a modulator can move. The first group moves the sound continuously; the last group is read once per note.
+  const MOD_TARGETS = [
+    ["off", "Off", "OFF"],
+    ["pitch", "Pitch, both oscillators (vibrato)", "PITCH"],
+    ["pitch1", "Osc 1 pitch", "OSC 1 PITCH"],
+    ["pitch2", "Osc 2 pitch (beats against osc 1)", "OSC 2 PITCH"],
+    ["mix", "Osc 1 ↔ osc 2 mix", "OSC MIX"],
+    ["level2", "Osc 2 level", "OSC 2 LEVEL"],
+    ["cutoff", "Filter cutoff", "CUTOFF"],
+    ["res", "Filter resonance", "RESONANCE"],
+    ["volume", "Volume (tremolo)", "VOLUME"],
+    ["pan", "Pan", "PAN"],
+    ["spread", "Stereo spread (the oscillators swap sides)", "SPREAD"],
+    ["dlyAmt", "Delay amount", "DELAY AMT"],
+    ["dlyTime", "Delay time (tape warble)", "DELAY TIME"],
+    ["revAmt", "Reverb amount", "REVERB AMT"],
+    ["choAmt", "Chorus amount", "CHORUS AMT"],
+    ["tempo", "Tempo (speeds up and slows down)", "TEMPO"],
+    ["gate", "Note length, per note", "NOTE LENGTH"],
+    ["velocity", "Velocity: how hard each note hits", "VELOCITY"],
+    ["decay", "Amp decay and release, per note", "DECAY"],
+    ["famt", "Filter envelope amount, per note", "FILTER ENV"],
+  ];
+  // Mod 2 can also drive Mod 1's speed. Not the other way round too: two LFOs feeding each other would be a loop.
+  const MOD2_TARGETS = [...MOD_TARGETS, ["rate1", "Mod 1 rate", "MOD 1 RATE"]];
   const MOD_SHAPES = [["sine", "Sine", "SINE"], ["triangle", "Triangle", "TRI"], ["square", "Square", "SQUARE"], ["sawtooth", "Saw", "SAW"]];
   const CONTROLS = [
     { group: "Sequence" },
@@ -1030,7 +1059,7 @@ button { touch-action: manipulation; }
     { id: "l1shape", label: "Mod 1 shape", options: MOD_SHAPES },
     { id: "l1rate", label: "Mod 1 rate", range: [0, 100, 1] },
     { id: "l1depth", label: "Mod 1 depth", range: [0, 100, 1] },
-    { id: "l2dest", label: "Mod 2 target", options: MOD_TARGETS },
+    { id: "l2dest", label: "Mod 2 target", options: MOD2_TARGETS },
     { id: "l2shape", label: "Mod 2 shape", options: MOD_SHAPES },
     { id: "l2rate", label: "Mod 2 rate", range: [0, 100, 1] },
     { id: "l2depth", label: "Mod 2 depth", range: [0, 100, 1] },
@@ -1562,38 +1591,75 @@ button { touch-action: manipulation; }
 
   const volGain = () => 1.1 * (state.vol / 100) ** 2; // squared so the knob feels even to the ear
   const lfoKey = (i, k) => state[`l${i + 1}${k}`];
-  // How far each LFO swings its target: cents for pitch and cutoff, gain for volume, -1..1 for pan.
+  // How far each LFO swings its target: cents for pitch and cutoff, dB for resonance, gain for levels, -1..1 for pan,
+  // seconds for delay time, Hz for Mod 1's rate. Per-note targets have no audio link, so they swing nothing here.
+  const GAIN_TARGETS = ["volume", "mix", "level2", "dlyAmt", "revAmt", "choAmt"];
   function lfoAmount(i) {
-    const d = lfoKey(i, "depth") / 100;
-    switch (lfoKey(i, "dest")) {
-      case "pitch": return 1200 * d * d; // up to an octave either way; small depths stay subtle
+    const d = lfoKey(i, "depth") / 100, dest = lfoKey(i, "dest");
+    if (GAIN_TARGETS.includes(dest)) return d / 2; // swings between full and silent at full depth
+    switch (dest) {
+      case "pitch": case "pitch1": case "pitch2": return 1200 * d * d; // up to an octave either way; small depths stay subtle
       case "cutoff": return 4800 * d;    // up to 4 octaves either way
-      case "volume": return d / 2;
-      case "pan": return d;
+      case "res": return 12 * d;
+      case "pan": case "spread": return d;
+      case "dlyTime": return 0.015 * d;
+      case "rate1": return 0.9 * d * lfoHz(state.l1rate);
       default: return 0;
     }
   }
-  function updateTremBase() {
+  const swingOf = (dest, n) => [0, 1].reduce((a, i) => a + (lfoKey(i, "dest") === dest ? lfoAmount(i) : 0), 0);
+  // A level target sits at 1 - swing, so the LFO moves it between silent and full instead of above full.
+  function updateModBases() {
     if (!ctx) return;
-    const swing = [0, 1].reduce((a, i) => a + (lfoKey(i, "dest") === "volume" ? lfoAmount(i) : 0), 0);
-    trem.gain.setTargetAtTime(1 - swing, ctx.currentTime, 0.02);
+    const t = ctx.currentTime;
+    trem.gain.setTargetAtTime(1 - swingOf("volume"), t, 0.02);
+    ["dly", "rev", "cho"].forEach(k => fx[k].wm.gain.setTargetAtTime(1 - swingOf(k + "Amt"), t, 0.02));
   }
-  // Pitch and cutoff are per voice, so new notes attach themselves in playNote; volume and pan are global.
+  // Pitch, cutoff, resonance, levels and spread are per voice, so new notes attach themselves in voiceOsc.
+  // Volume, pan, the effects and Mod 1's rate are global and connect here. L.inv is the LFO upside down.
   function routeLfo(i) {
     if (!ctx) return;
     const L = lfos[i], dest = lfoKey(i, "dest");
-    L.amt.disconnect();
+    L.amt.disconnect(); L.inv.disconnect();
+    L.amt.connect(L.inv);
     L.amt.gain.setTargetAtTime(lfoAmount(i), ctx.currentTime, 0.02);
     if (dest === "volume") L.amt.connect(trem.gain);
     if (dest === "pan" && panner) L.amt.connect(panner.pan);
-    updateTremBase();
+    if (dest === "dlyAmt" || dest === "revAmt" || dest === "choAmt") L.amt.connect(fx[dest.slice(0, 3)].wm.gain);
+    if (dest === "dlyTime") fx.dly.delays.forEach(d => L.amt.connect(d.delayTime));
+    if (dest === "rate1" && i === 1) L.amt.connect(lfos[0].osc.frequency);
+    updateModBases();
+  }
+  // Per-note targets read the LFO in code, so each LFO's phase is tracked here too: anchored whenever its rate changes.
+  const lfoPhase = [{ t0: 0, p0: 0, hz: 1 }, { t0: 0, p0: 0, hz: 1 }];
+  const phaseAt = (i, t) => lfoPhase[i].p0 + (t - lfoPhase[i].t0) * lfoPhase[i].hz;
+  function anchorLfo(i) {
+    const now = ctx ? ctx.currentTime : 0;
+    lfoPhase[i] = { t0: now, p0: phaseAt(i, now), hz: lfoHz(lfoKey(i, "rate")) };
+  }
+  function lfoWave(shape, p) {
+    const x = p - Math.floor(p);
+    if (shape === "triangle") return x < 0.25 ? 4 * x : x < 0.75 ? 2 - 4 * x : 4 * x - 4;
+    if (shape === "square") return x < 0.5 ? 1 : -1;
+    if (shape === "sawtooth") return x < 0.5 ? 2 * x : 2 * x - 2;
+    return Math.sin(2 * Math.PI * x);
+  }
+  // -1..1: where the LFOs aimed at `dest` are at audio time t, scaled by their depth.
+  function modAt(dest, t) {
+    let v = 0;
+    [0, 1].forEach(i => { if (lfoKey(i, "dest") === dest) v += lfoWave(lfoKey(i, "shape"), phaseAt(i, t)) * lfoKey(i, "depth") / 100; });
+    return Math.max(-1, Math.min(1, v));
   }
   function updateLfo(i, what) {
     if (!ctx) return;
     const L = lfos[i];
-    if (what === "rate") L.osc.frequency.setTargetAtTime(lfoHz(lfoKey(i, "rate")), ctx.currentTime, 0.02);
+    if (what === "rate") {
+      anchorLfo(i);
+      L.osc.frequency.setTargetAtTime(lfoHz(lfoKey(i, "rate")), ctx.currentTime, 0.02);
+      if (i === 0 && state.l2dest === "rate1") lfos[1].amt.gain.setTargetAtTime(lfoAmount(1), ctx.currentTime, 0.02);
+    }
     else if (what === "shape") L.osc.type = lfoKey(i, "shape");
-    else if (what === "depth") { L.amt.gain.setTargetAtTime(lfoAmount(i), ctx.currentTime, 0.02); updateTremBase(); }
+    else if (what === "depth") { L.amt.gain.setTargetAtTime(lfoAmount(i), ctx.currentTime, 0.02); updateModBases(); }
     else routeLfo(i);
   }
 
@@ -1632,9 +1698,9 @@ button { touch-action: manipulation; }
   const fxAmt = k => state[k + "Amt"] / 100;
   const delaySecs = () => (state.dlyType === "slap" ? 0.09 : Math.min(2, Math.max(0.06, 1.5 * 60 / state.tempo)));
   function makeSlot(input) {
-    const s = { dry: ctx.createGain(), send: ctx.createGain(), ret: ctx.createGain(), out: ctx.createGain(), type: null, nodes: [], oscs: [], mods: [], fbs: [], delays: [] };
+    const s = { dry: ctx.createGain(), send: ctx.createGain(), ret: ctx.createGain(), wm: ctx.createGain(), out: ctx.createGain(), type: null, nodes: [], oscs: [], mods: [], fbs: [], delays: [] };
     s.ret.gain.value = 0;
-    input.connect(s.dry).connect(s.out); input.connect(s.send); s.ret.connect(s.out);
+    input.connect(s.dry).connect(s.out); input.connect(s.send); s.ret.connect(s.wm).connect(s.out); // wm: where a modulator moves the wet level
     return s;
   }
   function panned(src, pan, add) {
@@ -1708,6 +1774,7 @@ button { touch-action: manipulation; }
       s.nodes.forEach(n => n.disconnect());
       Object.assign(s, { type, nodes: [], oscs: [], mods: [], fbs: [], delays: [] });
       BUILD[k](s, type, n => (s.nodes.push(n), n));
+      if (k === "dly") [0, 1].forEach(i => { if (lfoKey(i, "dest") === "dlyTime") routeLfo(i); }); // the delay lines are new
     }
     setFxAmt(k);
   }
@@ -1726,8 +1793,8 @@ button { touch-action: manipulation; }
     if (!ctx) return;
     updateDrumChain();
     master.gain.setTargetAtTime(volGain(), ctx.currentTime, 0.02);
-    [0, 1].forEach(i => { lfos[i].osc.type = lfoKey(i, "shape"); lfos[i].osc.frequency.value = lfoHz(lfoKey(i, "rate")); routeLfo(i); });
     ["cho", "dly", "rev"].forEach(buildFx);
+    [0, 1].forEach(i => { lfos[i].osc.type = lfoKey(i, "shape"); lfos[i].osc.frequency.value = lfoHz(lfoKey(i, "rate")); anchorLfo(i); routeLfo(i); });
     updateDelayTime();
   }
   function ensureAudio() {
@@ -1750,10 +1817,11 @@ button { touch-action: manipulation; }
     drumBus.connect(dPan); dPan.connect(dFx).connect(fxIn); dPan.connect(dDry).connect(dryIn);
     if (sync.out) applyOutput();
     [0, 1].forEach(i => {
-      const osc = ctx.createOscillator(), amt = ctx.createGain();
-      amt.gain.value = 0;
+      const osc = ctx.createOscillator(), amt = ctx.createGain(), inv = ctx.createGain();
+      amt.gain.value = 0; inv.gain.value = -1;
       osc.connect(amt); osc.start();
-      lfos[i] = { osc, amt };
+      lfos[i] = { osc, amt, inv };
+      lfoPhase[i] = { t0: ctx.currentTime, p0: 0, hz: lfoHz(lfoKey(i, "rate")) };
     });
     applyAudioState();
   }
@@ -1917,29 +1985,42 @@ button { touch-action: manipulation; }
   // Pan (-100..100) and split a voice between the effects (send %) and the dry path, so 0% skips the effects
   // entirely and 100% goes all the way through them.
   function route(node, pan, send) {
-    let out = node;
-    if (ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = pan / 100; node.connect(p); out = p; }
+    let out = node, p = null;
+    if (ctx.createStereoPanner) { p = ctx.createStereoPanner(); p.pan.value = pan / 100; node.connect(p); out = p; }
     const s = send / 100;
     if (s > 0) { const a = ctx.createGain(); a.gain.value = s; out.connect(a).connect(fxIn); }
     if (s < 1) { const d = ctx.createGain(); d.gain.value = 1 - s; out.connect(d).connect(dryIn); }
+    return p;
   }
   // One oscillator: osc -> its amp envelope -> filter (shared settings, its own copy) -> pan and sends.
-  function voiceOsc(type, freq, t, gate, peak, env, pan, send) {
+  // n = which oscillator (1 or 2), for the targets that move one oscillator, or move the two in opposite directions.
+  function voiceOsc(type, freq, t, gate, peak, env, pan, send, n) {
     const o = ctx.createOscillator(), g = ctx.createGain(), f = ctx.createBiquadFilter();
     o.type = type; o.frequency.value = freq;
     f.type = state.ftype; f.Q.value = resQ(state.res);
-    const [A, D, S, R] = env;
+    let [A, D, S, R] = env;
+    const stretch = Math.pow(2, 2 * modAt("decay", t)); // a quarter to four times as long
+    D *= stretch; R *= stretch;
     adsr(g.gain, t, gate, A, D, S, R, l => peak * l);
-    const base = cutoffHz(state.cutoff), oct = state.famt * 0.06;
+    const base = cutoffHz(state.cutoff), oct = Math.max(0, state.famt * 0.06 + 3 * modAt("famt", t));
     adsr(f.frequency, t, gate, secs(state.fatk, 0.003), secs(state.fdec, 0.001), state.fsus / 100, secs(state.frel, 0.01),
       l => Math.min(18000, base * Math.pow(2, oct * l)));
     o.connect(g).connect(f);
-    route(f, pan, send);
+    // A level stage only when something modulates this oscillator's level.
+    const levelSwing = swingOf("mix") + (n === 2 ? swingOf("level2") : 0);
+    let tail = f, lv = null;
+    if (levelSwing) { lv = ctx.createGain(); lv.gain.value = 1 - levelSwing; f.connect(lv); tail = lv; }
+    const p = route(tail, pan, send);
     const links = [];
+    const link = (node, param) => { if (param) { node.connect(param); links.push([node, param]); } };
     lfos.forEach((L, i) => {
       const dest = lfoKey(i, "dest");
-      if (dest === "pitch") { L.amt.connect(o.detune); links.push([L.amt, o.detune]); }
-      if (dest === "cutoff") { L.amt.connect(f.detune); links.push([L.amt, f.detune]); }
+      if (dest === "pitch" || dest === "pitch" + n) link(L.amt, o.detune);
+      if (dest === "cutoff") link(L.amt, f.detune);
+      if (dest === "res") link(L.amt, f.Q);
+      if (dest === "mix" && lv) link(n === 1 ? L.amt : L.inv, lv.gain);
+      if (dest === "level2" && n === 2 && lv) link(L.amt, lv.gain);
+      if (dest === "spread" && p) link(n === 1 ? L.amt : L.inv, p.pan);
     });
     // Unhook the LFOs when the note ends. routeLfo may already have cut a link, and disconnecting it again throws.
     o.onended = () => links.forEach(([node, param]) => { try { node.disconnect(param); } catch { /* already disconnected */ } });
@@ -1948,16 +2029,17 @@ button { touch-action: manipulation; }
   const quietFor = w => (w === "square" || w === "sawtooth" ? 0.5 : 1);
   // which: 0 = both oscillators, 1 = osc 1 (or the drums) only, 2 = osc 2 only. base = the note's sequencer pitch offset.
   function playNote(semi, t, stepDur, accent, voiceScale, base = baseShift(), which = 0) {
-    const vel = (accent ? 0.32 : 0.2) * voiceScale, gate = stepDur * GATE;
+    const vel = (accent ? 0.32 : 0.2) * voiceScale * (1 + 0.8 * modAt("velocity", t));
+    const gate = Math.max(0.02, stepDur * GATE * Math.pow(2, 1.5 * modAt("gate", t)));
     const freq = 261.63 * Math.pow(2, (semi + base + state.transpose) / 12);
     // Drums have their own envelopes and filters; they go through osc 1's volume, pan and send.
     if (which === 2) { /* osc 2 only */ }
-    else if (isDrums()) GM[drumKey(semi)][2](t, (accent ? 1 : 0.75) * voiceScale);
+    else if (isDrums()) GM[drumKey(semi)][2](t, (accent ? 1 : 0.75) * voiceScale * (1 + 0.8 * modAt("velocity", t)));
     else voiceOsc(state.wave, freq, t, gate, vel * quietFor(state.wave) * state.vol1 / 100,
-      [secs(state.atk, 0.003), secs(state.dec, 0.001), state.sus / 100, secs(state.rel, 0.01)], state.pan1, state.send1);
+      [secs(state.atk, 0.003), secs(state.dec, 0.001), state.sus / 100, secs(state.rel, 0.01)], state.pan1, state.send1, 1);
     if (state.wave2 !== "off" && which !== 1) voiceOsc(state.wave2, freq * Math.pow(2, (state.pitch2 + state.fine2 / 100) / 12), t, gate,
       vel * quietFor(state.wave2) * state.vol2 / 100,
-      [secs(state.a2atk, 0.003), secs(state.a2dec, 0.001), state.a2sus / 100, secs(state.a2rel, 0.01)], state.pan2, state.send2);
+      [secs(state.a2atk, 0.003), secs(state.a2dec, 0.001), state.a2sus / 100, secs(state.a2rel, 0.01)], state.pan2, state.send2, 2);
   }
 
   // Plays the next step at audio time t, lasting spb seconds. False when the source has run out.
@@ -2021,8 +2103,8 @@ button { touch-action: manipulation; }
     return true;
   }
   function schedule() {
-    const spb = 60 / state.tempo;
     while (nextTime < ctx.currentTime + 0.12) {
+      const spb = 60 / state.tempo / (1 + 0.5 * modAt("tempo", nextTime)); // a tempo mod swings between half and 1.5× speed
       if (!playStepAt(nextTime, spb)) { stop(); return; }
       nextTime += spb;
     }
@@ -2750,10 +2832,10 @@ button { touch-action: manipulation; }
     Object.assign(v, { ftype: pick(["lowpass", "lowpass", "lowpass", "bandpass", "highpass"]), cutoff: r(35, 100), res: r(0, 60), famt: r(0, 60) });
     Object.assign(v, { fatk: r(0, 300, 10), fdec: r(50, 1200, 10), fsus: r(0, 100), frel: r(50, 1500, 10) });
     ["l1", "l2"].forEach(l => {
-      v[l + "dest"] = chance(0.5) ? "off" : pick(["pitch", "cutoff", "volume", "pan"]);
+      v[l + "dest"] = chance(0.45) ? "off" : pick(["pitch", "pitch2", "cutoff", "cutoff", "res", "volume", "pan", "spread", "mix", "dlyAmt", "revAmt", "tempo", "gate", "velocity", "velocity", "decay", "famt"]);
       v[l + "shape"] = pick(opts(l + "shape"));
       v[l + "rate"] = r(10, 80);
-      v[l + "depth"] = v[l + "dest"] === "pitch" ? r(5, 25) : r(15, 80);
+      v[l + "depth"] = /^pitch/.test(v[l + "dest"]) ? r(5, 25) : v[l + "dest"] === "tempo" ? r(10, 40) : r(15, 80);
     });
     Object.assign(v, {
       dlyType: pick(opts("dlyType")), dlyAmt: chance(0.5) ? r(10, 45) : 0,
