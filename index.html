@@ -239,6 +239,17 @@ dialog.drawer[open] { animation: slidein 0.18s ease-out; }
 .patctl .grow { flex: 1 1 0; }
 .patctl output { min-width: 40px; padding: 5px 8px; text-align: center; }
 .bank.grid5 .brow { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.bank.grid3 .brow { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.bank.grid4 .brow { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.shiftstrip .stripcells b { background: transparent; box-shadow: none; border: 1px solid rgba(111, 224, 208, 0.25); }
+.shiftstrip .stripcells b.on { background: var(--scr-cyan); border-color: var(--scr-cyan); box-shadow: 0 0 6px rgba(111, 224, 208, 0.45); }
+.shiftstrip .stripcells b.maybe { background: repeating-linear-gradient(135deg, var(--scr-cyan) 0 2px, transparent 2px 6px); }
+.shiftgrid button { background: var(--scr-bg); color: var(--scr-dim); box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.7); }
+.shiftgrid button.x { background: linear-gradient(180deg, #A8F2E6, var(--scr-cyan)); color: #0B3A33; box-shadow: 0 0 8px rgba(111, 224, 208, 0.35); }
+body.simple .shiftgrid button { background: var(--s-bg); color: var(--s-muted); border-color: var(--s-line); }
+body.simple .shiftgrid button.x { background: var(--s-accent); color: var(--s-surface); border-color: var(--s-accent); }
+body.simple .shiftstrip .stripcells b { border-color: var(--s-line); }
+body.simple .shiftstrip .stripcells b.on { background: var(--s-accent); border-color: var(--s-accent); }
 .skipchance input[type=range] { width: 100%; accent-color: var(--scr-amber); }
 body.simple .patgrid button { background: var(--s-accent); color: var(--s-surface); border-color: var(--s-accent); box-shadow: none; }
 body.simple .patgrid button.x { background: var(--s-bg); color: var(--s-muted); border-color: var(--s-line); }
@@ -559,6 +570,7 @@ button { touch-action: manipulation; }
             <input id="start" type="number" min="1" max="2000000" value="2">
           </label>
           <button id="skipOpen" class="hw skipbtn" type="button"><span class="led"></span>Skip beat…</button>
+          <button id="shiftOpen" class="hw skipbtn" type="button"><span class="led"></span>Shift beat…</button>
           <div class="tpose" role="group" aria-label="Transpose">
             <span class="mini">Transpose</span>
             <button type="button" class="hw" data-tp="-12" title="Down an octave">Oct −</button>
@@ -806,6 +818,63 @@ button { touch-action: manipulation; }
       <div id="modGroups"></div>
     </div>
   </dialog>
+  <dialog id="shiftDrawer" class="drawer" aria-labelledby="shiftTitle">
+    <div class="dlg">
+      <div class="dlg-head">
+        <h2 id="shiftTitle">Shift beat</h2>
+        <div class="dlg-actions"><button id="shiftRandom" class="hw" type="button">Random</button><button id="shiftClose" class="hw" type="button">Close</button></div>
+      </div>
+      <div class="skiphead">
+        <div class="seqtabs" role="group" aria-label="Which sequencer's shifts to edit">
+          <button type="button" class="hw" data-seq="1"><span class="led"></span>Seq 1</button>
+          <button type="button" class="hw" data-seq="2"><span class="led"></span>Seq 2</button>
+        </div>
+        <span id="shiftFor" class="skipfor"></span>
+      </div>
+      <p class="note-text">Like Skip beat, but a chosen step moves in pitch instead of going quiet.</p>
+      <div id="shiftStrip" class="skipstrip shiftstrip" aria-label="Which of the next 32 steps shift"></div>
+      <p id="shiftStripNote" class="note-text"></p>
+
+      <h3>How far</h3>
+      <div class="bank grid3" data-for="shiftUnit" data-label="Move by"></div>
+      <label class="lcdfield skipchance" for="shiftSize"><span class="mini">Size <output data-for="shiftSize"></output></span>
+        <input id="shiftSize" type="range" min="1" max="12" step="1" value="2"></label>
+      <div class="bank grid4" data-for="shiftDist" data-label="Distribution"></div>
+      <p id="shiftDistNote" class="note-text"></p>
+      <div class="bank grid4" data-for="shiftDir" data-label="Direction"></div>
+
+      <h3>Rhythm</h3>
+      <p class="note-text">Tap a step to shift it. The rhythm repeats over and over.</p>
+      <div id="shiftPatGrid" class="patgrid shiftgrid" role="group" aria-label="Rhythm steps"></div>
+      <div class="patctl">
+        <span class="mini">Steps</span>
+        <button type="button" class="hw" data-slen="-1" aria-label="Fewer steps">−</button>
+        <output id="shiftPatLen" class="lcd"></output>
+        <button type="button" class="hw" data-slen="1" aria-label="More steps">+</button>
+        <span class="grow"></span>
+        <button id="shiftReroll" class="hw" type="button">New rhythm</button>
+        <button id="shiftPatClear" class="hw" type="button">Clear</button>
+      </div>
+
+      <h3>Every</h3>
+      <div class="bank grid5" data-for="shiftX" data-label="Shift every Xth step"></div>
+      <div class="bank grid5" data-for="shiftY" data-label="And every Yth step"></div>
+
+      <h3>Chance</h3>
+      <label class="lcdfield skipchance" for="shiftProb"><span class="mini">Shift any step with a chance of <output data-for="shiftProb"></output></span>
+        <input id="shiftProb" type="range" min="0" max="100" step="1" value="0"></label>
+
+      <div hidden>
+        <select id="shiftUnit"><option value="scale" data-short="IN KEY">In key (scale steps)</option><option value="semi" data-short="SEMITONES">Semitones</option><option value="oct" data-short="OCTAVES">Octaves</option></select>
+        <select id="shiftDist"><option value="fixed" data-short="FIXED">Fixed</option><option value="even" data-short="EVEN">Even</option><option value="bell" data-short="BELL">Bell (normal)</option><option value="small" data-short="MOSTLY SMALL">Mostly small</option></select>
+        <select id="shiftDir"><option value="up" data-short="UP">Up</option><option value="down" data-short="DOWN">Down</option><option value="both" data-short="EITHER">Either way</option><option value="alt" data-short="ALTERNATE">Alternate</option></select>
+        <select id="shiftX"><option value="0" data-short="OFF">Off</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option></select>
+        <select id="shiftY"><option value="0" data-short="OFF">Off</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option></select>
+        <input id="shiftPat" type="hidden" value="........">
+      </div>
+      <div class="dlg-actions"><button id="shiftClear" class="hw" type="button">Clear all</button></div>
+    </div>
+  </dialog>
   <dialog id="skipDrawer" class="drawer" aria-labelledby="skipTitle">
     <div class="dlg">
       <div class="dlg-head">
@@ -983,8 +1052,12 @@ button { touch-action: manipulation; }
   // Skip beat: which steps to drop, and whether a dropped step leaves a gap (silent) or is cut from the reel.
   // Each sequencer has its own. skipPat is the tappable rhythm: one character per step, "x" skips, "." plays.
   Object.assign(state, { skipMode: "silent", skipProb: 0, skipPat: "........", skipX: 0, skipY: 0 });
+  // Shift beat: the same kinds of rules pick steps whose pitch moves instead. How far: shiftSize in shiftUnit
+  // (scale steps, semitones or octaves), drawn from shiftDist, in shiftDir. shiftPat: "x" shifts, "." stays.
+  Object.assign(state, { shiftProb: 0, shiftPat: "........", shiftX: 0, shiftY: 0, shiftSize: 2, shiftUnit: "scale", shiftDist: "fixed", shiftDir: "up" });
   // Sequencer 2 has its own copy of every sequencer setting (s2source, s2scale…). When it's on, it feeds osc 2.
-  const SEQ_KEYS = ["source", "text", "formula", "start", "mode", "scale", "dir", "voices", "octaves", "skipMode", "skipProb", "skipPat", "skipX", "skipY"];
+  const SEQ_KEYS = ["source", "text", "formula", "start", "mode", "scale", "dir", "voices", "octaves", "skipMode", "skipProb", "skipPat", "skipX", "skipY",
+    "shiftProb", "shiftPat", "shiftX", "shiftY", "shiftSize", "shiftUnit", "shiftDist", "shiftDir"];
   SEQ_KEYS.forEach(k => { state["s2" + k] = state[k]; });
   state.seq2 = "off";
   const DEFAULTS = Object.freeze({ ...state }); // a patch only needs the keys it changes
@@ -1000,7 +1073,8 @@ button { touch-action: manipulation; }
     tempo: v => `${v}/MIN`, vol: pct, transpose: v => (v ? `${v > 0 ? "+" : ""}${v} ST` : "0 ST"), atk: ms, dec: ms, sus: pct, rel: ms,
     cutoff: v => hzText(cutoffHz(v)), res: pct, famt: v => `${(v * 0.06).toFixed(1)} OCT`, fatk: ms, fdec: ms, fsus: pct, frel: ms,
     l1rate: v => hzText(lfoHz(v)), l1depth: pct, l2rate: v => hzText(lfoHz(v)), l2depth: pct,
-    dlyAmt: pct, revAmt: pct, choAmt: pct, skipProb: pct,
+    dlyAmt: pct, revAmt: pct, choAmt: pct, skipProb: pct, shiftProb: pct,
+    shiftSize: v => { const u = state[sk("shiftUnit")]; return `${v} ${u === "oct" ? "OCT" : u === "semi" ? "ST" : v === 1 ? "STEP" : "STEPS"}`; },
     vol1: pct, vol2: pct, send1: pct, send2: pct, a2atk: ms, a2dec: ms, a2sus: pct, a2rel: ms,
     pan1: v => (v === 0 ? "C" : v < 0 ? `L${-v}` : `R${v}`), pan2: v => (v === 0 ? "C" : v < 0 ? `L${-v}` : `R${v}`),
     pitch2: v => `${v > 0 ? "+" : ""}${v} ST`, fine2: v => `${v > 0 ? "+" : ""}${v} CT`,
@@ -2029,7 +2103,7 @@ button { touch-action: manipulation; }
   function drumKey(semi) {
     const sc = SCALES[state.scale], i = sc.indexOf(semi % 12), keys = KITS[state.kit].keys;
     const idx = i >= 0 ? Math.floor(semi / 12) * sc.length + i : semi; // keyboard notes outside the scale use their semitone
-    return keys[idx % keys.length];
+    return keys[((idx % keys.length) + keys.length) % keys.length]; // a shifted note can go below zero
   }
   const isDrums = () => state.wave === "drums";
   const noteLabel = semi => (isDrums() ? GM[drumKey(semi)][1] : NAMES[(((semi + state.transpose) % 12) + 12) % 12]);
@@ -2115,6 +2189,35 @@ button { touch-action: manipulation; }
     c.skipPat[i % c.skipPat.length] === "x";
   const skipNow = (c, i) => skipFixed(c, i) || (c.skipProb > 0 && Math.random() * 100 < c.skipProb);
   const skipActive = c => c.skipProb > 0 || c.skipX > 0 || c.skipY > 0 || c.skipPat.includes("x");
+  // ---------- shift beat ----------
+  const shiftFixed = (c, i) => (c.shiftX > 0 && (i + 1) % c.shiftX === 0) || (c.shiftY > 0 && (i + 1) % c.shiftY === 0) ||
+    c.shiftPat[i % c.shiftPat.length] === "x";
+  const shiftNow = (c, i) => shiftFixed(c, i) || (c.shiftProb > 0 && Math.random() * 100 < c.shiftProb);
+  const shiftActive = c => c.shiftProb > 0 || c.shiftX > 0 || c.shiftY > 0 || c.shiftPat.includes("x");
+  const gauss = () => { let u = 0; while (!u) u = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * Math.random()); };
+  // How far one shift goes (always at least 1 unit), and which way. `flip` counts shifts so Alternate can take turns.
+  function shiftAmount(c, flip) {
+    const S = c.shiftSize;
+    let m;
+    switch (c.shiftDist) {
+      case "even": m = 1 + Math.floor(Math.random() * S); break;               // any of 1..S, equally likely
+      case "bell": m = Math.round(S + gauss() * Math.max(0.5, S / 3)); break; // mostly S, sometimes a bit less or more
+      case "small": m = Math.round(Math.abs(gauss()) * S / 1.5); break;       // small moves are common, big ones rare
+      default: m = S;                                                          // fixed: always S
+    }
+    m = Math.max(1, Math.min(2 * S, m));
+    const up = c.shiftDir === "up" || (c.shiftDir === "both" && Math.random() < 0.5) || (c.shiftDir === "alt" && flip % 2 === 0);
+    return up ? m : -m;
+  }
+  // Moves a note by k units: scale steps stay in the key, semitones go anywhere, octaves are 12 semitones.
+  function shiftSemi(semi, k, c) {
+    if (c.shiftUnit === "semi") return semi + k;
+    if (c.shiftUnit === "oct") return semi + 12 * k;
+    const sc = SCALES[c.scale], len = sc.length, i = sc.indexOf(((semi % 12) + 12) % 12);
+    if (i < 0) return semi + k;
+    const deg = Math.floor(semi / 12) * len + i + k;
+    return Math.floor(deg / len) * 12 + sc[((deg % len) + len) % len];
+  }
   // Takes one sequencer's next step, applying its skip rules. Cut steps are dropped and the next one takes their place;
   // silent steps come back marked silent. (64 cuts in a row count as silence, so "cut everything" can't hang.)
   function pullStep(s, which, counts) {
@@ -2125,6 +2228,12 @@ button { touch-action: manipulation; }
       const skip = skipNow(c, counts[which]++);
       if (skip && c.skipMode === "cut") continue;
       step.silent = skip;
+      if (shiftNow(c, counts[which] - 1)) {
+        const fk = "f" + which, k = shiftAmount(c, counts[fk] || 0);
+        counts[fk] = (counts[fk] || 0) + 1;
+        step.notes = step.notes.map(n => ({ ...n, semi: shiftSemi(n.semi, k, c) }));
+        step.shift = k;
+      }
       return step;
     }
     return { notes: [], silent: true, cutAll: true };
@@ -2313,6 +2422,7 @@ button { touch-action: manipulation; }
     syncFormula();
     syncText();
     if ($("skipStrip")) drawSkip();
+    if ($("shiftStrip")) drawShift();
   }
 
   // ---------- views ----------
@@ -2407,6 +2517,7 @@ button { touch-action: manipulation; }
     } else {
       meta = `${fmtLabel(t.label)} in base ${step.base} · digit ${t.digits[first.pos]} → ${name}` + (t.sub ? ` · ${t.sub}` : "");
     }
+    if (step.shift) meta += ` · shifted ${step.shift > 0 ? "+" : "−"}${Math.abs(step.shift)}${{ scale: "", semi: " st", oct: " oct" }[seqCfg(1).shiftUnit]}`;
     $("meta").textContent = step.silent ? `Skipped · ${meta}` : meta;
     $("meta").title = $("meta").textContent;
     noteEl.classList.toggle("rest", !!step.silent);
@@ -2461,7 +2572,7 @@ button { touch-action: manipulation; }
       step.notes.forEach(n => {
         g2.fillStyle = n.term.n % 2 ? a1 : a2;
         g2.shadowColor = g2.fillStyle; g2.shadowBlur = fresh ? 12 : 4;
-        g2.beginPath(); g2.roundRect(x + 2, y(n.semi) - h / 2, Math.max(4, slot - 4), h, 3); g2.fill();
+        g2.beginPath(); g2.roundRect(x + 2, y(Math.max(0, Math.min(maxSemi, n.semi))) - h / 2, Math.max(4, slot - 4), h, 3); g2.fill(); // shifted notes past the edge sit on it
       });
       // sequencer 2's notes: outlines, placed by their real pitch (ones outside sequencer 1's range are left off)
       g2.globalAlpha = alphaFor(shown.length - 1 - i) * (step.extraSilent ? 0.18 : 1);
@@ -2569,6 +2680,8 @@ button { touch-action: manipulation; }
       case "wave2": syncAll(); syncSeqUI(); break;
       case "skipMode": case "skipProb": case "skipPat": case "skipX": case "skipY":
         drawSkip(); if (!playing) loadPreview(); break;
+      case "shiftProb": case "shiftPat": case "shiftX": case "shiftY": case "shiftSize": case "shiftUnit": case "shiftDist": case "shiftDir":
+        drawShift(); syncOutputs(); if (!playing) loadPreview(); break;
       case "wave": syncAll(); break;
       case "dlyType": buildFx("dly"); updateDelayTime(); break;
       case "revType": buildFx("rev"); break;
@@ -2634,7 +2747,7 @@ button { touch-action: manipulation; }
   }
 
   // ---------- memory: sounds, patterns and patches (a patch is the whole board). Saved ones live in localStorage. ----------
-  const PATTERN_KEYS = ["skipMode", "skipProb", "skipPat", "skipX", "skipY", "source", "text", "formula", "start", "transpose", "mode", "scale", "dir", "voices", "octaves", "tempo"];
+  const PATTERN_KEYS = ["skipMode", "skipProb", "skipPat", "skipX", "skipY", "shiftProb", "shiftPat", "shiftX", "shiftY", "shiftSize", "shiftUnit", "shiftDist", "shiftDir", "source", "text", "formula", "start", "transpose", "mode", "scale", "dir", "voices", "octaves", "tempo"];
   const SOUND_KEYS = KEYS.filter(k => !PATTERN_KEYS.includes(k) && k !== "vol" && k !== "seq2" && !k.startsWith("s2"));
   // Factory sounds and patterns list only what differs from DEFAULTS.
   const FACTORY_SOUNDS = {
@@ -2804,7 +2917,7 @@ button { touch-action: manipulation; }
       const v = k in raw ? raw[k] : DEFAULTS[k];
       state[target] = typeof v === typeof DEFAULTS[k] ? v : DEFAULTS[k];
     });
-    state.skipPat = cleanPat(state.skipPat); state.s2skipPat = cleanPat(state.s2skipPat);
+    ["skipPat", "s2skipPat", "shiftPat", "s2shiftPat"].forEach(k => { state[k] = cleanPat(state[k]); });
     refreshControls();
     [1, 2].forEach(i => { const key = i === 2 ? "s2start" : "start"; state[key] = clampStart(state[key], seqCfg(i)); });
     $("start").value = state[sk("start")];
@@ -3103,7 +3216,7 @@ button { touch-action: manipulation; }
     const cut = c.skipMode === "cut";
     $("skipStripNote").textContent = !skipActive(c) ? `Seq ${editSeq} plays every step.` :
       `Lit steps play, empty ones are ${cut ? "cut" : "silent"}` + (c.skipProb > 0 ? `, striped ones are skipped ${c.skipProb}% of the time.` : ".");
-    $("skipFor").textContent = editSeq === 2 && !two ? "Seq 2 is off: turn on SEQ 2 FEEDS OSC 2 to hear it"
+    $("skipFor").textContent = editSeq === 2 && !two ? "Seq 2 is locked to seq 1: unlock the padlock to hear it"
       : two ? `Editing seq ${editSeq} (osc ${editSeq})` : "Seq 1 plays both oscillators";
     $("skipModeNote").textContent = cut ? "Cut: removed from the reel, the next step takes its place. No gaps, the melody shifts."
       : "Silent: a gap where the step was. The rhythm changes, the melody stays.";
@@ -3154,6 +3267,72 @@ button { touch-action: manipulation; }
     $("skipPatClear").addEventListener("click", () => setSkip({ skipPat: ".".repeat(cleanPat(cur().skipPat).length) }));
     $("skipClear").addEventListener("click", () => setSkip({ skipProb: 0, skipPat: ".".repeat(cleanPat(cur().skipPat).length), skipX: 0, skipY: 0 }));
     drawSkip();
+  }
+
+  // ---------- shift beat drawer: edits the sequencer being edited ----------
+  function setShift(vals) {
+    Object.entries(vals).forEach(([k, v]) => { state[sk(k)] = v; });
+    refreshControls(); syncAll(); onSetting("shiftPat"); markEdited("shiftPat"); touched();
+  }
+  const DIST_NOTES = {
+    fixed: "Fixed: every shift is exactly the size.",
+    even: "Even: any amount from 1 up to the size, all equally likely.",
+    bell: "Bell: a normal curve around the size. Usually the size, sometimes a little less or more.",
+    small: "Mostly small: small moves are common and big leaps are rare.",
+  };
+  function drawShift() {
+    const c = cur(), pat = cleanPat(c.shiftPat), two = seq2On();
+    const rows = two ? [1, 2] : [1];
+    if (editSeq === 2 && !two) rows.push(2);
+    $("shiftStrip").innerHTML = rows.map(i => {
+      const ci = seqCfg(i), idle = i === 2 && !two;
+      const cells = Array.from({ length: 32 }, (_, k) => `<b class="${shiftFixed(ci, k) ? "on" : ci.shiftProb > 0 ? "maybe" : ""}"></b>`).join("");
+      return `<div class="striprow${i === editSeq ? " cur" : ""}${idle ? " idle" : ""}"><span class="mini">Seq ${i}</span><div class="stripcells">${cells}</div></div>`;
+    }).join("");
+    $("shiftStripNote").textContent = !shiftActive(c) ? `Seq ${editSeq} never shifts.` :
+      "Lit steps shift" + (c.shiftProb > 0 ? `, striped ones shift ${c.shiftProb}% of the time.` : ".");
+    $("shiftFor").textContent = editSeq === 2 && !two ? "Seq 2 is locked to seq 1: unlock the padlock to hear it"
+      : two ? `Editing seq ${editSeq} (osc ${editSeq})` : "Seq 1 plays both oscillators";
+    $("shiftDistNote").textContent = DIST_NOTES[c.shiftDist] || "";
+    $("shiftPatGrid").innerHTML = [...pat].map((ch, k) =>
+      `<button type="button" class="${ch === "x" ? "x" : ""}" data-k="${k}" aria-pressed="${ch === "x"}" title="Step ${k + 1}: ${ch === "x" ? "shifts" : "stays"}">${k + 1}</button>`).join("");
+    $("shiftPatLen").textContent = pat.length;
+    const any = shiftActive(seqCfg(1)) || (two && shiftActive(seqCfg(2)));
+    $("shiftOpen").querySelector(".led").classList.toggle("on", any);
+  }
+  // Random: a fresh set of shift rules and a musical amount for the edited sequencer.
+  function randomShift() {
+    const r = (a, b) => a + Math.floor(Math.random() * (b - a + 1)), pick = a => a[r(0, a.length - 1)];
+    const unit = pick(["scale", "scale", "scale", "semi", "oct"]);
+    const v = {
+      shiftPat: Math.random() < 0.8 ? randomPat(pick([4, 6, 8, 8, 12, 16]), 0.15 + Math.random() * 0.25) : "........",
+      shiftX: Math.random() < 0.4 ? r(3, 9) : 0, shiftY: 0,
+      shiftProb: Math.random() < 0.35 ? r(5, 25) : 0,
+      shiftUnit: unit, shiftSize: unit === "oct" ? r(1, 2) : unit === "semi" ? pick([1, 2, 5, 7, 12]) : r(1, 4),
+      shiftDist: pick(["fixed", "fixed", "even", "bell", "small"]), shiftDir: pick(["up", "down", "both", "both", "alt"]),
+    };
+    if (!shiftActive({ ...v, shiftPat: cleanPat(v.shiftPat) })) v.shiftX = r(3, 8);
+    setShift(v);
+  }
+  function initShift() {
+    $("shiftOpen").addEventListener("click", () => { drawShift(); $("shiftDrawer").showModal(); });
+    $("shiftClose").addEventListener("click", () => $("shiftDrawer").close());
+    $("shiftRandom").addEventListener("click", randomShift);
+    $("shiftPatGrid").addEventListener("click", e => {
+      const b = e.target.closest("button[data-k]");
+      if (!b) return;
+      const p = [...cleanPat(cur().shiftPat)], k = +b.dataset.k;
+      p[k] = p[k] === "x" ? "." : "x";
+      setShift({ shiftPat: p.join("") });
+    });
+    document.querySelectorAll("[data-slen]").forEach(b => b.addEventListener("click", () => {
+      const p = cleanPat(cur().shiftPat), n = Math.min(16, Math.max(2, p.length + +b.dataset.slen));
+      if (n !== p.length) setShift({ shiftPat: n > p.length ? p.padEnd(n, ".") : p.slice(0, n) });
+    }));
+    $("shiftReroll").addEventListener("click", () => setShift({ shiftPat: randomPat(cleanPat(cur().shiftPat).length, 0.2 + Math.random() * 0.2) }));
+    $("shiftPatClear").addEventListener("click", () => setShift({ shiftPat: ".".repeat(cleanPat(cur().shiftPat).length) }));
+    $("shiftClear").addEventListener("click", () => setShift({ shiftProb: 0, shiftPat: ".".repeat(cleanPat(cur().shiftPat).length), shiftX: 0, shiftY: 0 }));
+    drawShift();
   }
 
   // ---------- undo: snapshots of the whole board, one per burst of changes (a knob drag counts once) ----------
@@ -3588,7 +3767,7 @@ button { touch-action: manipulation; }
   // ---------- boot ----------
   buildControls();
   initKnobs(); initSteppers(); initBanks(); initOutputs();
-  wireSettings(); wireDialogs(); initFormula(); initText(); initTranspose(); initSettings(); initSeq(); initTargets(); initSkip(); initUndo(); initDock(); initView();
+  wireSettings(); wireDialogs(); initFormula(); initText(); initTranspose(); initSettings(); initSeq(); initTargets(); initSkip(); initShift(); initUndo(); initDock(); initView();
   initMemory();
   buildKeyboard();
   updateHint();
