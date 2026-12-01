@@ -471,8 +471,9 @@ body.simple .scope { border-color: var(--s-line); box-shadow: none; --scope-ink:
 .osccol.half > .chanmix { margin-top: auto; display: grid; gap: 4px; } /* the mix knobs line up along the bottom of every channel */
 .msrow .ms { padding: 3px 0; justify-content: center; font: 700 0.62rem var(--display); letter-spacing: 0; }
 .msrow .ms[data-mute][aria-pressed="true"] { color: #FF4A3D; box-shadow: inset 0 0 0 1px #FF4A3D; }
+.msrow .ms[data-mute].bysolo { color: #FF4A3D; opacity: 0.55; box-shadow: inset 0 0 0 1px rgba(255, 74, 61, 0.5); } /* silenced by another channel's solo */
 .msrow .ms[data-solo][aria-pressed="true"] { color: var(--scr-amber); box-shadow: inset 0 0 0 1px var(--scr-amber); }
-.osccol.silenced > :not(.msrow) { opacity: 0.4; }
+.osccol.silenced { opacity: 0.55; }
 .osccol .knobs.tiny.one { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; }
 .osccol .knobs.tiny.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); justify-items: center; gap: 2px; }
 /* Sub and noise: their two lists side by side, the sub wave and both levels under them. */
@@ -963,7 +964,7 @@ button { touch-action: manipulation; }
                 <div class="knobs tiny">
                   <div class="knob" data-for="pitch1" data-label="PITCH"></div>
                   <div class="knob" data-for="fine1" data-label="FINE"></div>
-                  <div class="msrow" data-mix="osc1"><button type="button" class="hw ms" data-mute="osc1" aria-pressed="false" title="Mute Osc 1">M</button><button type="button" class="hw ms" data-solo="osc1" aria-pressed="false" title="Solo Osc 1: hear only the soloed channels">S</button></div>
+                  <div class="msrow" data-mix="osc1"><button type="button" class="hw ms" data-mute="osc1" aria-pressed="false" title="Mute Osc 1. Alt-click unmutes every channel">M</button><button type="button" class="hw ms" data-solo="osc1" aria-pressed="false" title="Solo Osc 1: hear only it. Shift-click to solo several; Alt-click clears every solo">S</button></div>
                 </div>
                 <div class="knobs tiny">
                   <div class="knob" data-for="vol1" data-label="VOL"></div>
@@ -979,7 +980,7 @@ button { touch-action: manipulation; }
                 <div class="knobs tiny">
                   <div class="knob" data-for="pitch2" data-label="PITCH"></div>
                   <div class="knob" data-for="fine2" data-label="FINE"></div>
-                  <div class="msrow" data-mix="osc2"><button type="button" class="hw ms" data-mute="osc2" aria-pressed="false" title="Mute Osc 2">M</button><button type="button" class="hw ms" data-solo="osc2" aria-pressed="false" title="Solo Osc 2: hear only the soloed channels">S</button></div>
+                  <div class="msrow" data-mix="osc2"><button type="button" class="hw ms" data-mute="osc2" aria-pressed="false" title="Mute Osc 2. Alt-click unmutes every channel">M</button><button type="button" class="hw ms" data-solo="osc2" aria-pressed="false" title="Solo Osc 2: hear only it. Shift-click to solo several; Alt-click clears every solo">S</button></div>
                 </div>
                 <div class="knobs tiny">
                   <div class="knob" data-for="vol2" data-label="VOL"></div>
@@ -995,7 +996,7 @@ button { touch-action: manipulation; }
                 <div class="knobs tiny osc3dim">
                   <div class="knob" data-for="pitch3" data-label="PITCH"></div>
                   <div class="knob" data-for="fine3" data-label="FINE"></div>
-                  <div class="msrow" data-mix="osc3"><button type="button" class="hw ms" data-mute="osc3" aria-pressed="false" title="Mute Osc 3">M</button><button type="button" class="hw ms" data-solo="osc3" aria-pressed="false" title="Solo Osc 3: hear only the soloed channels">S</button></div>
+                  <div class="msrow" data-mix="osc3"><button type="button" class="hw ms" data-mute="osc3" aria-pressed="false" title="Mute Osc 3. Alt-click unmutes every channel">M</button><button type="button" class="hw ms" data-solo="osc3" aria-pressed="false" title="Solo Osc 3: hear only it. Shift-click to solo several; Alt-click clears every solo">S</button></div>
                 </div>
                 <div class="knobs tiny osc3dim">
                   <div class="knob" data-for="vol3" data-label="VOL"></div>
@@ -1010,7 +1011,7 @@ button { touch-action: manipulation; }
               <div class="bank vstack" data-for="sub" data-label="Sub"></div>
               <div class="bank grid3 subdim subwave" data-for="subWave" data-label="Sub wave"></div>
               <div class="chanmix">
-                <div class="knobs tiny"><span class="kgap"></span><span class="kgap"></span><div class="msrow" data-mix="sub"><button type="button" class="hw ms" data-mute="sub" aria-pressed="false" title="Mute the sub">M</button><button type="button" class="hw ms" data-solo="sub" aria-pressed="false" title="Solo the sub: hear only the soloed channels">S</button></div></div>
+                <div class="knobs tiny"><span class="kgap"></span><span class="kgap"></span><div class="msrow" data-mix="sub"><button type="button" class="hw ms" data-mute="sub" aria-pressed="false" title="Mute the sub. Alt-click unmutes every channel">M</button><button type="button" class="hw ms" data-solo="sub" aria-pressed="false" title="Solo the sub: hear only it. Shift-click to solo several; Alt-click clears every solo">S</button></div></div>
                 <div class="knobs tiny">
                   <div class="knob subdim" data-for="subVol" data-label="SUB"></div>
                   <span class="kgap"></span><span class="kgap"></span>
@@ -1021,7 +1022,7 @@ button { touch-action: manipulation; }
               <div class="oscscope"><canvas id="scopeNoise" role="img" aria-label="Noise waveform"></canvas></div>
               <div class="bank vstack" data-for="noise" data-label="Noise"></div>
               <div class="chanmix">
-                <div class="knobs tiny"><span class="kgap"></span><span class="kgap"></span><div class="msrow" data-mix="noise"><button type="button" class="hw ms" data-mute="noise" aria-pressed="false" title="Mute the noise">M</button><button type="button" class="hw ms" data-solo="noise" aria-pressed="false" title="Solo the noise: hear only the soloed channels">S</button></div></div>
+                <div class="knobs tiny"><span class="kgap"></span><span class="kgap"></span><div class="msrow" data-mix="noise"><button type="button" class="hw ms" data-mute="noise" aria-pressed="false" title="Mute the noise. Alt-click unmutes every channel">M</button><button type="button" class="hw ms" data-solo="noise" aria-pressed="false" title="Solo the noise: hear only it. Shift-click to solo several; Alt-click clears every solo">S</button></div></div>
                 <div class="knobs tiny">
                   <div class="knob noisedim" data-for="noiseVol" data-label="NOISE"></div>
                   <span class="kgap"></span><span class="kgap"></span>
@@ -1033,7 +1034,7 @@ button { touch-action: manipulation; }
               <div class="bank vstack" data-for="drums" data-label="Drums"></div>
               <div class="stepper kitsel drumdim" data-for="kit" data-label="Drum kit"></div>
               <div class="chanmix">
-                <div class="knobs tiny"><span class="kgap"></span><span class="kgap"></span><div class="msrow" data-mix="drums"><button type="button" class="hw ms" data-mute="drums" aria-pressed="false" title="Mute the drums">M</button><button type="button" class="hw ms" data-solo="drums" aria-pressed="false" title="Solo the drums: hear only the soloed channels">S</button></div></div>
+                <div class="knobs tiny"><span class="kgap"></span><span class="kgap"></span><div class="msrow" data-mix="drums"><button type="button" class="hw ms" data-mute="drums" aria-pressed="false" title="Mute the drums. Alt-click unmutes every channel">M</button><button type="button" class="hw ms" data-solo="drums" aria-pressed="false" title="Solo the drums: hear only it. Shift-click to solo several; Alt-click clears every solo">S</button></div></div>
                 <div class="knobs tiny drumdim">
                   <div class="knob" data-for="drumVol" data-label="VOL"></div>
                   <div class="knob" data-for="drumPan" data-label="PAN"></div>
@@ -1047,7 +1048,7 @@ button { touch-action: manipulation; }
               <div class="stepper kitsel bassdim" data-for="bassMode" data-label="Notes from"></div>
               <button id="bassOpen" class="hw skipbtn" type="button"><span class="led"></span>Bass…</button>
               <div class="chanmix">
-                <div class="knobs tiny"><span class="kgap"></span><span class="kgap"></span><div class="msrow" data-mix="bass"><button type="button" class="hw ms" data-mute="bass" aria-pressed="false" title="Mute the bass">M</button><button type="button" class="hw ms" data-solo="bass" aria-pressed="false" title="Solo the bass: hear only the soloed channels">S</button></div></div>
+                <div class="knobs tiny"><span class="kgap"></span><span class="kgap"></span><div class="msrow" data-mix="bass"><button type="button" class="hw ms" data-mute="bass" aria-pressed="false" title="Mute the bass. Alt-click unmutes every channel">M</button><button type="button" class="hw ms" data-solo="bass" aria-pressed="false" title="Solo the bass: hear only it. Shift-click to solo several; Alt-click clears every solo">S</button></div></div>
                 <div class="knobs tiny bassdim">
                   <div class="knob" data-for="bassVol" data-label="VOL"></div>
                   <div class="knob" data-for="bassPan" data-label="PAN"></div>
@@ -1061,7 +1062,7 @@ button { touch-action: manipulation; }
               <div class="stepper kitsel gmdim" data-for="gmInst" data-label="Program"></div>
               <div id="gmStat" class="gmstat gmdim" aria-live="polite"></div>
               <div class="chanmix">
-                <div class="knobs tiny"><span class="kgap"></span><span class="kgap"></span><div class="msrow" data-mix="gm"><button type="button" class="hw ms" data-mute="gm" aria-pressed="false" title="Mute the GM instrument">M</button><button type="button" class="hw ms" data-solo="gm" aria-pressed="false" title="Solo the GM instrument: hear only the soloed channels">S</button></div></div>
+                <div class="knobs tiny"><span class="kgap"></span><span class="kgap"></span><div class="msrow" data-mix="gm"><button type="button" class="hw ms" data-mute="gm" aria-pressed="false" title="Mute the GM instrument. Alt-click unmutes every channel">M</button><button type="button" class="hw ms" data-solo="gm" aria-pressed="false" title="Solo the GM instrument: hear only it. Shift-click to solo several; Alt-click clears every solo">S</button></div></div>
                 <div class="knobs tiny gmdim">
                   <div class="knob" data-for="gmVol" data-label="VOL"></div>
                   <div class="knob" data-for="gmPan" data-label="PAN"></div>
@@ -3477,15 +3478,18 @@ button { touch-action: manipulation; }
     (chanGates[ch] = chanGates[ch] || []).push(g);
     return g;
   }
-  function applyMix() {
+  function drawMix() {
     CHANNELS.forEach(ch => {
-      const on = chanHeard(ch);
-      (chanGates[ch] || []).forEach(g => g.gain.setTargetAtTime(on ? 1 : 0, ctx.currentTime, 0.008));
-      document.querySelectorAll(`[data-mute="${ch}"]`).forEach(b => b.setAttribute("aria-pressed", String(mixMute.has(ch))));
+      const on = chanHeard(ch), bySolo = !on && !mixMute.has(ch);
+      document.querySelectorAll(`[data-mute="${ch}"]`).forEach(b => { b.setAttribute("aria-pressed", String(mixMute.has(ch))); b.classList.toggle("bysolo", bySolo); });
       document.querySelectorAll(`[data-solo="${ch}"]`).forEach(b => b.setAttribute("aria-pressed", String(mixSolo.has(ch))));
       const row = document.querySelector(`.msrow[data-mix="${ch}"]`);
-      if (row) row.parentElement.classList.toggle("silenced", !on);
+      if (row) row.closest(".osccol").classList.toggle("silenced", !on);
     });
+  }
+  function applyMix() {
+    CHANNELS.forEach(ch => { const on = chanHeard(ch); (chanGates[ch] || []).forEach(g => g.gain.setTargetAtTime(on ? 1 : 0, ctx.currentTime, 0.008)); });
+    drawMix();
   }
   const VOICE_CH = ["sub", "osc1", "osc2", "osc3", "noise"]; // voiceOsc's n
   let voiceIns = null; // per channel: [to the effects, to the dry path]
@@ -5807,16 +5811,27 @@ button { touch-action: manipulation; }
     touched(); syncAll();
   }
   function initMix() {
+    // One channel is never muted and soloed at once: each button clears the other. A plain click on S solos that
+    // channel alone (the others' solos go); Shift-click adds it to the soloed set. Alt-click clears every mute, or
+    // every solo. Channels a solo silences keep their own mute buttons as they were, shown as muted by the solo.
     document.querySelector(".oscgrid").addEventListener("click", e => {
       const m = e.target.closest("[data-mute]"), so = e.target.closest("[data-solo]");
       if (!m && !so) return;
-      const set = m ? mixMute : mixSolo, ch = (m || so).dataset[m ? "mute" : "solo"];
-      if (set.has(ch)) set.delete(ch); else set.add(ch);
-      if (ctx) applyMix(); else CHANNELS.forEach(c => { /* no sound yet: just the buttons */
-        document.querySelectorAll(`[data-mute="${c}"]`).forEach(b => b.setAttribute("aria-pressed", String(mixMute.has(c))));
-        document.querySelectorAll(`[data-solo="${c}"]`).forEach(b => b.setAttribute("aria-pressed", String(mixSolo.has(c))));
-        const row = document.querySelector(`.msrow[data-mix="${c}"]`); if (row) row.parentElement.classList.toggle("silenced", !chanHeard(c));
-      });
+      if (m) {
+        const ch = m.dataset.mute;
+        if (e.altKey) mixMute.clear();
+        else if (mixMute.has(ch)) mixMute.delete(ch);
+        else { mixMute.add(ch); mixSolo.delete(ch); }
+      } else {
+        const ch = so.dataset.solo;
+        if (e.altKey) mixSolo.clear();
+        else if (mixSolo.has(ch)) mixSolo.delete(ch);
+        else {
+          if (!(e.shiftKey || e.metaKey || e.ctrlKey)) mixSolo.clear();
+          mixSolo.add(ch); mixMute.delete(ch);
+        }
+      }
+      if (ctx) applyMix(); else drawMix();
     });
   }
   function initBass() {
