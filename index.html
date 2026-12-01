@@ -244,6 +244,7 @@ dialog.drawer[open] { animation: slidein 0.18s ease-out; }
 .fdex { display: flex; flex-wrap: wrap; gap: 6px; }
 .skipbtn { width: 100%; }
 .beattop { display: grid; grid-template-columns: minmax(0, 8rem) minmax(0, 1fr) minmax(0, 1.3fr); gap: 10px; align-items: end; }
+.bassdrawer .beattop { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); }
 .beatgrid { display: grid; grid-template-columns: 1.9rem repeat(16, minmax(0, 1fr)) 1.7rem; gap: 3px; align-items: center; }
 .beatgrid .blab { font: 700 0.66rem var(--display); letter-spacing: 0.06em; color: var(--silk); }
 .beatgrid .blab.ac { color: var(--scr-amber); }
@@ -257,6 +258,22 @@ dialog.drawer[open] { animation: slidein 0.18s ease-out; }
 .beatgrid .st.on i { background: #FF3B24; box-shadow: 0 0 6px 2px rgba(255, 59, 36, 0.75); }
 .beatgrid .st.out { opacity: 0.18; cursor: default; }
 .beatgrid .st.now { outline: 2px solid var(--scr-cyan); outline-offset: 0; }
+.bassgrid { grid-template-columns: 3.4rem repeat(16, minmax(0, 1fr)); }
+.bassgrid .st { --g: #3FA7B5; font: 700 0.7rem var(--display); color: #0B1416; display: grid; place-items: center; }
+.bassgrid .st[data-r="1"] { --g: #EBC548; } .bassgrid .st[data-r="2"] { --g: #B58BE0; }
+.bassgrid .st.bar { box-shadow: inset 2px 0 0 rgba(255, 255, 255, 0.18), inset 0 -2px 0 rgba(0, 0, 0, 0.25); }
+.proll { display: grid; grid-template-columns: 2.6rem minmax(0, 1fr); border: 1px solid #08090B; border-radius: 6px; overflow: hidden; background: var(--scr-bg); user-select: none; -webkit-user-select: none; --rh: 13px; }
+.proll .pkeys { display: grid; grid-auto-rows: var(--rh); border-right: 1px solid #000; }
+.proll .pkeys span { font: 600 0.52rem/var(--rh) var(--mono); color: var(--scr-dim); padding-left: 4px; overflow: hidden; white-space: nowrap; }
+.proll .pkeys span.in { color: var(--scr-ink); }
+.proll .pgrid { position: relative; height: calc(var(--rows) * var(--rh)); touch-action: none; cursor: crosshair;
+  background: repeating-linear-gradient(90deg, rgba(255, 203, 122, 0.2) 0 1px, transparent 1px calc(400% / var(--cols))), repeating-linear-gradient(90deg, rgba(255, 203, 122, 0.07) 0 1px, transparent 1px calc(100% / var(--cols))); }
+.proll .prow { position: absolute; left: 0; right: 0; height: var(--rh); pointer-events: none; }
+.proll .prow.in { background: rgba(255, 203, 122, 0.06); }
+.proll .prow.c { box-shadow: inset 0 -1px 0 rgba(255, 203, 122, 0.22); }
+.proll .pn { position: absolute; height: calc(var(--rh) - 2px); margin-top: 1px; border-radius: 3px; background: var(--scr-cyan); box-shadow: 0 0 6px rgba(0, 204, 204, 0.55), inset -2px 0 0 rgba(0, 0, 0, 0.35); pointer-events: none; }
+.proll .phead { position: absolute; top: 0; bottom: 0; width: calc(100% / var(--cols)); background: rgba(0, 204, 204, 0.2); pointer-events: none; display: none; }
+dialog.drawer.bassdrawer.max .proll { --rh: max(13px, calc((100dvh - 360px) / 25)); }
 .beatgrid .bnum.now { color: var(--scr-cyan); }
 .beatgrid .dice { padding: 0; height: 24px; font-size: 0.95rem; line-height: 1; }
 .beatpages { display: none; gap: 6px; }
@@ -271,7 +288,7 @@ dialog.drawer[open] { animation: slidein 0.18s ease-out; }
 body.simple .beatgrid .blab { color: var(--s-text, inherit); }
 /* Full screen: the drawer fills the window (the browser's full screen too, where it is allowed) and the steps grow to fit. */
 .rotatehint { display: none; }
-dialog.drawer.beatdrawer.max, dialog.drawer.paddrawer.max { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0; border-radius: 0; animation: none; }
+dialog.drawer.beatdrawer.max, dialog.drawer.paddrawer.max, dialog.drawer.bassdrawer.max { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0; border-radius: 0; animation: none; }
 .beatdrawer.max .dlg { max-width: 1400px; margin: 0 auto; width: 100%; }
 .beatdrawer.max .beatintro { display: none; }
 .beatdrawer.max .beatgrid { grid-template-columns: 2.4rem repeat(16, minmax(0, 1fr)) 2.2rem; gap: 4px; }
@@ -279,7 +296,7 @@ dialog.drawer.beatdrawer.max, dialog.drawer.paddrawer.max { width: 100vw; max-wi
 .beatdrawer.max .beatgrid .st i { width: 8px; height: 8px; margin-left: -4px; top: 5px; }
 .beatdrawer.max .beatgrid .blab { font-size: 0.78rem; }
 .beatdrawer.max .beatgrid .bnum { font-size: 0.66rem; }
-#beatMax[aria-pressed="true"], #padMax[aria-pressed="true"] { color: var(--scr-amber); }
+#beatMax[aria-pressed="true"], #padMax[aria-pressed="true"], #bassMax[aria-pressed="true"] { color: var(--scr-amber); }
 dialog.drawer.paddrawer.max .padsurf { aspect-ratio: auto; height: min(68dvh, calc((100vw - 48px) * 0.625)); }
 /* A phone held sideways in full screen: all 16 steps, little chrome. */
 @media (max-height: 520px) and (orientation: landscape) {
@@ -438,6 +455,7 @@ body.simple .scope { border-color: var(--s-line); box-shadow: none; --scope-ink:
 .osccol.stack { grid-template-columns: minmax(0, 1fr); }
 /* Knob rows sit on one 3-column grid, so PITCH/FINE line up over VOL/PAN and the row fills its column. */
 .oscside .knobs.tiny, .osccol.stack .knobs.tiny { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); justify-items: center; gap: 2px; }
+.osccol .knobs.tiny.one { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; }
 .osccol .knobs.tiny.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); justify-items: center; gap: 2px; }
 /* Sub and noise: their two lists side by side, the sub wave and both levels under them. */
 .osccol.subcol { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 6px; }
@@ -640,7 +658,9 @@ body.simple .dlg .msg { color: var(--s-accent2); }
   .modules .seq { grid-area: seq; }
   .modules .env { grid-area: env; }
   .modules .osc { grid-area: osc; }
-  .oscgrid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 18px; }
+  .oscgrid { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px 18px; }
+  .oscgrid > .osccol.full { grid-column: span 2; } /* the three oscillators on one row, the six half-width channels under them */
+  .osccol.stack > .oscside { grid-column: 1; padding-top: 0; }
   /* Each oscillator: a narrow column of waveform buttons, its knobs beside it. */
   .osccol { grid-template-columns: max-content minmax(0, 1fr); column-gap: 8px; align-items: start; }
   .osccol > .bank.vstack { grid-column: 1; min-width: 64px; }
@@ -906,7 +926,7 @@ button { touch-action: manipulation; }
         <section class="module osc">
           <h2 class="mlabel">Oscillators</h2>
           <div class="oscgrid">
-            <div class="osccol">
+            <div class="osccol full">
               <div class="oscscope"><canvas id="scopeOsc1" role="img" aria-label="Osc 1 waveform"></canvas></div>
               <div class="bank vstack" data-for="wave" data-label="Osc 1"></div>
               <div class="oscside osc1dim">
@@ -921,7 +941,7 @@ button { touch-action: manipulation; }
                 </div>
               </div>
             </div>
-            <div class="osccol">
+            <div class="osccol full">
               <div class="oscscope"><canvas id="scopeOsc2" role="img" aria-label="Osc 2 waveform"></canvas></div>
               <div class="bank vstack" data-for="wave2" data-label="Osc 2"></div>
               <div class="oscside osc2dim">
@@ -936,7 +956,7 @@ button { touch-action: manipulation; }
                 </div>
               </div>
             </div>
-            <div class="osccol">
+            <div class="osccol full">
               <div class="oscscope"><canvas id="scopeOsc3" role="img" aria-label="Osc 3 waveform"></canvas></div>
               <div class="bank vstack" data-for="wave3" data-label="Osc 3"></div>
               <div class="oscside">
@@ -952,19 +972,18 @@ button { touch-action: manipulation; }
                 <button id="cpOpen" class="hw skipbtn" type="button" title="Osc 3 plays a counter line against the melody"><span class="led"></span>Counterpoint…</button>
               </div>
             </div>
-            <div class="osccol subcol">
-              <div class="oscscope"><canvas id="scopeSub" role="img" aria-label="Sub and noise waveform"></canvas></div>
-              <div class="subleft">
-                <div class="bank vstack" data-for="sub" data-label="Sub"></div>
-                <div class="bank grid3 subdim subwave" data-for="subWave" data-label="Sub wave"></div>
-              </div>
-              <div class="bank vstack" data-for="noise" data-label="Noise"></div>
-              <div class="knobs tiny two">
-                <div class="knob subdim" data-for="subVol" data-label="SUB"></div>
-                <div class="knob noisedim" data-for="noiseVol" data-label="NOISE"></div>
-              </div>
+            <div class="osccol stack half">
+              <div class="oscscope"><canvas id="scopeSub" role="img" aria-label="Sub waveform"></canvas></div>
+              <div class="bank vstack" data-for="sub" data-label="Sub"></div>
+              <div class="bank grid3 subdim subwave" data-for="subWave" data-label="Sub wave"></div>
+              <div class="knobs tiny one"><div class="knob subdim" data-for="subVol" data-label="SUB"></div></div>
             </div>
-            <div class="osccol">
+            <div class="osccol stack half">
+              <div class="oscscope"><canvas id="scopeNoise" role="img" aria-label="Noise waveform"></canvas></div>
+              <div class="bank vstack" data-for="noise" data-label="Noise"></div>
+              <div class="knobs tiny one"><div class="knob noisedim" data-for="noiseVol" data-label="NOISE"></div></div>
+            </div>
+            <div class="osccol stack half">
               <div class="oscscope"><canvas id="scopeDrums" role="img" aria-label="Drums waveform"></canvas></div>
               <div class="bank vstack" data-for="drums" data-label="Drums"></div>
               <div class="oscside drumdim">
@@ -976,7 +995,18 @@ button { touch-action: manipulation; }
                 </div>
               </div>
             </div>
-            <div class="osccol stack">
+            <div class="osccol stack half">
+              <div class="oscscope"><canvas id="scopeBass" role="img" aria-label="Bass waveform"></canvas></div>
+              <div class="bank grid2" data-for="bass" data-label="Bass"></div>
+              <div class="stepper kitsel bassdim" data-for="bassMode" data-label="Notes from"></div>
+              <button id="bassOpen" class="hw skipbtn" type="button"><span class="led"></span>Bass…</button>
+              <div class="knobs tiny bassdim">
+                <div class="knob" data-for="bassVol" data-label="VOL"></div>
+                <div class="knob" data-for="bassPan" data-label="PAN"></div>
+                <div class="knob" data-for="bassSend" data-label="FX"></div>
+              </div>
+            </div>
+            <div class="osccol stack half">
               <div class="oscscope"><canvas id="scopeGm" role="img" aria-label="General MIDI instrument waveform"></canvas></div>
               <div class="bank grid2" data-for="gm" data-label="GM instrument"></div>
               <div class="stepper kitsel gmdim" data-for="gmInst" data-label="Instrument"></div>
@@ -1260,6 +1290,55 @@ button { touch-action: manipulation; }
         <select id="beatPre"></select>
         <select id="beatKit"><option value="808" data-short="808-STYLE">808-style analog</option><option value="909" data-short="909-STYLE">909-style punch</option><option value="acoustic" data-short="ACOUSTIC">Acoustic kit</option><option value="cr78" data-short="CR-78-STYLE">CR-78-style vintage</option><option value="lofi" data-short="LO-FI">Lo-fi (acoustic through old tape)</option><option value="minimal" data-short="MINIMAL">Minimal clicks</option></select>
         <select id="beatRate"><option value="0.5" data-short="½ (EVERY OTHER NOTE)">One every other note</option><option value="1" data-short="1 PER NOTE">One per note</option><option value="2" data-short="2 PER NOTE">Two per note</option><option value="4" data-short="4 PER NOTE">Four per note</option></select>
+      </div>
+    </div>
+  </dialog>
+  <dialog id="bassDrawer" class="drawer bassdrawer" aria-labelledby="bassTitle">
+    <div class="dlg">
+      <div class="dlg-head">
+        <h2 id="bassTitle">Bass</h2>
+        <div class="dlg-actions"><button id="bassMax" class="hw" type="button" aria-pressed="false" title="Fill the screen with the bass">⤢ Full screen</button><button id="bassRandom" class="hw" type="button" title="A new random bass part">Random</button><button id="bassClose" class="hw" type="button">Close</button></div>
+      </div>
+      <p class="note-text">A one-note synth bass on the sequencer's clock, with a sound and a part of its own.</p>
+      <div class="bank grid2" data-for="bass" data-label="Bass"></div>
+      <p id="bassFor" class="note-text"></p>
+      <div class="bank grid4" data-for="bassMode" data-label="Notes from"></div>
+      <p id="bassModeNote" class="note-text"></p>
+      <div id="bassSrcBox"><div class="stepper" data-for="bassSrc" data-label="Number source"></div></div>
+      <div id="bassGridBox">
+        <h3>Rhythm</h3>
+        <div class="beattop"><div class="stepper" data-for="bassPre" data-label="Pattern"></div><div class="bank grid2" data-for="bassKick" data-label="Lock to kick"></div></div>
+        <p id="bassKickNote" class="note-text"></p>
+        <div id="bassGrid" class="beatgrid bassgrid" role="group" aria-label="Bass steps"></div>
+        <p class="note-text">Tap a note step to go round ● the note, ↑ an octave up, 5 its fifth, and off. Accent plays it louder and brighter. Slide glides into the next note without a new attack.</p>
+        <div class="patctl"><span class="grow"></span><button id="bassClear" class="hw" type="button">Clear</button></div>
+      </div>
+      <div id="bassRollBox">
+        <h3>Piano roll</h3>
+        <div class="bank grid3" data-for="bassRollLen" data-label="Length"></div>
+        <div id="bassRollEd" class="proll" role="group" aria-label="Bass piano roll"></div>
+        <p class="note-text">Click to add a note and drag right to make it longer. Click a note to take it out. Lighter rows are in the scale.</p>
+        <div class="patctl"><span class="grow"></span><button id="bassRollClear" class="hw" type="button">Clear</button></div>
+      </div>
+      <div class="stepper" data-for="bassRate" data-label="Bass steps per note"></div>
+      <h3>Sound</h3>
+      <div class="bank grid3" data-for="bassWave" data-label="Wave"></div>
+      <div class="knobs"><div class="knob" data-for="bassOct" data-label="OCTAVE"></div><div class="knob" data-for="bassSub" data-label="SUB"></div><div class="knob" data-for="bassCut" data-label="CUTOFF"></div><div class="knob" data-for="bassRes" data-label="RESO"></div></div>
+      <div class="knobs"><div class="knob" data-for="bassEnv" data-label="ENV"></div><div class="knob" data-for="bassDec" data-label="DECAY"></div><div class="knob" data-for="bassGlide" data-label="GLIDE"></div><div class="knob" data-for="bassDrive" data-label="DRIVE"></div></div>
+      <h3>Mix</h3>
+      <div class="knobs"><div class="knob" data-for="bassVol" data-label="VOL"></div><div class="knob" data-for="bassPan" data-label="PAN"></div><div class="knob" data-for="bassSend" data-label="FX"></div></div>
+      <div hidden>
+        <select id="bass"><option value="off" data-short="OFF">Off</option><option value="on" data-short="ON">On</option></select>
+        <select id="bassMode"><option value="anchor" data-short="ANCHOR">Anchor: the melody's note each bar</option><option value="root" data-short="ROOT">Root: the scale's home note</option><option value="numbers" data-short="NUMBERS">Numbers: a source of its own</option><option value="roll" data-short="PIANO ROLL">Piano roll: a drawn part</option></select>
+        <select id="bassPre"></select>
+        <select id="bassSrc"><option value="fib" data-short="FIBONACCI">Fibonacci</option></select>
+        <select id="bassKick"><option value="off" data-short="OFF">Off</option><option value="on" data-short="ON">On</option></select>
+        <select id="bassRate"><option value="0.5" data-short="½ (EVERY OTHER NOTE)">One every other note</option><option value="1" data-short="1 PER NOTE">One per note</option><option value="2" data-short="2 PER NOTE">Two per note</option><option value="4" data-short="4 PER NOTE">Four per note</option></select>
+        <select id="bassRollLen"><option value="16" data-short="16 STEPS">16 steps</option><option value="32" data-short="32 STEPS">32 steps</option><option value="64" data-short="64 STEPS">64 steps</option></select>
+        <select id="bassWave"><option value="sawtooth" data-short="SAW">Sawtooth</option><option value="square" data-short="SQR">Square</option><option value="triangle" data-short="TRI">Triangle</option></select>
+        <input id="bassPat" type="hidden" value=""><input id="bassRoll" type="hidden" value="">
+        <input id="bassOct" type="range" min="-1" max="1" step="1" value="0"><input id="bassSub" type="range" min="0" max="100" step="1" value="40"><input id="bassCut" type="range" min="0" max="100" step="1" value="35"><input id="bassRes" type="range" min="0" max="100" step="1" value="30"><input id="bassEnv" type="range" min="0" max="100" step="1" value="50">
+        <input id="bassDec" type="range" min="30" max="1500" step="10" value="250"><input id="bassGlide" type="range" min="0" max="500" step="5" value="60"><input id="bassDrive" type="range" min="0" max="100" step="1" value="0"><input id="bassVol" type="range" min="0" max="100" step="1" value="80"><input id="bassPan" type="range" min="-100" max="100" step="1" value="0"><input id="bassSend" type="range" min="0" max="100" step="1" value="15">
       </div>
     </div>
   </dialog>
@@ -1797,6 +1876,28 @@ button { touch-action: manipulation; }
   // to top); padMap is a JSON list of [axis "x"|"y", knob, value at 0, value at 100].
   Object.assign(state, { pad: "off", padX: 50, padY: 50, padMap: "" });
   let padLearn = null, padLockEnd = 0, padFrame = 0, padMemo = ["", []], padBlend = {};
+  // Bass: a one-note synth on the sequencer's clock, in a drawer of its own like the drum machine. bassMode is where its
+  // notes come from: "anchor" (the melody's note at the start of each bar, held through the bar), "root" (the scale's home
+  // note), "numbers" (a number source of its own, one note per hit) or "roll" (a part drawn in the piano roll).
+  // bassPat is three rows of 16 steps joined by "|": the notes ("x" the note, "o" an octave up, "5" its fifth, "." off),
+  // the accents ("a") and the slides ("s"). bassRoll is the drawn part (see rollParse), bassRollLen its length in steps.
+  const BASS_PRESETS = {
+    pulse:   ["Root pulse", "ROOT PULSE", ["x...x...x...x...", "", ""]],
+    eighths: ["Driving eighths", "EIGHTHS", ["x.x.x.x.x.x.x.x.", "a.......a.......", ""]],
+    octave:  ["Octave disco", "OCTAVE DISCO", ["x.o.x.o.x.o.x.o.", "", ""]],
+    offbeat: ["Offbeat (house)", "OFFBEAT", ["..x...x...x...x.", "", ""]],
+    reggae:  ["One drop", "ONE DROP", ["x.....x.x.....5.", "a.......a.......", ""]],
+    acid:    ["Acid line", "ACID LINE", ["x.xo.x5.x.ox.5x.", "a...a.....a....a", "..s....s...s...."]],
+    walking: ["Walking", "WALKING", ["x...5...o...5...", "", ""]],
+    gallop:  ["Gallop", "GALLOP", ["x.xxx.xxx.xxx.xx", "a...a...a...a...", ""]],
+  };
+  const bassPack = rows => [0, 1, 2].map(i => String(rows[i] || "").padEnd(16, ".").slice(0, 16)).join("|");
+  { const sel = document.getElementById("bassPre");
+    if (sel) sel.innerHTML = Object.entries(BASS_PRESETS).map(([k, [name, short]]) => `<option value="${k}" data-short="${short}">${name}</option>`).join("") +
+      `<option value="custom" data-short="YOUR OWN">Your own</option>`; }
+  Object.assign(state, { bass: "off", bassMode: "anchor", bassPre: "pulse", bassPat: bassPack(BASS_PRESETS.pulse[2]), bassRate: "2", bassKick: "off", bassSrc: "fib",
+    bassRoll: "", bassRollLen: 32, bassWave: "sawtooth", bassOct: 0, bassSub: 40, bassCut: 35, bassRes: 30, bassEnv: 50, bassDec: 250, bassGlide: 60, bassDrive: 0,
+    bassVol: 80, bassPan: 0, bassSend: 15 });
   // ---------- drum machine: a TR-808-style step grid, its own drum track ----------
   // It runs on the sequencer's clock (beatAt is called once per sequencer step, here or from Live's clock),
   // but its hits come from the grid, not from the numbers. beatPat holds every row as 16 characters ("x" plays),
@@ -1912,6 +2013,8 @@ button { touch-action: manipulation; }
     return list.length ? list.join(",") : "off";
   };
   const MOD_SHAPES = [["sine", "Sine", "SINE"], ["triangle", "Triangle", "TRI"], ["square", "Square", "SQUARE"], ["sawtooth", "Saw", "SAW"]];
+  Object.assign(FMT, { bassOct: v => (v > 0 ? `+${v} OCT` : `${v} OCT`), bassSub: pct, bassCut: FMT.cutoff, bassRes: pct, bassEnv: pct, bassDec: ms,
+    bassGlide: ms, bassDrive: pct, bassVol: pct, bassPan: FMT.pan1, bassSend: pct });
   const CONTROLS = [
     { group: "Sequence" },
     { id: "source", label: "Source", options: [["primes", "Primes", "PRIMES"], ["fib", "Fibonacci", "FIBONACCI"], ["lucas", "Lucas numbers", "LUCAS"], ["squares", "Square numbers", "SQUARES"], ["triangular", "Triangular numbers", "TRIANGULAR"], ["recaman", "Recamán sequence", "RECAMÁN"], ["collatz", "Collatz hailstones", "COLLATZ"], ["pi", "Digits of π", "π DIGITS"], ["e", "Digits of e", "e DIGITS"], ["phi", "Digits of φ (golden ratio)", "φ DIGITS"], ["sqrt2", "Digits of √2", "√2 DIGITS"], ...Object.entries(OEIS).map(([k, q]) => [k, `${q.label} · OEIS ${q.a}`, q.short]), ["custom", "Your formula f(n)", "YOUR f(n)"]] },
@@ -3030,8 +3133,8 @@ button { touch-action: manipulation; }
     drumBus.connect(dThru).connect(dPan); drumBus.connect(dFilt).connect(dWet).connect(dPan);
     dPan.connect(dFx).connect(fxIn); dPan.connect(dDry).connect(dryIn);
     // Each source also feeds a listening-only analyser for its tiny scope: [sub and noise, osc 1, osc 2, osc 3].
-    oscTaps = [2048, 1024, 1024, 1024].map(size => { const an = ctx.createAnalyser(); an.fftSize = size; return an; });
-    ["scopeSub", "scopeOsc1", "scopeOsc2", "scopeOsc3"].forEach((id, n) => addScope($(id), oscTaps[n]));
+    oscTaps = [2048, 1024, 1024, 1024, 1024].map(size => { const an = ctx.createAnalyser(); an.fftSize = size; return an; });
+    ["scopeSub", "scopeOsc1", "scopeOsc2", "scopeOsc3", "scopeNoise"].forEach((id, n) => addScope($(id), oscTaps[n]));
     gmBus = ctx.createGain(); gPan = ctx.createStereoPanner ? ctx.createStereoPanner() : ctx.createGain();
     gFx = ctx.createGain(); gDry = ctx.createGain();
     gmBus.connect(gPan); gPan.connect(gFx).connect(fxIn); gPan.connect(gDry).connect(dryIn);
@@ -3045,6 +3148,10 @@ button { touch-action: manipulation; }
     const beatOut = ctx.createGain();
     beatShape.connect(bThru).connect(beatOut); beatShape.connect(bFilt).connect(bWet).connect(beatOut);
     beatOut.connect(beatFx).connect(fxIn); beatOut.connect(beatDry).connect(dryIn); beatOut.connect(drumTap);
+    bassBus = ctx.createGain(); bassPanN = ctx.createStereoPanner ? ctx.createStereoPanner() : ctx.createGain(); bassFxN = ctx.createGain(); bassDryN = ctx.createGain();
+    bassBus.connect(bassPanN); bassPanN.connect(bassFxN).connect(fxIn); bassPanN.connect(bassDryN).connect(dryIn);
+    const bassTap = ctx.createAnalyser(); bassTap.fftSize = 1024; bassBus.connect(bassTap); addScope($("scopeBass"), bassTap);
+    bassMix();
     if (sync.out) applyOutput();
     [0, 1].forEach(i => {
       const osc = ctx.createOscillator(), g = {};
@@ -3367,7 +3474,7 @@ button { touch-action: manipulation; }
       (vel / voiceScale) * quietFor(wv("subWave")) * state.subVol / 100, env1, 0, 0, 0);
     // Noise once per step, through osc 1's pan, send and the filter: with the filter envelope it makes breath, chiff or a snare.
     if (state.noise !== "off" && sub) voiceOsc("noise:" + state.noise, 0, t, gate,
-      (vel / voiceScale) * 0.5 * state.noiseVol / 100, env1, panBy(state.pan1, sw), state.send1, 0);
+      (vel / voiceScale) * 0.5 * state.noiseVol / 100, env1, panBy(state.pan1, sw), state.send1, 4);
   }
 
   // Plays the next step at audio time t, lasting spb seconds. False when the source has run out.
@@ -3555,6 +3662,7 @@ button { touch-action: manipulation; }
       const voiceScale = 1 / Math.sqrt(step.notes.length);
       const low = step.notes.reduce((a, n) => (n.semi + n.base < a.semi + a.base ? n : a), step.notes[0]);
       step.notes.forEach(n => playNote(n.semi, t, spb, n.accent, voiceScale, n.base, two ? 1 : 0, n === low, n.sway));
+      if (!isDrums()) bassMelody = ((low.semi % 12) + 12) % 12; // what the bass's Anchor picks up
       // Drums share one panner, so a sway moves it for this step and the next unswayed step puts it back.
       if (drumsOn() && dPan && dPan.pan && swayActive(seqCfg(1))) dPan.pan.setValueAtTime(panBy(state.drumPan, step.sway) / 100, t);
     }
@@ -3567,6 +3675,7 @@ button { touch-action: manipulation; }
       const spb = 60 / state.tempo / (1 + 0.5 * modAt("tempo", nextTime)); // a tempo mod swings between half and 1.5× speed
       beatAt(nextTime, spb);
       if (!playStepAt(nextTime, spb)) { stop(); return; }
+      bassAt(nextTime, spb);
       nextTime += spb;
     }
   }
@@ -3684,7 +3793,7 @@ button { touch-action: manipulation; }
 
   // The main canvas is in the page from the start, so it shows a flat line before audio exists.
   scopeAdd($("scope"), null, true);
-  ["scopeOsc1", "scopeOsc2", "scopeOsc3", "scopeSub", "scopeDrums", "scopeGm"].forEach(id => scopeAdd($(id), null, false));
+  ["scopeOsc1", "scopeOsc2", "scopeOsc3", "scopeSub", "scopeNoise", "scopeDrums", "scopeBass", "scopeGm"].forEach(id => scopeAdd($(id), null, false));
   // A view switch (body.simple) or OS light/dark change: pick up the new colours, redraw if stopped.
   {
     const recolor = () => scopeState.list.forEach(s => { s.colAt = -1e9; if (!scopeState.on) scopeDraw(s, false); });
@@ -3709,6 +3818,7 @@ button { touch-action: manipulation; }
   }
   function stop() {
     clearInterval(timer); timer = null;
+    bassLetGo();
     midiPanic();
     queue.length = 0;
     if (playing && sync.mode === "lead") sendMidi([0xFC]); // stop
@@ -3719,7 +3829,7 @@ button { touch-action: manipulation; }
   function restart() {
     stop();
     stream = makeStream(1); stream2 = seq2On() ? makeStream(2) : null; stepCounts = { 1: 0, 2: 0 };
-    morphPos = 0; morphLast = null; beatPos = 0; beatHalf = 0; beatMarks.length = 0;
+    morphPos = 0; morphLast = null; beatPos = 0; beatHalf = 0; beatMarks.length = 0; bassReset();
     history.length = 0; preview = false; lastTermShown = null;
     play();
   }
@@ -3860,7 +3970,7 @@ button { touch-action: manipulation; }
     syncFormula();
     syncText();
     if ($("skipStrip")) drawSkip();
-    drawBeat(); $("morphOpen").querySelector(".led").classList.toggle("on", morphCount() >= 2); showMorphKnobs(); drawPad();
+    drawBeat(); $("morphOpen").querySelector(".led").classList.toggle("on", morphCount() >= 2); showMorphKnobs(); drawPad(); drawBass();
     if ($("shiftStrip")) drawShift();
     if ($("swayStrip")) drawSway();
     if ($("cpFor")) drawCp();
@@ -4182,7 +4292,7 @@ button { touch-action: manipulation; }
       }
       if (changed) { showCurrent(current); draw(); }
     }
-    morphTick(); beatShow(); midiCcTick();
+    morphTick(); beatShow(); bassShow(); midiCcTick();
     showMods();
     requestAnimationFrame(frame);
   }
@@ -4235,6 +4345,12 @@ button { touch-action: manipulation; }
       case "morphTime": case "morphGlide": case "morphCurve": drawMorph(); break;
       case "morphA": case "morphB": case "morphC": case "morphD": morphCache.clear(); drawMorph(); drawPad(); break;
       case "pad": drawPad(); if (state.pad !== "off") padApply(); break;
+      case "bassPre": if (state.bassPre !== "custom" && BASS_PRESETS[state.bassPre]) { state.bassPat = bassPack(BASS_PRESETS[state.bassPre][2]); $("bassPat").value = state.bassPat; } drawBass(); break;
+      case "bass": case "bassMode": bassAnchor = null; bassLetGo(); drawBass(); break;
+      case "bassSrc": bassIt = null; break;
+      case "bassRate": bassHalf = 0; drawBass(); break;
+      case "bassKick": case "bassPat": case "bassRoll": case "bassRollLen": drawBass(); break;
+      case "bassVol": case "bassPan": case "bassSend": bassMix(); break;
       case "padX": case "padY": case "padMap": drawPad(); break;
       case "dlyType": buildFx("dly"); updateDelayTime(); syncAll(); break;
       case "dlyDiv": updateDelayTime(); break;
@@ -4311,7 +4427,7 @@ button { touch-action: manipulation; }
 
   // ---------- memory: sounds, patterns and patches (a patch is the whole board). Saved ones live in localStorage. ----------
   const PATTERN_KEYS = ["skipMode", "skipProb", "skipPat", "skipX", "skipY", "skipGold", "shiftProb", "shiftPat", "shiftX", "shiftY", "shiftGold", "shiftSize", "shiftUnit", "shiftDist", "shiftDir", "swayProb", "swayPat", "swayX", "swayY", "swayGold", "swayVol", "swayPan", "swayPanDir", "source", "text", "formula", "start", "transpose", "mode", "scale", "dir", "voices", "octaves", "tempo"];
-  const SOUND_KEYS = KEYS.filter(k => !PATTERN_KEYS.includes(k) && k !== "vol" && k !== "seq2" && !k.startsWith("s2") && !k.startsWith("cp") && !k.startsWith("morph") && !k.startsWith("beat") && !k.startsWith("pad"));
+  const SOUND_KEYS = KEYS.filter(k => !PATTERN_KEYS.includes(k) && k !== "vol" && k !== "seq2" && !k.startsWith("s2") && !k.startsWith("cp") && !k.startsWith("morph") && !k.startsWith("beat") && !k.startsWith("pad") && !k.startsWith("bass"));
   // Factory sounds and patterns list only what differs from DEFAULTS.
   const FACTORY_SOUNDS = {
     "Soft triangle":  {},
@@ -4713,7 +4829,7 @@ button { touch-action: manipulation; }
       vol: state.vol,
       pad: state.pad, padX: state.padX, padY: state.padY, padMap: state.padMap,
       morph: "off", morphTime: state.morphTime, morphGlide: state.morphGlide, morphCurve: state.morphCurve, morphA: state.morphA, morphB: state.morphB, morphC: state.morphC, morphD: state.morphD,
-      ...Object.fromEntries(KEYS.filter(k => k.startsWith("beat")).map(k => [k, state[k]])), // the drum machine stays as it is
+      ...Object.fromEntries(KEYS.filter(k => k.startsWith("beat") || k.startsWith("bass")).map(k => [k, state[k]])), // the drum machine stays as it is
     });
     return v;
   }
@@ -5154,6 +5270,268 @@ button { touch-action: manipulation; }
     drawMorph();
   }
 
+  // ---------- piano roll: a part drawn as notes on a grid of pitches and steps ----------
+  // A part is "step.pitch.length" for each note, joined by commas; pitch counts semitones up from the roll's lowest note.
+  function rollParse(str, cols, rows) {
+    const out = [];
+    String(str || "").split(",").forEach(part => {
+      const [a, b, c] = part.split(".").map(Number);
+      if ([a, b, c].every(Number.isInteger) && a >= 0 && a < cols && b >= 0 && b < rows && c >= 1) out.push({ s: a, p: b, l: Math.min(c, cols - a) });
+    });
+    return out;
+  }
+  const rollPack = notes => notes.slice().sort((a, b) => a.s - b.s || a.p - b.p).map(n => `${n.s}.${n.p}.${n.l}`).join(",");
+  // opts: key (the setting that holds the part), cols() (its length in steps), rows, low() (its lowest note, in semitones
+  // from middle C), mono (one note per step), preview(p) (sounds a note as it is drawn).
+  function rollEditor(el, opts) {
+    let drag = null;
+    const notes = () => rollParse(state[opts.key], opts.cols(), opts.rows);
+    const save = list => { state[opts.key] = rollPack(list); $(opts.key).value = state[opts.key]; markEdited(opts.key); touched(); draw(); };
+    function draw() {
+      const cols = opts.cols(), rows = opts.rows, sc = SCALES[seqCfg(1).scale], low = opts.low();
+      el.style.setProperty("--cols", cols); el.style.setProperty("--rows", rows);
+      let keys = "", lanes = "";
+      for (let r = rows - 1; r >= 0; r--) {
+        const semi = low + r, pc = ((semi % 12) + 12) % 12, inScale = sc.includes(pc);
+        const name = NAMES[(((pc + state.transpose) % 12) + 12) % 12] + (pc === 0 ? Math.floor((semi + state.transpose) / 12 + 4) : "");
+        keys += `<span class="${inScale ? "in" : ""}">${name}</span>`;
+        lanes += `<div class="prow${inScale ? " in" : ""}${pc === 0 ? " c" : ""}" style="top:${((rows - 1 - r) / rows) * 100}%"></div>`;
+      }
+      const ns = notes().map(n => `<div class="pn" style="left:${(n.s / cols) * 100}%;width:${(n.l / cols) * 100}%;top:${((rows - 1 - n.p) / rows) * 100}%"></div>`).join("");
+      el.innerHTML = `<div class="pkeys">${keys}</div><div class="pgrid">${lanes}${ns}<div class="phead"></div></div>`;
+    }
+    const cell = e => {
+      const g = el.querySelector(".pgrid").getBoundingClientRect(), cols = opts.cols(), rows = opts.rows;
+      return { s: Math.min(cols - 1, Math.max(0, Math.floor(((e.clientX - g.left) / g.width) * cols))),
+        p: Math.min(rows - 1, Math.max(0, rows - 1 - Math.floor(((e.clientY - g.top) / g.height) * rows))) };
+    };
+    el.addEventListener("pointerdown", e => {
+      if (!e.target.closest(".pgrid")) return;
+      e.preventDefault();
+      const { s, p } = cell(e), list = notes(), hit = list.find(n => n.p === p && s >= n.s && s < n.s + n.l);
+      try { el.setPointerCapture(e.pointerId); } catch { /* the pointer is already gone */ }
+      if (hit) { drag = { hit: true, list, note: hit, s0: s, moved: false }; return; }
+      const kept = opts.mono ? list.filter(n => n.s !== s) : list, note = { s, p, l: 1 };
+      kept.push(note);
+      drag = { hit: false, list: kept, note, s0: s, moved: false };
+      save(kept);
+      if (opts.preview) opts.preview(p);
+    });
+    el.addEventListener("pointermove", e => {
+      if (!drag) return;
+      const { s } = cell(e);
+      if (s === drag.s0 && !drag.moved) return;
+      drag.moved = true;
+      const l = Math.max(1, Math.min(opts.cols() - drag.note.s, s - drag.note.s + 1));
+      if (l !== drag.note.l) { drag.note.l = l; save(drag.list); }
+    });
+    el.addEventListener("pointerup", () => { if (drag && drag.hit && !drag.moved) save(drag.list.filter(n => n !== drag.note)); drag = null; });
+    el.addEventListener("pointercancel", () => { drag = null; });
+    return {
+      draw,
+      head(st) { const h = el.querySelector(".phead"); if (!h) return; h.style.display = st < 0 ? "none" : "block"; h.style.left = `${(st / opts.cols()) * 100}%`; },
+    };
+  }
+
+  // ---------- bass ----------
+  let bassBus = null, bassPanN = null, bassFxN = null, bassDryN = null, bassRollEd = null;
+  let bassPos = 0, bassHalf = 0, bassAnchor = null, bassMelody = null, bassHeld = null, bassIt = null;
+  const bassMarks = [];
+  const bassOn = () => state.bass === "on";
+  const bassBase = () => -24 + 12 * state.bassOct; // the C two octaves under middle C, moved by the octave knob
+  const bassHz = semi => 261.63 * Math.pow(2, (semi + state.transpose) / 12);
+  const BASS_ROWS = ["Note", "Accent", "Slide"];
+  const BASS_MODE_NOTES = {
+    anchor: "At the start of every bar the bass takes the melody's note and stays on it through the bar.",
+    root: "The bass stays on the scale's home note (C, moved by Transpose).",
+    numbers: "Every note comes from a number source of its own, read into the scale.",
+    roll: "The bass plays the part drawn in the piano roll, looping on its length.",
+  };
+  function bassRows() { const p = String(state.bassPat || "").split("|"); return [0, 1, 2].map(i => (p[i] || "").padEnd(16, ".").slice(0, 16)); }
+  function bassReset() { bassPos = 0; bassHalf = 0; bassAnchor = null; bassIt = null; bassMarks.length = 0; bassLetGo(); }
+  function bassMix(t = ctx ? ctx.currentTime : 0) {
+    if (!bassBus) return;
+    const send = state.bassSend / 100;
+    bassBus.gain.setTargetAtTime(state.bassVol / 100, t, 0.02);
+    if (bassPanN.pan) bassPanN.pan.setTargetAtTime(state.bassPan / 100, t, 0.02);
+    bassFxN.gain.setTargetAtTime(send, t, 0.02); bassDryN.gain.setTargetAtTime(1 - send, t, 0.02);
+  }
+  const driveCurves = new Map();
+  function driveCurve(amt) {
+    const k = Math.round(amt / 5) * 5;
+    if (!driveCurves.has(k)) { const g = 1 + k / 8; driveCurves.set(k, Float32Array.from({ length: 1024 }, (_, i) => Math.tanh(g * (i / 511.5 - 1)) / Math.tanh(g))); }
+    return driveCurves.get(k);
+  }
+  // One note: the wave and a sine an octave under it -> a low-pass that opens on the attack and closes over the decay
+  // -> drive -> its level, into the bass bus.
+  function bassVoice(semi, t, accent) {
+    const f = bassHz(semi), o = ctx.createOscillator(), sub = ctx.createOscillator(), sg = ctx.createGain(), flt = ctx.createBiquadFilter(), amp = ctx.createGain();
+    o.type = state.bassWave; o.frequency.setValueAtTime(f, t);
+    sub.type = "sine"; sub.frequency.setValueAtTime(f / 2, t); sg.gain.value = state.bassSub / 100;
+    flt.type = "lowpass"; flt.Q.value = resQ(state.bassRes) * 0.6;
+    o.connect(flt); sub.connect(sg).connect(flt);
+    let tail = flt;
+    if (state.bassDrive > 0) { const ws = ctx.createWaveShaper(); ws.curve = driveCurve(state.bassDrive); ws.oversample = "2x"; flt.connect(ws); tail = ws; }
+    tail.connect(amp).connect(bassBus);
+    const peak = (accent ? 0.4 : 0.28) * (1 - state.bassDrive / 250), dec = Math.max(0.03, state.bassDec / 1000);
+    const base = cutoffHz(state.bassCut), top = Math.min(16000, base * Math.pow(2, (state.bassEnv / 100) * 5 * (accent ? 1.35 : 1)));
+    amp.gain.setValueAtTime(0, t); amp.gain.linearRampToValueAtTime(peak, t + 0.004); amp.gain.setTargetAtTime(peak * 0.55, t + 0.004, dec / 3);
+    flt.frequency.setValueAtTime(top, t); flt.frequency.setTargetAtTime(base, t + 0.003, dec / 3);
+    o.start(t); sub.start(t);
+    return { o, sub, amp };
+  }
+  function bassRelease(v, t) {
+    const g = v.amp.gain;
+    if (g.cancelAndHoldAtTime) g.cancelAndHoldAtTime(t); else g.cancelScheduledValues(t);
+    g.setTargetAtTime(0, t, 0.015);
+    try { v.o.stop(t + 0.12); v.sub.stop(t + 0.12); } catch { /* already stopping */ }
+  }
+  function bassLetGo() { if (bassHeld && ctx) { bassRelease(bassHeld.v, Math.max(ctx.currentTime, Math.min(bassHeld.until, ctx.currentTime + 0.05))); } bassHeld = null; }
+  // A slide keeps the note going and glides it into the next one, without a new attack.
+  function bassHit(semi, t, dur, accent, slide) {
+    if (bassHeld && bassHeld.until >= t - 0.005) {
+      const v = bassHeld.v, g = Math.max(0.004, state.bassGlide / 1000) / 3, f = bassHz(semi);
+      v.o.frequency.setTargetAtTime(f, t, g); v.sub.frequency.setTargetAtTime(f / 2, t, g);
+      bassHeld = slide ? { v, until: t + dur } : null;
+      if (!slide) bassRelease(v, t + Math.max(0.03, dur * 0.8));
+      return;
+    }
+    bassLetGo();
+    const v = bassVoice(semi, t, accent);
+    if (slide) bassHeld = { v, until: t + dur };
+    else bassRelease(v, t + Math.max(0.03, dur * 0.8));
+  }
+  function bassNextNumber() {
+    const c = seqCfg(1), sc = SCALES[c.scale];
+    const src = SOURCES[state.bassSrc] && SOURCES[state.bassSrc].kind === "int" ? state.bassSrc : "fib";
+    if (!bassIt) bassIt = termsFrom({ ...c, source: src, start: SOURCES[src].def });
+    const r = bassIt.next();
+    if (r.done || !r.value || r.value.big === null || r.value.big === undefined) { bassIt = null; return 0; }
+    const len = BigInt(sc.length);
+    return sc[Number(((r.value.big % len) + len) % len)];
+  }
+  const bassNoteNow = () => (state.bassMode === "anchor" ? bassMelody ?? 0 : 0);
+  function bassPlay(ch, t, d, accent, slide) {
+    const semi = state.bassMode === "numbers" ? bassNextNumber() : (bassAnchor ?? 0);
+    bassHit(bassBase() + semi + (ch === "o" ? 12 : ch === "5" ? 7 : 0), t, d, accent, slide);
+  }
+  // One bass step, starting at t and lasting d seconds.
+  function bassStep(pos, t, d) {
+    if (bassHeld && t >= bassHeld.until - 0.005 && state.bassMode === "roll") bassLetGo();
+    if (state.bassMode === "roll") {
+      const len = +state.bassRollLen || 32, st = pos % len;
+      bassMarks.push([t, st]);
+      rollParse(state.bassRoll, len, 25).filter(n => n.s === st).slice(0, 1).forEach(n => bassHit(bassBase() + n.p, t, d * n.l * 1.1, false, false));
+    } else {
+      const rows = bassRows(), st = pos % 16;
+      if (st === 0 || bassAnchor === null) bassAnchor = bassNoteNow(); // a new bar: the anchor picks up the melody
+      bassMarks.push([t, st]);
+      if (rows[0][st] === ".") { if (bassHeld && t >= bassHeld.until - 0.005) { bassRelease(bassHeld.v, bassHeld.until); bassHeld = null; } }
+      else bassPlay(rows[0][st], t, d, rows[1][st] === "a", rows[2][st] === "s");
+    }
+    if (bassMarks.length > 96) bassMarks.splice(0, bassMarks.length - 96);
+  }
+  // One sequencer step: ½, 1, 2 or 4 bass steps, the odd ones late by the drum machine's swing when it is playing.
+  function bassAt(t, spb) {
+    if (!bassOn() || !bassBus) return;
+    if (state.bassKick === "on" && state.bassMode !== "roll" && beatOn()) return; // the kick drum plays it (bassKick)
+    const rate = +state.bassRate || 2;
+    if (rate < 1) { if (bassHalf++ % 2 === 0) bassStep(bassPos++, t, spb * 2); return; }
+    const d = spb / rate;
+    for (let k = 0; k < rate; k++) {
+      const late = beatOn() && bassPos % 2 ? d * 0.5 * state.beatSwing / 100 : 0;
+      bassStep(bassPos++, t + k * d + late, d);
+    }
+  }
+  // Lock to kick: the bass plays wherever the drum machine's kick does, the grid still choosing octave or fifth.
+  function bassKick(rows, st, t, dur) {
+    if (st === 0 || bassAnchor === null) bassAnchor = bassNoteNow();
+    if (bassHeld && t >= bassHeld.until - 0.005) { bassRelease(bassHeld.v, bassHeld.until); bassHeld = null; }
+    const r = BEAT_ROWS.findIndex(([id]) => id === "BD");
+    if (r < 0 || rows[r][st] !== "x") return;
+    const ch = bassRows()[0][st % 16];
+    bassPlay(ch === "." ? "x" : ch, t, dur * 1.6, rows[0][st] === "x", false);
+    bassMarks.push([t, st % 16]);
+  }
+  function bassShow() {
+    if (!$("bassDrawer").open) return;
+    let st = -1;
+    if (ctx && playing && bassOn()) for (const [t, x] of bassMarks) { if (t <= ctx.currentTime) st = x; else break; }
+    if (st === bassShow.last) return;
+    bassShow.last = st;
+    $("bassGrid").querySelectorAll(".now").forEach(b => b.classList.remove("now"));
+    if (st >= 0 && state.bassMode !== "roll") $("bassGrid").querySelectorAll(`[data-s="${st}"]`).forEach(b => b.classList.add("now"));
+    if (bassRollEd) bassRollEd.head(state.bassMode === "roll" ? st : -1);
+  }
+  function drawBassGrid() {
+    const rows = bassRows(), sym = { x: "●", o: "↑", 5: "5" };
+    let h = "";
+    rows.forEach((row, r) => {
+      h += `<span class="blab">${BASS_ROWS[r]}</span>`;
+      for (let st = 0; st < 16; st++) {
+        const c = row[st], on = c !== ".";
+        h += `<button type="button" class="st${on ? " on" : ""}${st % 4 === 0 ? " bar" : ""}" data-r="${r}" data-s="${st}" aria-pressed="${on}" aria-label="${BASS_ROWS[r]}, step ${st + 1}">${r === 0 && on ? sym[c] || "●" : ""}</button>`;
+      }
+    });
+    $("bassGrid").innerHTML = h;
+  }
+  function drawBass() {
+    if (!$("bassOpen")) return;
+    $("bassOpen").querySelector(".led").classList.toggle("on", bassOn());
+    document.querySelectorAll(".bassdim").forEach(el => el.classList.toggle("dim", !bassOn()));
+    if (!$("bassDrawer").open) return;
+    const m = state.bassMode, kick = state.bassKick === "on" && m !== "roll";
+    $("bassGridBox").hidden = m === "roll"; $("bassRollBox").hidden = m !== "roll"; $("bassSrcBox").hidden = m !== "numbers";
+    $("bassModeNote").textContent = BASS_MODE_NOTES[m] || "";
+    $("bassFor").textContent = bassOn() ? "" : "Off: switch it on to hear it.";
+    $("bassKickNote").textContent = !kick ? "" : beatOn() ? "The bass plays on every kick of the drum machine; the grid's notes still choose the octave or the fifth."
+      : "Lock to kick follows the drum machine's kick, and the drum machine is off: the grid plays meanwhile.";
+    drawBassGrid();
+    bassRollEd.draw();
+    bassShow.last = undefined;
+  }
+  function bassSet(k, v) { state[k] = v; $(k).value = v; markEdited(k); }
+  function bassRandom() {
+    const ch = p => Math.random() < p;
+    if (state.bassMode === "roll") {
+      const len = +state.bassRollLen || 32, sc = SCALES[seqCfg(1).scale], notes = [];
+      for (let st = 0; st < len;) {
+        if (ch(st % 4 === 0 ? 0.75 : 0.3)) { const l = ch(0.3) ? 2 : 1, oct = ch(0.25) ? 12 : 0; notes.push({ s: st, p: Math.min(24, oct + sc[Math.floor(Math.random() * sc.length)]), l }); st += l; }
+        else st++;
+      }
+      bassSet("bassRoll", rollPack(notes));
+    } else {
+      const notes = Array.from({ length: 16 }, (_, st) => (ch(st % 4 === 0 ? 0.8 : st % 2 === 0 ? 0.4 : 0.18) ? (ch(0.2) ? "o" : ch(0.15) ? "5" : "x") : "."));
+      const acc = notes.map((c, st) => (c !== "." && ch(st % 4 === 0 ? 0.35 : 0.15) ? "a" : "."));
+      const sl = notes.map((c, st) => (c !== "." && notes[(st + 1) % 16] !== "." && ch(0.2) ? "s" : "."));
+      bassSet("bassPat", bassPack([notes.join(""), acc.join(""), sl.join("")])); bassSet("bassPre", "custom");
+    }
+    touched(); syncAll();
+  }
+  function initBass() {
+    // the number sources it can read: every whole-number source the sequencer has
+    const src = [...$("source").options].filter(o => SOURCES[o.value] && SOURCES[o.value].kind === "int");
+    if (src.length) $("bassSrc").innerHTML = src.map(o => o.outerHTML).join("");
+    $("bassSrc").value = state.bassSrc;
+    bassRollEd = rollEditor($("bassRollEd"), { key: "bassRoll", cols: () => +state.bassRollLen || 32, rows: 25, low: bassBase, mono: true,
+      preview: p => { ensureAudio(); ctx.resume(); if (bassBus) bassHit(bassBase() + p, ctx.currentTime + 0.02, 0.25, false, false); } });
+    $("bassOpen").addEventListener("click", () => { $("bassDrawer").showModal(); drawBass(); });
+    $("bassClose").addEventListener("click", () => $("bassDrawer").close());
+    $("bassMax").addEventListener("click", () => drawerFull($("bassDrawer"), $("bassMax"), !$("bassDrawer").classList.contains("max")));
+    $("bassDrawer").addEventListener("close", () => drawerFull($("bassDrawer"), $("bassMax"), false));
+    $("bassRandom").addEventListener("click", bassRandom);
+    $("bassClear").addEventListener("click", () => { bassSet("bassPat", bassPack(["", "", ""])); bassSet("bassPre", "custom"); touched(); syncAll(); });
+    $("bassRollClear").addEventListener("click", () => { bassSet("bassRoll", ""); touched(); drawBass(); });
+    $("bassGrid").addEventListener("click", e => {
+      const b = e.target.closest(".st");
+      if (!b) return;
+      const r = +b.dataset.r, st = +b.dataset.s, rows = bassRows(), c = rows[r][st];
+      const next = r === 0 ? { ".": "x", x: "o", o: "5", 5: "." }[c] || "." : c === "." ? (r === 1 ? "a" : "s") : ".";
+      rows[r] = rows[r].slice(0, st) + next + rows[r].slice(st + 1);
+      bassSet("bassPat", bassPack(rows)); bassSet("bassPre", "custom"); touched(); syncAll();
+    });
+  }
+
   // ---------- beat manipulation: skip, shift and sway beats, one drawer with a tab each ----------
   let bfxNow = "skip";
   function bfxLed(tab, on) {
@@ -5464,6 +5842,7 @@ button { touch-action: manipulation; }
     try { BEAT_ROWS.forEach(([id, , key], r) => { if (key && rows[r][s] === "x") { beatVoice(id, key)(t, v); midiDrum(key, t, v); hit = true; } }); }
     finally { drumOut = null; }
     if (hit) drumFiltHit(bFilt, t, dur * GATE);
+    if (bassOn() && state.bassKick === "on" && state.bassMode !== "roll") bassKick(rows, s, t, dur);
     beatMarks.push([t, s]);
     if (beatMarks.length > 64) beatMarks.splice(0, beatMarks.length - 64);
   }
@@ -6264,7 +6643,7 @@ button { touch-action: manipulation; }
     if (st === 0xFA || st === 0xFB) { // start, continue
       if (!ctx) { syncSay("Live started, but click Play here once first (browsers only allow sound after a click)."); return; }
       ticks = 0;
-      if (st === 0xFA) { beatPos = 0; beatHalf = 0; stream = makeStream(1); stream2 = seq2On() ? makeStream(2) : null; stepCounts = { 1: 0, 2: 0 }; history.length = 0; lastTermShown = null; }
+      if (st === 0xFA) { beatPos = 0; beatHalf = 0; bassReset(); stream = makeStream(1); stream2 = seq2On() ? makeStream(2) : null; stepCounts = { 1: 0, 2: 0 }; history.length = 0; lastTermShown = null; }
       play();
       return;
     }
@@ -6277,7 +6656,7 @@ button { touch-action: manipulation; }
       const late = Math.max(0, (performance.now() - e.timeStamp) / 1000);
       const at = ctx.currentTime + Math.max(0.01, 0.05 - late);
       beatAt(at, (tickMs * every) / 1000);
-      if (!playStepAt(at, (tickMs * every) / 1000)) stop();
+      if (!playStepAt(at, (tickMs * every) / 1000)) stop(); else bassAt(at, (tickMs * every) / 1000);
     }
     if (ticks % 24 === 0 && tickMs) {
       const bpm = 60000 / (tickMs * 24);
@@ -6513,7 +6892,7 @@ button { touch-action: manipulation; }
   buildControls();
   initKnobs(); initSteppers(); initBanks(); initOutputs();
   $("oeisList").innerHTML = Object.values(OEIS).map(q => `<li><a href="https://oeis.org/${q.a}" target="_blank" rel="noopener">${q.a}</a> <b>${q.label}:</b> ${q.info}</li>`).join("");
-  wireSettings(); wireDialogs(); initFormula(); initText(); initTranspose(); initSettings(); initSeq(); initTargets(); ["skip", "shift", "sway"].forEach(initXY); initSkip(); initShift(); initSway(); initCp(); initFilt(); initMorph(); initPad(); initBeat(); initUndo(); initDock(); initView();
+  wireSettings(); wireDialogs(); initFormula(); initText(); initTranspose(); initSettings(); initSeq(); initTargets(); ["skip", "shift", "sway"].forEach(initXY); initSkip(); initShift(); initSway(); initCp(); initFilt(); initMorph(); initPad(); initBeat(); initBass(); initUndo(); initDock(); initView();
   initMemory();
   buildKeyboard();
   updateHint();
