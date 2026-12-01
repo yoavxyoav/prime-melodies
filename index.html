@@ -433,6 +433,16 @@ body.simple .scope { border-color: var(--s-line); box-shadow: none; --scope-ink:
 .seq-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; }
 .envrow { display: grid; grid-template-columns: minmax(80px, 120px) minmax(0, 1fr); gap: 10px; align-items: center; }
 .filtrow { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 8px; align-items: start; }
+.filtrow[hidden] { display: none; }
+.filttop { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.filttop .hw { padding: 4px 7px; font-size: 0.66rem; gap: 5px; }
+.fsel { display: flex; gap: 4px; flex: 1 1 auto; min-width: 0; }
+.fsel .hw { flex: 1 1 0; min-width: 0; }
+.ficon svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; overflow: visible; }
+.ficon circle { fill: currentColor; stroke: none; }
+.ficon .shackle { transition: transform 0.18s; transform-origin: 16.5px 11px; }
+.ficon:not(.on) .shackle { transform: translateY(-3px) rotate(28deg); }
+.filtfor { text-transform: none; letter-spacing: 0.04em; min-height: 1.2em; }
 .modrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "dest dest" "shape knobs"; gap: 8px; align-items: end; }
 .modsel { display: contents; } /* target gets the whole width, so its longer names can be read; shape sits beside the knobs */
 .modsel > :first-child { grid-area: dest; }
@@ -971,12 +981,38 @@ button { touch-action: manipulation; }
       <div class="modules2">
         <section class="module filt">
           <h2 class="mlabel">Filter</h2>
-          <div class="filtrow">
+          <div class="filttop">
+            <div class="fsel" role="group" aria-label="Which filter the knobs edit">
+              <button type="button" class="hw" data-filt="1" title="Edit filter 1 (osc 1, the sub and the noise)"><span class="led"></span>1</button>
+              <button type="button" class="hw" data-filt="2" title="Edit filter 2 (osc 2)"><span class="led"></span>2</button>
+              <button type="button" class="hw" data-filt="3" title="Edit filter 3 (osc 3)"><span class="led"></span>3</button>
+            </div>
+            <button type="button" id="fLockBtn" class="hw ficon on" aria-pressed="true" aria-label="Lock all oscillators to filter 1"><span class="led"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path class="shackle" d="M7.5 11V7.5a4.5 4.5 0 0 1 9 0V11"/><rect x="5" y="11" width="14" height="10" rx="2"/><circle cx="12" cy="16" r="1.4"/></svg></button>
+            <button type="button" id="fDrumBtn" class="hw ficon" aria-pressed="false" aria-label="Send the drums through filter 1"><span class="led"></span><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="11" rx="8" ry="3"/><path d="M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/><path d="M6 3.5l5 6.5M18 3.5l-5 6.5"/></svg></button>
+          </div>
+          <div id="filtFor" class="mini filtfor" aria-live="polite"></div>
+          <div class="filtrow" data-fview="1">
             <div class="bank vstack" data-for="ftype" data-label="Type"></div>
             <div class="knobs">
               <div class="knob" data-for="cutoff" data-label="CUTOFF"></div>
               <div class="knob" data-for="res" data-label="RESO"></div>
               <div class="knob" data-for="famt" data-label="ENV AMT"></div>
+            </div>
+          </div>
+          <div class="filtrow" data-fview="2" hidden>
+            <div class="bank vstack" data-for="f2type" data-label="Type"></div>
+            <div class="knobs">
+              <div class="knob" data-for="f2cut" data-label="CUTOFF"></div>
+              <div class="knob" data-for="f2res" data-label="RESO"></div>
+              <div class="knob" data-for="f2amt" data-label="ENV AMT"></div>
+            </div>
+          </div>
+          <div class="filtrow" data-fview="3" hidden>
+            <div class="bank vstack" data-for="f3type" data-label="Type"></div>
+            <div class="knobs">
+              <div class="knob" data-for="f3cut" data-label="CUTOFF"></div>
+              <div class="knob" data-for="f3res" data-label="RESO"></div>
+              <div class="knob" data-for="f3amt" data-label="ENV AMT"></div>
             </div>
           </div>
         </section>
@@ -1253,6 +1289,19 @@ button { touch-action: manipulation; }
       <div id="cpLagBox">
         <div class="bank grid4" data-for="cpLag" data-label="Canon: steps behind"></div>
       </div>
+
+      <h3>Envelope</h3>
+      <div class="bank grid2" data-for="cpEnv" data-label="Amp envelope"></div>
+      <div id="cpEnvBox" class="envrow">
+        <div class="envscreen"><svg id="shape3" class="shape" viewBox="0 0 160 90" role="img" aria-label="Counter line amp envelope shape"></svg></div>
+        <div class="knobs">
+          <div class="knob" data-for="cpAtk" data-label="ATTACK"></div>
+          <div class="knob" data-for="cpDec" data-label="DECAY"></div>
+          <div class="knob" data-for="cpSus" data-label="SUSTAIN"></div>
+          <div class="knob" data-for="cpRel" data-label="RELEASE"></div>
+        </div>
+      </div>
+      <p id="cpEnvNote" class="note-text"></p>
       <p class="note-text">Osc 3 keeps its own waveform, level and pan, and its PITCH knob still moves the whole line.</p>
     </div>
   </dialog>
@@ -1446,9 +1495,9 @@ button { touch-action: manipulation; }
       <p><b>Two sequencers:</b> normally one sequencer plays both oscillators. Turn on <b>SEQ 2 FEEDS OSC 2</b> (under the readout) and sequencer 2 plays osc 2 on its own, with its own source, formula, start, scale, mapping, arpeggio, octaves and notes at once, step for step with sequencer 1, which then plays osc 1 (or the drums). SEQ 1 and SEQ 2 choose which one the Sequencer panel edits; tempo and transpose are shared. On the roll, sequencer 2's notes are outlines. A pattern loads into, and saves from, the sequencer being edited; a patch holds both.</p>
       <p><b>Oscillators:</b> Osc 1 and Osc 2 play together, each with its own amp envelope and its own small knobs: <b>VOL</b> (volume), <b>PAN</b> (left to right) and <b>FX</b> (how much of it goes through the effects; 0% skips them). Osc 2 can be shifted by whole semitones (<b>PITCH</b>) and detuned by cents (<b>FINE</b>) for a fatter sound. It also plays over GM drums, so drums and a bass line can come from the same numbers.</p>
       <p><b>Osc 3</b> adds a third oscillator that plays with osc 1, on osc 1's amp envelope, with its own pitch, fine tune, level, pan and send. Two saws detuned a few cents either side of osc 1 make a thick, wide lead. <b>Sub</b> doubles osc 1 one or two octaves down, on osc 1's envelope, centred and kept out of the effects, for weight in the low end. In a chord only the lowest note gets the sub. <b>Drums</b> are a voice of their own: seq 1's notes become General MIDI drum hits from the chosen kit, with their own level, pan and send, alongside osc 1 (turn osc 1 off for drums alone). <b>GM instrument</b> plays seq 1's notes on a real sampled instrument, any of the 128 General MIDI programs (pianos, organs, guitars, strings, brass, winds, synths, ethnic instruments and sound effects), alongside osc 1; each instrument downloads the first time you pick it (a few MB). The samples are from the <b>Fluid R3 General MIDI SoundFont</b> by Frank Wen (MIT license), as rendered by Benjamin Gleitzman's MIDI.js soundfonts (Creative Commons Attribution 3.0). <b>Noise</b> adds hiss on every step, on osc 1's envelope and through the filter: <b>white</b> is bright, <b>pink</b> is even like rain, <b>brown</b> is a deep rumble like wind. A little on a slow attack sounds like breath; a short burst through the filter envelope sounds like a snare.</p>
-      <p><b>Counterpoint</b> (the button under osc 3) makes osc 3 answer the melody instead of doubling it: osc 3 plays a second line worked out from sequencer 1, note by note, in the same scale, while osc 1 and osc 2 carry on as before (locked or unlocked). <b>Free</b> picks each note by the old rules of counterpoint: move against the melody when possible, prefer 3rds and 6ths, move by small steps, and never run in parallel 5ths or octaves. <b>Parallel</b> stays a fixed distance away, like a harmony part. <b>Contrary</b> is the melody upside down. <b>Oblique</b> holds a note until it clashes, then moves. <b>Canon</b> is the melody itself, 1 to 8 steps later, like a round. Choose above or below, the distance (a 3rd up to an octave, in scale steps) and how often it moves. Turning it on wakes osc 3 if it was off. On the roll the counter line is dashed outlines.</p>
+      <p><b>Counterpoint</b> (the button under osc 3) makes osc 3 answer the melody instead of doubling it: osc 3 plays a second line worked out from sequencer 1, note by note, in the same scale, while osc 1 and osc 2 carry on as before (locked or unlocked). <b>Free</b> picks each note by the old rules of counterpoint: move against the melody when possible, prefer 3rds and 6ths, move by small steps, and never run in parallel 5ths or octaves. <b>Parallel</b> stays a fixed distance away, like a harmony part. <b>Contrary</b> is the melody upside down. <b>Oblique</b> holds a note until it clashes, then moves. <b>Canon</b> is the melody itself, 1 to 8 steps later, like a round. Choose above or below, the distance (a 3rd up to an octave, in scale steps) and how often it moves. Turning it on wakes osc 3 if it was off. The counter line follows osc 1's amp envelope, or has its own (Envelope, in the drawer). On the roll the counter line is dashed outlines.</p>
       <p><b>Drum machine</b> (under Sound morph) is a drum track of its own: a step grid like the classic rhythm machines, 14 rows by up to 16 steps, in time with the sequencer but not played by the numbers. Pick one of 21 basic patterns, tap steps on and off, or let Random write a new part for the whole kit or (⚄) for one drum. Six kits: <b>808-style</b>, <b>909-style</b>, <b>CR-78-style</b>, <b>acoustic</b>, <b>lo-fi</b> and <b>minimal</b>. Every sound is made in the browser from oscillators and noise; no recordings of the original machines are used. TR-808, TR-909 and CR-78 are trademarks of Roland Corporation, named only to describe the style; Prime Melodies is not affiliated with or endorsed by Roland. ⤢ Full screen fills the screen with the grid; on a phone, turn it sideways to see all 16 steps.</p>
-      <p><b>Filter:</b> every note runs through its own low-pass, high-pass or band-pass filter. Cutoff runs from 40 Hz to 18 kHz, Reso boosts the frequencies right at the cutoff, and Env amount sweeps the cutoff up by as much as 6 octaves, following the filter envelope.</p>
+      <p><b>Filter:</b> every note runs through its own low-pass, high-pass or band-pass filter. Cutoff runs from 40 Hz to 18 kHz, Reso boosts the frequencies right at the cutoff, and Env amount sweeps the cutoff up by as much as 6 octaves, following the filter envelope. With the <b>lock</b> on, filter 1 shapes all three oscillators. Unlock it and osc 2 and osc 3 get filters 2 and 3 (they start as copies of filter 1); <b>1 2 3</b> picks which one the knobs edit. The sub and the noise always use filter 1, and the filter envelope is shared. The <b>drum</b> button sends the drums (the drum voice and the drum machine) through filter 1 too, its envelope restarting on every hit.</p>
       <p><b>Mod 1 and Mod 2</b> are low-frequency oscillators (0.1 to 20 Hz). Point each at pitch (vibrato), filter cutoff (wah and wobble), volume (tremolo) or pan (left-right movement), and set how fast and how deep.</p>
       <p><b>Transpose</b> (in Transport) moves every pitched note up or down: ±1 for a semitone, Oct for twelve. Double-click the number to reset it. Drums don't move.</p>
       <p><b>Effects</b> run on everything sent to them, in the order drive, mod, chorus, delay, reverb, enhance. <b>Drive:</b> overdrive (warm and smooth, in the spirit of the classic green overdrive pedal), fuzz (thick and buzzy, with the scooped mids of a big fuzz box), octave fuzz (folds the wave over so the octave above rings out), tape saturation (gentle squash and warmth) or bitcrusher (the sound cut into a few coarse steps, like an old sampler). The more drive, the harder it clips; the level stays about the same. <b>Mod FX:</b> phaser (sweeping notches), ring modulator (multiplies the sound by a tone an octave above the key, for bells and metal), robot (the same at 30 Hz, the old TV-robot voice), rotary speaker (the spinning organ cabinet: lows and highs swirl separately) or auto-wah (a filter that snaps open on every step and closes over it). <b>Chorus:</b> chorus, ensemble (three voices, wider) or flanger (a sweeping jet sound). <b>Delay:</b> slapback (one quick echo), echo, ping-pong (echoes bounce left and right) or tape (echoes get darker and wobble). Its <b>Time</b> is a number of steps, so it follows the tempo (1½ steps, a dotted feel, unless you change it), or a fixed number of milliseconds that ignores the tempo; slapback is always 90 ms. <b>Reverb:</b> room, plate, hall or space, from shortest to longest. <b>Enhance:</b> exciter (adds new harmonics to the highs, for sparkle), bass warmth (adds harmonics above the bass, so it is heard even on small speakers), stereo widener (spreads the mids and highs; the bass stays in the middle) or glue (a gentle bus compressor that pulls the notes together). Amount sets how much of each you hear; 0 turns it off.</p>
@@ -1676,6 +1725,11 @@ button { touch-action: manipulation; }
   state.seq2 = "off";
   // Counterpoint: osc 2 plays its own line against sequencer 1's melody (see counterStep).
   Object.assign(state, { cp: "off", cpMode: "free", cpSide: "below", cpInt: 5, cpEvery: 1, cpLag: 4 });
+  // The counter line's amp envelope: osc 1's (as when osc 3 doubles the melody), or its own.
+  Object.assign(state, { cpEnv: "osc1", cpAtk: 10, cpDec: 150, cpSus: 50, cpRel: 200 });
+  // Filters 2 and 3 belong to osc 2 and osc 3, used only when the filter lock is off (fLock "off"); locked, filter 1
+  // shapes all three. fDrums sends the drums (the drum voice and the drum machine) through filter 1 as well.
+  Object.assign(state, { fLock: "on", fDrums: "off", f2type: "lowpass", f2cut: 100, f2res: 0, f2amt: 0, f3type: "lowpass", f3cut: 100, f3res: 0, f3amt: 0 });
   // Sound morph: up to four stored sounds (morphA..morphD, each a JSON string { n: name, v: settings that differ
   // from DEFAULTS }) that the board travels between, around a circle. morph is how many are in use ("off", "2", "3", "4"),
   // morphTime how long each move takes (sN = N steps, tN = N seconds), morphGlide how much of that time is spent moving.
@@ -1746,6 +1800,9 @@ button { touch-action: manipulation; }
     drumVol: v => `${v}%`, drumSend: v => `${v}%`, gmVol: v => `${v}%`, gmSend: v => `${v}%`, gmPan: v => (v === 0 ? "C" : v < 0 ? `L${-v}` : `R${v}`), drumPan: v => (v === 0 ? "C" : v < 0 ? `L${-v}` : `R${v}`),
     vol3: pct, send3: pct, subVol: pct, noiseVol: pct, morphGlide: pct, beatSwing: pct, beatVol: pct, beatSend: pct, pan3: v => (v === 0 ? "C" : v < 0 ? `L${-v}` : `R${v}`),
     pitch3: v => `${v > 0 ? "+" : ""}${v} ST`, fine3: v => `${v > 0 ? "+" : ""}${v} CT`,
+    f2cut: v => hzText(cutoffHz(v)), f3cut: v => hzText(cutoffHz(v)), f2res: pct, f3res: pct,
+    f2amt: v => `${(v * 0.06).toFixed(1)} OCT`, f3amt: v => `${(v * 0.06).toFixed(1)} OCT`,
+    cpAtk: ms, cpDec: ms, cpSus: pct, cpRel: ms,
   };
 
   // Every setting, in the order the simple view lists them. [value, text, short text for the panel]
@@ -1835,7 +1892,7 @@ button { touch-action: manipulation; }
     { id: "a2dec", label: "Osc 2 decay", range: [0, 1500, 10] },
     { id: "a2sus", label: "Osc 2 sustain", range: [0, 100, 1] },
     { id: "a2rel", label: "Osc 2 release", range: [10, 3000, 10] },
-    { group: "Oscillator 3, the sub and noise (all use osc 1's envelope)" },
+    { group: "Oscillator 3, the sub and noise (all use osc 1's envelope; the counter line can have its own)" },
     { id: "wave3", label: "Osc 3 waveform", options: [["off", "Off", "OFF"], ["triangle", "Soft (triangle)", "SOFT"], ["sine", "Pure (sine)", "PURE"], ["square", "Chiptune (square)", "CHIP"], ["sawtooth", "Buzzy (saw)", "BUZZ"]] },
     { id: "pitch3", label: "Osc 3 pitch", range: [-24, 24, 1] },
     { id: "fine3", label: "Osc 3 fine tune", range: [-50, 50, 1] },
@@ -1854,11 +1911,26 @@ button { touch-action: manipulation; }
     { id: "cpInt", label: "Counterpoint distance", options: [["2", "A 3rd", "3RD"], ["3", "A 4th", "4TH"], ["4", "A 5th", "5TH"], ["5", "A 6th", "6TH"], ["7", "An octave", "OCTAVE"]] },
     { id: "cpEvery", label: "Counterpoint note every", options: [["1", "Every step", "1 STEP"], ["2", "Every 2 steps", "2"], ["3", "Every 3 steps", "3"], ["4", "Every 4 steps", "4"]] },
     { id: "cpLag", label: "Canon delay (steps)", options: [["1", "1"], ["2", "2"], ["3", "3"], ["4", "4"], ["5", "5"], ["6", "6"], ["7", "7"], ["8", "8"]] },
+    { id: "cpEnv", label: "Counter line amp envelope", options: [["osc1", "Osc 1's envelope", "OSC 1"], ["own", "Its own envelope", "OWN"]] },
+    { id: "cpAtk", label: "Counter line attack", range: [0, 1000, 5] },
+    { id: "cpDec", label: "Counter line decay", range: [0, 1500, 10] },
+    { id: "cpSus", label: "Counter line sustain", range: [0, 100, 1] },
+    { id: "cpRel", label: "Counter line release", range: [10, 3000, 10] },
     { group: "Filter" },
+    { id: "fLock", label: "Filter lock", options: [["on", "Locked: filter 1 shapes osc 1, 2 and 3", "LOCKED"], ["off", "Unlocked: osc 2 and osc 3 use filters 2 and 3", "OWN"]] },
+    { id: "fDrums", label: "Drums through filter 1", options: [["off", "Off", "OFF"], ["on", "On", "ON"]] },
     { id: "ftype", label: "Filter type", options: [["lowpass", "Low-pass", "LP"], ["highpass", "High-pass", "HP"], ["bandpass", "Band-pass", "BP"]] },
     { id: "cutoff", label: "Cutoff", range: [0, 100, 1] },
     { id: "res", label: "Resonance", range: [0, 100, 1] },
     { id: "famt", label: "Envelope amount", range: [0, 100, 1] },
+    { id: "f2type", label: "Filter 2 type (osc 2, unlocked)", options: [["lowpass", "Low-pass", "LP"], ["highpass", "High-pass", "HP"], ["bandpass", "Band-pass", "BP"]] },
+    { id: "f2cut", label: "Filter 2 cutoff", range: [0, 100, 1] },
+    { id: "f2res", label: "Filter 2 resonance", range: [0, 100, 1] },
+    { id: "f2amt", label: "Filter 2 envelope amount", range: [0, 100, 1] },
+    { id: "f3type", label: "Filter 3 type (osc 3, unlocked)", options: [["lowpass", "Low-pass", "LP"], ["highpass", "High-pass", "HP"], ["bandpass", "Band-pass", "BP"]] },
+    { id: "f3cut", label: "Filter 3 cutoff", range: [0, 100, 1] },
+    { id: "f3res", label: "Filter 3 resonance", range: [0, 100, 1] },
+    { id: "f3amt", label: "Filter 3 envelope amount", range: [0, 100, 1] },
     { id: "fatk", label: "Filter attack", range: [0, 2000, 10] },
     { id: "fdec", label: "Filter decay", range: [0, 2000, 10] },
     { id: "fsus", label: "Filter sustain", range: [0, 100, 1] },
@@ -2478,6 +2550,8 @@ button { touch-action: manipulation; }
       if (FADE_FX.includes(dest.slice(0, 3)) && dest.endsWith("Amt")) g.inv.connect(fx[dest.slice(0, 3)].byp.gain);
       if (dest === "dlyTime") fx.dly.delays.forEach(d => g.amt.connect(d.delayTime));
       if (dest === "rate1" && i === 1) g.amt.connect(lfos[0].osc.frequency);
+      if (dest === "cutoff" && dFilt) [dFilt, bFilt].forEach(f => g.amt.connect(f.detune));
+      if (dest === "res" && dFilt) [dFilt, bFilt].forEach(f => g.amt.connect(f.Q));
     });
     updateModBases();
   }
@@ -2830,9 +2904,29 @@ button { touch-action: manipulation; }
     if (dPan.pan) dPan.pan.setTargetAtTime(state.drumPan / 100, t, 0.02);
     dFx.gain.setTargetAtTime(send, t, 0.02); dDry.gain.setTargetAtTime(1 - send, t, 0.02);
   }
+  // Drums through filter 1: each drum path (the drum voice, the drum machine) has a filter beside a straight path,
+  // and fDrums crossfades between them. The filter envelope restarts on every hit (see drumFiltHit).
+  let dFilt = null, dThru = null, dWet = null, bFilt = null, bThru = null, bWet = null;
+  function updateDrumFilt() {
+    if (!ctx || !dFilt) return;
+    const t = ctx.currentTime, on = state.fDrums === "on";
+    [[dFilt, dThru, dWet], [bFilt, bThru, bWet]].forEach(([f, thru, wet]) => {
+      thru.gain.setTargetAtTime(on ? 0 : 1, t, 0.02); wet.gain.setTargetAtTime(on ? 1 : 0, t, 0.02);
+      f.type = state.ftype; f.Q.setTargetAtTime(resQ(state.res), t, 0.02);
+      if (!(state.famt > 0)) { f.frequency.cancelScheduledValues(t); f.frequency.setTargetAtTime(cutoffHz(state.cutoff), t, 0.02); }
+    });
+  }
+  function drumFiltHit(f, t, gate) {
+    if (!f || state.fDrums !== "on") return;
+    const base = cutoffHz(state.cutoff), oct = Math.max(0, state.famt * 0.06 + 3 * modAt("famt", t));
+    if (!(oct > 0)) return;
+    f.frequency.cancelScheduledValues(t);
+    adsr(f.frequency, t, gate, secs(state.fatk, 0.003), secs(state.fdec, 0.001), state.fsus / 100, secs(state.frel, 0.01),
+      l => Math.min(18000, base * Math.pow(2, oct * l)));
+  }
   function applyAudioState() {
     if (!ctx) return;
-    updateDrumChain(); updateGmChain(); updateBeatChain();
+    updateDrumChain(); updateGmChain(); updateBeatChain(); updateDrumFilt();
     master.gain.setTargetAtTime(volGain(), ctx.currentTime, 0.02);
     FX_KEYS.forEach(buildFx);
     [0, 1].forEach(i => { lfos[i].osc.type = lfoKey(i, "shape"); lfos[i].osc.frequency.value = lfoHz(lfoKey(i, "rate")); anchorLfo(i); routeLfo(i); });
@@ -2857,7 +2951,9 @@ button { touch-action: manipulation; }
     // Drums are always oscillator 1, so they take osc 1's volume, pan and send.
     drumBus = ctx.createGain(); dPan = ctx.createStereoPanner ? ctx.createStereoPanner() : ctx.createGain();
     dFx = ctx.createGain(); dDry = ctx.createGain();
-    drumBus.connect(dPan); dPan.connect(dFx).connect(fxIn); dPan.connect(dDry).connect(dryIn);
+    dFilt = ctx.createBiquadFilter(); dThru = ctx.createGain(); dWet = ctx.createGain(); dWet.gain.value = 0;
+    drumBus.connect(dThru).connect(dPan); drumBus.connect(dFilt).connect(dWet).connect(dPan);
+    dPan.connect(dFx).connect(fxIn); dPan.connect(dDry).connect(dryIn);
     // Each source also feeds a listening-only analyser for its tiny scope: [sub and noise, osc 1, osc 2, osc 3].
     oscTaps = [2048, 1024, 1024, 1024].map(size => { const an = ctx.createAnalyser(); an.fftSize = size; return an; });
     ["scopeSub", "scopeOsc1", "scopeOsc2", "scopeOsc3"].forEach((id, n) => addScope($(id), oscTaps[n]));
@@ -2866,11 +2962,14 @@ button { touch-action: manipulation; }
     gmBus.connect(gPan); gPan.connect(gFx).connect(fxIn); gPan.connect(gDry).connect(dryIn);
     const gmTap = ctx.createAnalyser(); gmTap.fftSize = 1024; gmBus.connect(gmTap); addScope($("scopeGm"), gmTap);
     if (gmOn()) loadGm(state.gmInst);
-    const drumTap = ctx.createAnalyser(); drumTap.fftSize = 1024; drumBus.connect(drumTap); addScope($("scopeDrums"), drumTap);
+    const drumTap = ctx.createAnalyser(); drumTap.fftSize = 1024; dThru.connect(drumTap); dWet.connect(drumTap); addScope($("scopeDrums"), drumTap);
     beatBus = ctx.createGain(); beatFx = ctx.createGain(); beatDry = ctx.createGain(); // the drum machine: level, kit colour, then effects or dry
     beatTone = ctx.createBiquadFilter(); beatTone.type = "lowpass"; beatShape = ctx.createWaveShaper();
     beatBus.connect(beatTone).connect(beatShape);
-    beatShape.connect(beatFx).connect(fxIn); beatShape.connect(beatDry).connect(dryIn); beatShape.connect(drumTap);
+    bFilt = ctx.createBiquadFilter(); bThru = ctx.createGain(); bWet = ctx.createGain(); bWet.gain.value = 0;
+    const beatOut = ctx.createGain();
+    beatShape.connect(bThru).connect(beatOut); beatShape.connect(bFilt).connect(bWet).connect(beatOut);
+    beatOut.connect(beatFx).connect(fxIn); beatOut.connect(beatDry).connect(dryIn); beatOut.connect(drumTap);
     if (sync.out) applyOutput();
     [0, 1].forEach(i => {
       const osc = ctx.createOscillator(), g = {};
@@ -3081,7 +3180,11 @@ button { touch-action: manipulation; }
     if (s < 1) { const d = ctx.createGain(); d.gain.value = 1 - s; out.connect(d).connect(dryIn); }
     return p;
   }
-  // One oscillator: osc -> its amp envelope -> filter (shared settings, its own copy) -> pan and sends.
+  // Which filter's settings an oscillator uses: locked, filter 1 for all; unlocked, osc 2 and osc 3 have their own.
+  // The sub and the noise (n = 0) follow osc 1.
+  const FILT_KEYS = { 1: ["ftype", "cutoff", "res", "famt"], 2: ["f2type", "f2cut", "f2res", "f2amt"], 3: ["f3type", "f3cut", "f3res", "f3amt"] };
+  const filtOf = n => (state.fLock !== "off" || (n !== 2 && n !== 3) ? 1 : n);
+  // One oscillator: osc -> its amp envelope -> filter (its own copy, with filter 1, 2 or 3's settings) -> pan and sends.
   // n = which oscillator (1, 2, 3, or 0 for the sub and the noise), for the targets that move one oscillator, or move the two in opposite directions.
   // type "noise:<colour>" plays looped noise instead of a wave (freq is then ignored).
   function voiceOsc(type, freq, t, gate, peak, env, pan, send, n) {
@@ -3089,12 +3192,13 @@ button { touch-action: manipulation; }
     const o = noise ? ctx.createBufferSource() : ctx.createOscillator(), g = ctx.createGain(), f = ctx.createBiquadFilter();
     if (noise) { o.buffer = colourNoise(type.slice(6)); o.loop = true; }
     else { if (type.startsWith("mix:")) o.setPeriodicWave(blendWave(type)); else o.type = type; o.frequency.value = freq; }
-    f.type = state.ftype; f.Q.value = resQ(state.res);
+    const [kt, kc, kr, ka] = FILT_KEYS[filtOf(n)];
+    f.type = state[kt]; f.Q.value = resQ(state[kr]);
     let [A, D, S, R] = env;
     const stretch = Math.pow(2, 2 * modAt("decay", t)); // a quarter to four times as long
     D *= stretch; R *= stretch;
     adsr(g.gain, t, gate, A, D, S, R, l => peak * l);
-    const base = cutoffHz(state.cutoff), oct = Math.max(0, state.famt * 0.06 + 3 * modAt("famt", t));
+    const base = cutoffHz(state[kc]), oct = Math.max(0, state[ka] * 0.06 + 3 * modAt("famt", t));
     adsr(f.frequency, t, gate, secs(state.fatk, 0.003), secs(state.fdec, 0.001), state.fsus / 100, secs(state.frel, 0.01),
       l => Math.min(18000, base * Math.pow(2, oct * l)));
     o.connect(g).connect(f);
@@ -3155,15 +3259,16 @@ button { touch-action: manipulation; }
     const gate = Math.max(0.02, stepDur * GATE * Math.pow(2, 1.5 * modAt("gate", t)));
     const freq = 261.63 * Math.pow(2, (semi + base + state.transpose) / 12);
     const env1 = [secs(state.atk, 0.003), secs(state.dec, 0.001), state.sus / 100, secs(state.rel, 0.01)];
+    const env3 = which === 3 && state.cpEnv === "own" ? [secs(state.cpAtk, 0.003), secs(state.cpDec, 0.001), state.cpSus / 100, secs(state.cpRel, 0.01)] : env1;
     const osc3 = () => voiceOsc(wv("wave3"), freq * Math.pow(2, (state.pitch3 + state.fine3 / 100) / 12), t, gate,
-      vel * quietFor(wv("wave3")) * state.vol3 / 100, env1, panBy(state.pan3, sw), state.send3, 3);
+      vel * quietFor(wv("wave3")) * state.vol3 / 100, env3, panBy(state.pan3, sw), state.send3, 3);
     midiNote(which === 3 ? "cp" : which === 2 ? "seq2" : "mel", 60 + semi + base + state.transpose, t, gate, vel);
     if (which !== 2 && which !== 3 && drumsOn()) midiDrum(drumKey(semi), t, (accent ? 1 : 0.75) * voiceScale);
     if (which === 3) { if (state.wave3 !== "off") osc3(); return; } // the counter line: osc 3 alone
     const f1 = freq * Math.pow(2, (state.pitch1 + state.fine1 / 100) / 12);
     if (which !== 2) {
       // Drums are a voice of their own, with their own envelopes, filters, level, pan and send.
-      if (drumsOn()) GM[drumKey(semi)][2](t, (accent ? 1 : 0.75) * voiceScale * (1 + 0.8 * modAt("velocity", t)) * (sw ? sw.g : 1));
+      if (drumsOn()) { GM[drumKey(semi)][2](t, (accent ? 1 : 0.75) * voiceScale * (1 + 0.8 * modAt("velocity", t)) * (sw ? sw.g : 1)); drumFiltHit(dFilt, t, gate); }
       if (gmOn()) playGm(60 + semi + base + state.transpose, t, gate, vel);
       if (state.wave !== "off") voiceOsc(wv("wave"), f1, t, gate, vel * quietFor(wv("wave")) * state.vol1 / 100, env1, panBy(state.pan1, sw), state.send1, 1);
     }
@@ -3670,6 +3775,7 @@ button { touch-action: manipulation; }
     if ($("shiftStrip")) drawShift();
     if ($("swayStrip")) drawSway();
     if ($("cpFor")) drawCp();
+    drawFilt();
   }
 
   // ---------- views ----------
@@ -3877,6 +3983,7 @@ button { touch-action: manipulation; }
   function drawEnvelope() {
     drawEnv("shape", state.atk, state.dec, state.sus, state.rel);
     drawEnv("shape2", state.a2atk, state.a2dec, state.a2sus, state.a2rel);
+    drawEnv("shape3", state.cpAtk, state.cpDec, state.cpSus, state.cpRel);
     const A = state.atk, D = state.dec;
     const held = Math.round(60000 / state.tempo * GATE);
     $("gateHint").textContent = `At the current tempo (${state.tempo} steps per minute) each note is held for ${held} ms before its release starts.` +
@@ -3933,6 +4040,12 @@ button { touch-action: manipulation; }
   const KNOB_MODS = {
     cutoff: [["cutoff"], v => 100 * Math.log(cutoffHz(v) * Math.pow(2, live("cutoff") / 1200) / 40) / Math.log(450)],
     res: [["res"], v => 100 * Math.sqrt(Math.max(0, resQ(v) + live("res") - 0.7) / 24)],
+    f2cut: [["cutoff"], v => 100 * Math.log(cutoffHz(v) * Math.pow(2, live("cutoff") / 1200) / 40) / Math.log(450)],
+    f3cut: [["cutoff"], v => 100 * Math.log(cutoffHz(v) * Math.pow(2, live("cutoff") / 1200) / 40) / Math.log(450)],
+    f2res: [["res"], v => 100 * Math.sqrt(Math.max(0, resQ(v) + live("res") - 0.7) / 24)],
+    f3res: [["res"], v => 100 * Math.sqrt(Math.max(0, resQ(v) + live("res") - 0.7) / 24)],
+    f2amt: [["famt"], v => v + 50 * perNote("famt")], f3amt: [["famt"], v => v + 50 * perNote("famt")],
+    cpDec: [["decay"], stretchNow], cpRel: [["decay"], stretchNow],
     vol: [["volume"], v => v * Math.sqrt(gainNow("volume"))],
     vol1: [["mix"], v => v * gainNow("mix")],
     vol2: [["mix", "level2"], v => v * Math.max(0, 1 - swingOf("mix") - live("mix") - swingOf("level2") + live("level2"))],
@@ -4003,7 +4116,10 @@ button { touch-action: manipulation; }
     switch (k) {
       case "tempo": drawEnvelope(); updateDelayTime(); break;
       case "atk": case "dec": case "sus": case "rel":
-      case "a2atk": case "a2dec": case "a2sus": case "a2rel": drawEnvelope(); break;
+      case "a2atk": case "a2dec": case "a2sus": case "a2rel": case "cpAtk": case "cpDec": case "cpSus": case "cpRel": drawEnvelope(); break;
+      case "cpEnv": drawCp(); break;
+      case "ftype": case "cutoff": case "res": case "famt": case "fDrums": updateDrumFilt(); drawFilt(); break;
+      case "fLock": drawFilt(); break;
       case "drumVol": case "drumPan": case "drumSend": updateDrumChain(); break;
       case "drums": syncAll(); break;
       case "gm": case "gmInst": syncAll(); if (gmOn()) loadGm(state.gmInst); gmStatus(); break;
@@ -4478,6 +4594,8 @@ button { touch-action: manipulation; }
       noise: chance(0.85) ? "off" : pick(["white", "pink", "brown"]), noiseVol: r(10, 40),
     });
     Object.assign(v, { ftype: pick(["lowpass", "lowpass", "lowpass", "bandpass", "highpass"]), cutoff: r(35, 100), res: r(0, 60), famt: r(0, 60) });
+    Object.assign(v, { fLock: chance(0.7) ? "on" : "off", fDrums: chance(0.85) ? "off" : "on" });
+    [2, 3].forEach(i => Object.assign(v, { [`f${i}type`]: pick(["lowpass", "lowpass", "bandpass", "highpass"]), [`f${i}cut`]: r(35, 100), [`f${i}res`]: r(0, 60), [`f${i}amt`]: r(0, 60) }));
     Object.assign(v, { fatk: r(0, 300, 10), fdec: r(50, 1200, 10), fsus: r(0, 100), frel: r(50, 1500, 10) });
     ["l1", "l2"].forEach(l => {
       const pool = ["pitch", "pitch2", "cutoff", "cutoff", "res", "volume", "pan", "spread", "mix", "dlyAmt", "revAmt", "tempo", "gate", "velocity", "velocity", "decay", "famt"];
@@ -4812,7 +4930,9 @@ button { touch-action: manipulation; }
     sub: "Sub", subWave: "Sub wave", subVol: "Sub level", noise: "Noise", noiseVol: "Noise level",
     drums: "Drums", kit: "Drum kit", drumVol: "Drum level", drumPan: "Drum pan", drumSend: "Drum FX send",
     gm: "GM", gmInst: "GM instrument", gmVol: "GM level", gmPan: "GM pan", gmSend: "GM FX send",
-    ftype: "Filter type", cutoff: "Cutoff", res: "Resonance", famt: "Filter env", fatk: "Filter attack", fdec: "Filter decay", fsus: "Filter sustain", frel: "Filter release",
+    ftype: "Filter type", cutoff: "Cutoff", res: "Resonance", famt: "Filter env", fLock: "Filter lock", fDrums: "Drums through filter",
+    f2type: "Filter 2 type", f2cut: "Filter 2 cutoff", f2res: "Filter 2 resonance", f2amt: "Filter 2 env",
+    f3type: "Filter 3 type", f3cut: "Filter 3 cutoff", f3res: "Filter 3 resonance", f3amt: "Filter 3 env", fatk: "Filter attack", fdec: "Filter decay", fsus: "Filter sustain", frel: "Filter release",
     l1dest: "Mod 1 targets", l1shape: "Mod 1 shape", l1rate: "Mod 1 rate", l1depth: "Mod 1 depth", l2dest: "Mod 2 targets", l2shape: "Mod 2 shape", l2rate: "Mod 2 rate", l2depth: "Mod 2 depth",
     dlyType: "Delay type", dlyAmt: "Delay", dlyDiv: "Delay time", revType: "Reverb type", revAmt: "Reverb", choType: "Chorus type", choAmt: "Chorus",
     drvType: "Drive type", drvAmt: "Drive", mfxType: "Mod FX type", mfxAmt: "Mod FX", enhType: "Enhance type", enhAmt: "Enhance",
@@ -4979,11 +5099,13 @@ button { touch-action: manipulation; }
     beatTone.frequency.setTargetAtTime(lofi ? 2800 : 20000, t, 0.02); beatTone.Q.value = lofi ? 1.2 : 0.7;
     if (lofi !== !!beatShape.curve) beatShape.curve = lofi ? Float32Array.from({ length: 1024 }, (_, i) => Math.tanh(2.6 * (i / 511.5 - 1)) / Math.tanh(2.6)) : null;
   }
-  function beatHit(pos, t) {
+  function beatHit(pos, t, dur = 0.1) {
     const rows = beatRows(), s = pos % beatLenNow(), v = rows[0][s] === "x" ? 1 : 0.72;
+    let hit = false;
     drumOut = beatBus;
-    try { BEAT_ROWS.forEach(([id, , key], r) => { if (key && rows[r][s] === "x") { beatVoice(id, key)(t, v); midiDrum(key, t, v); } }); }
+    try { BEAT_ROWS.forEach(([id, , key], r) => { if (key && rows[r][s] === "x") { beatVoice(id, key)(t, v); midiDrum(key, t, v); hit = true; } }); }
     finally { drumOut = null; }
+    if (hit) drumFiltHit(bFilt, t, dur * GATE);
     beatMarks.push([t, s]);
     if (beatMarks.length > 64) beatMarks.splice(0, beatMarks.length - 64);
   }
@@ -4991,11 +5113,11 @@ button { touch-action: manipulation; }
   function beatAt(t, spb) {
     if (!beatOn() || !beatBus) return;
     const rate = +state.beatRate || 2;
-    if (rate < 1) { if (beatHalf++ % 2 === 0) beatHit(beatPos++, t); return; }
+    if (rate < 1) { if (beatHalf++ % 2 === 0) beatHit(beatPos++, t, spb * 2); return; }
     const d = spb / rate;
     for (let k = 0; k < rate; k++) {
       const late = beatPos % 2 ? d * 0.5 * state.beatSwing / 100 : 0;
-      beatHit(beatPos++, t + k * d + late);
+      beatHit(beatPos++, t + k * d + late, d);
     }
   }
   function beatShow() {
@@ -5381,12 +5503,50 @@ button { touch-action: manipulation; }
       : "On: osc 3 plays the counter line against seq 1's melody. On the roll it shows as dashed outlines.";
     $("cpModeNote").textContent = CP_NOTES[state.cpMode] || "";
     $("cpLagBox").classList.toggle("dim", state.cpMode !== "canon");
+    const own = state.cpEnv === "own";
+    $("cpEnvBox").classList.toggle("dim", !own);
+    $("cpEnvNote").textContent = own ? "The counter line has its own attack, decay, sustain and release, so it can swell under a plucked melody or pluck under a pad."
+      : "The counter line follows osc 1's amp envelope. Pick OWN to shape it separately.";
+    drawEnv("shape3", state.cpAtk, state.cpDec, state.cpSus, state.cpRel);
   }
   function randomCp() {
     const pick = a => a[Math.floor(Math.random() * a.length)];
     const v = { cpMode: pick(["free", "free", "parallel", "contrary", "oblique", "canon"]), cpSide: pick(["below", "above"]), cpInt: pick([2, 4, 5, 5, 7]),
-      cpEvery: pick([1, 1, 1, 2, 2, 4]), cpLag: pick([1, 2, 3, 4, 4, 8]), cp: "on" };
+      cpEvery: pick([1, 1, 1, 2, 2, 4]), cpLag: pick([1, 2, 3, 4, 4, 8]), cp: "on",
+      cpEnv: pick(["osc1", "own", "own"]), cpAtk: pick([0, 5, 30, 120, 400]), cpDec: pick([80, 200, 400, 800, 1200]), cpSus: pick([0, 20, 50, 80]), cpRel: pick([60, 150, 400, 900, 1800]) };
     Object.entries(v).forEach(([k, x]) => { const el = $(k); el.value = String(x); fire(el, "change"); });
+  }
+  // ---------- filter: 1, 2, 3 pick which filter the knobs edit; the lock puts filter 1 on all three oscillators ----------
+  let filtView = 1;
+  const setCtl = (k, v) => { const el = $(k); el.value = String(v); fire(el, el.tagName === "SELECT" ? "change" : "input"); };
+  function drawFilt() {
+    if (!$("fLockBtn")) return;
+    const locked = state.fLock !== "off", drums = state.fDrums === "on";
+    if (locked) filtView = 1;
+    document.querySelectorAll("[data-filt]").forEach(b => {
+      const i = +b.dataset.filt, on = i === filtView;
+      b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); b.disabled = locked && i > 1;
+    });
+    document.querySelectorAll("[data-fview]").forEach(r => { r.hidden = +r.dataset.fview !== filtView; });
+    const lk = $("fLockBtn"), dr = $("fDrumBtn");
+    lk.classList.toggle("on", locked); lk.setAttribute("aria-pressed", String(locked));
+    lk.title = locked ? "Locked: filter 1 shapes osc 1, 2 and 3. Tap to give osc 2 and osc 3 filters of their own"
+      : "Unlocked: osc 1 uses filter 1, osc 2 filter 2, osc 3 filter 3. Tap to put filter 1 on all three";
+    dr.classList.toggle("on", drums); dr.setAttribute("aria-pressed", String(drums));
+    dr.title = drums ? "Drums go through filter 1 (the drum voice and the drum machine). Tap to take them out" : "Drums skip the filter. Tap to send them through filter 1";
+    const plus = drums ? " + drums" : "";
+    $("filtFor").textContent = locked ? `Filter 1 → osc 1, 2, 3${plus}` : filtView === 1 ? `Filter 1 → osc 1, sub, noise${plus}` : `Filter ${filtView} → osc ${filtView}`;
+  }
+  function initFilt() {
+    document.querySelectorAll("[data-filt]").forEach(b => b.addEventListener("click", () => { filtView = +b.dataset.filt; drawFilt(); }));
+    $("fLockBtn").addEventListener("click", () => {
+      const unlock = state.fLock !== "off";
+      // Filters 2 and 3 start as copies of filter 1, so unlocking changes nothing until a knob moves.
+      if (unlock) [2, 3].forEach(i => FILT_KEYS[i].forEach((k, j) => setCtl(k, state[FILT_KEYS[1][j]])));
+      setCtl("fLock", unlock ? "off" : "on");
+      if (unlock) { filtView = 2; drawFilt(); }
+    });
+    $("fDrumBtn").addEventListener("click", () => setCtl("fDrums", state.fDrums === "on" ? "off" : "on"));
   }
   function initCp() {
     $("cpOpen").addEventListener("click", () => { drawCp(); $("cpDrawer").showModal(); });
@@ -5998,7 +6158,7 @@ button { touch-action: manipulation; }
   buildControls();
   initKnobs(); initSteppers(); initBanks(); initOutputs();
   $("oeisList").innerHTML = Object.values(OEIS).map(q => `<li><a href="https://oeis.org/${q.a}" target="_blank" rel="noopener">${q.a}</a> <b>${q.label}:</b> ${q.info}</li>`).join("");
-  wireSettings(); wireDialogs(); initFormula(); initText(); initTranspose(); initSettings(); initSeq(); initTargets(); ["skip", "shift", "sway"].forEach(initXY); initSkip(); initShift(); initSway(); initCp(); initMorph(); initBeat(); initUndo(); initDock(); initView();
+  wireSettings(); wireDialogs(); initFormula(); initText(); initTranspose(); initSettings(); initSeq(); initTargets(); ["skip", "shift", "sway"].forEach(initXY); initSkip(); initShift(); initSway(); initCp(); initFilt(); initMorph(); initBeat(); initUndo(); initDock(); initView();
   initMemory();
   buildKeyboard();
   updateHint();
