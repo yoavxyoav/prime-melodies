@@ -226,7 +226,7 @@ dialog.drawer[open] { animation: slidein 0.18s ease-out; }
 #fdPrev { font-size: 0.82rem; padding: 6px 10px; white-space: normal; text-align: left; word-spacing: 0.35em; overflow-wrap: anywhere; min-height: 2.1em; }
 .fdex { display: flex; flex-wrap: wrap; gap: 6px; }
 .skipbtn { width: 100%; }
-.beattop { display: grid; grid-template-columns: minmax(0, 9rem) minmax(0, 1fr); gap: 10px; align-items: end; }
+.beattop { display: grid; grid-template-columns: minmax(0, 8rem) minmax(0, 1fr) minmax(0, 1.3fr); gap: 10px; align-items: end; }
 .beatgrid { display: grid; grid-template-columns: 1.9rem repeat(16, minmax(0, 1fr)) 1.7rem; gap: 3px; align-items: center; }
 .beatgrid .blab { font: 700 0.66rem var(--display); letter-spacing: 0.06em; color: var(--silk); }
 .beatgrid .blab.ac { color: var(--scr-amber); }
@@ -252,6 +252,36 @@ dialog.drawer[open] { animation: slidein 0.18s ease-out; }
   .beattop { grid-template-columns: minmax(0, 1fr); }
 }
 body.simple .beatgrid .blab { color: var(--s-text, inherit); }
+/* Full screen: the drawer fills the window (the browser's full screen too, where it is allowed) and the steps grow to fit. */
+.rotatehint { display: none; }
+dialog.drawer.beatdrawer.max { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0; border-radius: 0; animation: none; }
+.beatdrawer.max .dlg { max-width: 1400px; margin: 0 auto; width: 100%; }
+.beatdrawer.max .beatintro { display: none; }
+.beatdrawer.max .beatgrid { grid-template-columns: 2.4rem repeat(16, minmax(0, 1fr)) 2.2rem; gap: 4px; }
+.beatdrawer.max .beatgrid .st, .beatdrawer.max .beatgrid .dice { height: clamp(20px, calc((100dvh - 190px) / 15), 58px); }
+.beatdrawer.max .beatgrid .st i { width: 8px; height: 8px; margin-left: -4px; top: 5px; }
+.beatdrawer.max .beatgrid .blab { font-size: 0.78rem; }
+.beatdrawer.max .beatgrid .bnum { font-size: 0.66rem; }
+#beatMax[aria-pressed="true"] { color: var(--scr-amber); }
+/* A phone held sideways in full screen: all 16 steps, little chrome. */
+@media (max-height: 520px) and (orientation: landscape) {
+  .beatdrawer.max .dlg { gap: 6px; padding-top: 8px; padding-bottom: 8px; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; }
+  .beatdrawer.max .dlg > * { grid-column: 1 / -1; }
+  .beatdrawer.max .dlg > .beattop { grid-column: 1; grid-row: 1; }
+  .beatdrawer.max .dlg > .dlg-head { grid-column: 2; grid-row: 1; align-self: center; }
+  .beatdrawer.max .dlg-head h2, .beatdrawer.max #beatFor, .beatdrawer.max .beattop .mini { display: none; }
+  .beatdrawer.max .beatgrid { gap: 2px; }
+  .beatdrawer.max .beatgrid .st, .beatdrawer.max .beatgrid .dice { height: clamp(14px, calc((100dvh - 100px) / 15), 40px); }
+  .beatdrawer.max .beatgrid .st i { width: 6px; height: 6px; margin-left: -3px; top: 3px; }
+}
+/* Upright on a phone, full screen still pages 8 steps at a time and asks for the phone to be turned. */
+@media (max-width: 520px) and (orientation: portrait) {
+  .beatdrawer.max .rotatehint { display: flex; gap: 8px; align-items: center; margin: 0; padding: 8px 10px; border-radius: 6px;
+    font: 600 0.82rem var(--body); color: var(--room); background: var(--scr-amber); }
+  .beatdrawer.max .rotatehint span { font-size: 1.2rem; }
+  .beatdrawer.max .beatgrid { grid-template-columns: 1.9rem repeat(8, minmax(0, 1fr)) 1.9rem; }
+  .beatdrawer.max .beatgrid .st, .beatdrawer.max .beatgrid .dice { height: clamp(30px, calc((100dvh - 300px) / 15), 48px); }
+}
 .morphwrap { display: grid; justify-items: center; gap: 4px; }
 .morphring { width: min(220px, 70vw); height: auto; display: block; }
 .morphring .track { fill: none; stroke: var(--seam); stroke-width: 6; }
@@ -1221,11 +1251,13 @@ button { touch-action: manipulation; }
     <div class="dlg">
       <div class="dlg-head">
         <h2 id="beatTitle">Drum machine</h2>
-        <div class="dlg-actions"><button id="beatRandom" class="hw" type="button" title="A new random part for every drum">Random</button><button id="beatClose" class="hw" type="button">Close</button></div>
+        <div class="dlg-actions"><button id="beatMax" class="hw" type="button" aria-pressed="false" title="Fill the screen with the drum machine">⤢ Full screen</button><button id="beatRandom" class="hw" type="button" title="A new random part for every drum">Random</button><button id="beatClose" class="hw" type="button">Close</button></div>
       </div>
-      <p class="note-text">A drum track of its own, in time with the sequencer but not played by the numbers. Tap a step to switch it on. ⚄ at the end of a row makes a new part for that drum only.</p>
+      <p class="rotatehint" role="note"><span aria-hidden="true">⟲</span> Turn your phone sideways to see all 16 steps at once.</p>
+      <p class="note-text beatintro">A drum track of its own, in time with the sequencer but not played by the numbers. Tap a step to switch it on. ⚄ at the end of a row makes a new part for that drum only.</p>
       <div class="beattop">
         <div class="bank grid2" data-for="beat" data-label="Drum machine"></div>
+        <div class="stepper" data-for="beatKit" data-label="Kit"></div>
         <div class="stepper" data-for="beatPre" data-label="Pattern"></div>
       </div>
       <p id="beatFor" class="note-text"></p>
@@ -1255,6 +1287,7 @@ button { touch-action: manipulation; }
       <div hidden>
         <select id="beat"><option value="off" data-short="OFF">Off</option><option value="on" data-short="ON">On</option></select>
         <select id="beatPre"></select>
+        <select id="beatKit"><option value="808" data-short="808-STYLE">808-style analog</option><option value="909" data-short="909-STYLE">909-style punch</option><option value="acoustic" data-short="ACOUSTIC">Acoustic kit</option><option value="cr78" data-short="CR-78-STYLE">CR-78-style vintage</option><option value="lofi" data-short="LO-FI">Lo-fi (acoustic through old tape)</option><option value="minimal" data-short="MINIMAL">Minimal clicks</option></select>
         <select id="beatRate"><option value="0.5" data-short="½ (EVERY OTHER NOTE)">One every other note</option><option value="1" data-short="1 PER NOTE">One per note</option><option value="2" data-short="2 PER NOTE">Two per note</option><option value="4" data-short="4 PER NOTE">Four per note</option></select>
       </div>
     </div>
@@ -1402,6 +1435,7 @@ button { touch-action: manipulation; }
       <p><b>Oscillators:</b> Osc 1 and Osc 2 play together, each with its own amp envelope and its own small knobs: <b>VOL</b> (volume), <b>PAN</b> (left to right) and <b>FX</b> (how much of it goes through the effects; 0% skips them). Osc 2 can be shifted by whole semitones (<b>PITCH</b>) and detuned by cents (<b>FINE</b>) for a fatter sound. It also plays over GM drums, so drums and a bass line can come from the same numbers.</p>
       <p><b>Osc 3</b> adds a third oscillator that plays with osc 1, on osc 1's amp envelope, with its own pitch, fine tune, level, pan and send. Two saws detuned a few cents either side of osc 1 make a thick, wide lead. <b>Sub</b> doubles osc 1 one or two octaves down, on osc 1's envelope, centred and kept out of the effects, for weight in the low end. In a chord only the lowest note gets the sub. <b>Drums</b> are a voice of their own: seq 1's notes become General MIDI drum hits from the chosen kit, with their own level, pan and send, alongside osc 1 (turn osc 1 off for drums alone). <b>GM instrument</b> plays seq 1's notes on a real sampled instrument, any of the 128 General MIDI programs (pianos, organs, guitars, strings, brass, winds, synths, ethnic instruments and sound effects), alongside osc 1; each instrument downloads the first time you pick it (a few MB). The samples are from the <b>Fluid R3 General MIDI SoundFont</b> by Frank Wen (MIT license), as rendered by Benjamin Gleitzman's MIDI.js soundfonts (Creative Commons Attribution 3.0). <b>Noise</b> adds hiss on every step, on osc 1's envelope and through the filter: <b>white</b> is bright, <b>pink</b> is even like rain, <b>brown</b> is a deep rumble like wind. A little on a slow attack sounds like breath; a short burst through the filter envelope sounds like a snare.</p>
       <p><b>Counterpoint</b> (the button under osc 3) makes osc 3 answer the melody instead of doubling it: osc 3 plays a second line worked out from sequencer 1, note by note, in the same scale, while osc 1 and osc 2 carry on as before (locked or unlocked). <b>Free</b> picks each note by the old rules of counterpoint: move against the melody when possible, prefer 3rds and 6ths, move by small steps, and never run in parallel 5ths or octaves. <b>Parallel</b> stays a fixed distance away, like a harmony part. <b>Contrary</b> is the melody upside down. <b>Oblique</b> holds a note until it clashes, then moves. <b>Canon</b> is the melody itself, 1 to 8 steps later, like a round. Choose above or below, the distance (a 3rd up to an octave, in scale steps) and how often it moves. Turning it on wakes osc 3 if it was off. On the roll the counter line is dashed outlines.</p>
+      <p><b>Drum machine</b> (under Sound morph) is a drum track of its own: a step grid like the classic rhythm machines, 14 rows by up to 16 steps, in time with the sequencer but not played by the numbers. Pick one of 21 basic patterns, tap steps on and off, or let Random write a new part for the whole kit or (⚄) for one drum. Six kits: <b>808-style</b>, <b>909-style</b>, <b>CR-78-style</b>, <b>acoustic</b>, <b>lo-fi</b> and <b>minimal</b>. Every sound is made in the browser from oscillators and noise; no recordings of the original machines are used. TR-808, TR-909 and CR-78 are trademarks of Roland Corporation, named only to describe the style; Prime Melodies is not affiliated with or endorsed by Roland. ⤢ Full screen fills the screen with the grid; on a phone, turn it sideways to see all 16 steps.</p>
       <p><b>Filter:</b> every note runs through its own low-pass, high-pass or band-pass filter. Cutoff runs from 40 Hz to 18 kHz, Reso boosts the frequencies right at the cutoff, and Env amount sweeps the cutoff up by as much as 6 octaves, following the filter envelope.</p>
       <p><b>Mod 1 and Mod 2</b> are low-frequency oscillators (0.1 to 20 Hz). Point each at pitch (vibrato), filter cutoff (wah and wobble), volume (tremolo) or pan (left-right movement), and set how fast and how deep.</p>
       <p><b>Transpose</b> (in Transport) moves every pitched note up or down: ±1 for a semitone, Oct for twelve. Double-click the number to reset it. Drums don't move.</p>
@@ -1676,7 +1710,7 @@ button { touch-action: manipulation; }
   }
   // Drum machine: beat on/off, the pattern it came from (or "custom"), the grid, how many steps loop, drum steps per
   // sequencer step, swing (0-100: how late the off steps come), and its own level and effects send.
-  Object.assign(state, { beat: "off", beatPre: "rock", beatPat: beatPack(BEAT_PRESETS.rock[3]), beatLen: 16, beatRate: "2", beatSwing: 0, beatVol: 80, beatSend: 30 });
+  Object.assign(state, { beat: "off", beatPre: "rock", beatPat: beatPack(BEAT_PRESETS.rock[3]), beatLen: 16, beatRate: "2", beatSwing: 0, beatVol: 80, beatSend: 30, beatKit: "808" });
   const DEFAULTS = Object.freeze({ ...state }); // a patch only needs the keys it changes
   const KEYS = Object.keys(state);
 
@@ -2821,8 +2855,10 @@ button { touch-action: manipulation; }
     const gmTap = ctx.createAnalyser(); gmTap.fftSize = 1024; gmBus.connect(gmTap); addScope($("scopeGm"), gmTap);
     if (gmOn()) loadGm(state.gmInst);
     const drumTap = ctx.createAnalyser(); drumTap.fftSize = 1024; drumBus.connect(drumTap); addScope($("scopeDrums"), drumTap);
-    beatBus = ctx.createGain(); beatFx = ctx.createGain(); beatDry = ctx.createGain(); // the drum machine: level, then effects or dry
-    beatBus.connect(beatFx).connect(fxIn); beatBus.connect(beatDry).connect(dryIn); beatBus.connect(drumTap);
+    beatBus = ctx.createGain(); beatFx = ctx.createGain(); beatDry = ctx.createGain(); // the drum machine: level, kit colour, then effects or dry
+    beatTone = ctx.createBiquadFilter(); beatTone.type = "lowpass"; beatShape = ctx.createWaveShaper();
+    beatBus.connect(beatTone).connect(beatShape);
+    beatShape.connect(beatFx).connect(fxIn); beatShape.connect(beatDry).connect(dryIn); beatShape.connect(drumTap);
     if (sync.out) applyOutput();
     [0, 1].forEach(i => {
       const osc = ctx.createOscillator(), g = {};
@@ -3952,7 +3988,7 @@ button { touch-action: manipulation; }
       case "beat": drawBeat(); break;
       case "beatPre": if (state.beatPre !== "custom") loadBeatPreset(state.beatPre); break;
       case "beatRate": beatHalf = 0; drawBeat(); break;
-      case "beatVol": case "beatSend": updateBeatChain(); break;
+      case "beatVol": case "beatSend": case "beatKit": updateBeatChain(); break;
       case "morphTime": case "morphGlide": drawMorph(); break;
       case "morphA": case "morphB": case "morphC": case "morphD": morphCache.clear(); drawMorph(); break;
       case "dlyType": buildFx("dly"); updateDelayTime(); syncAll(); break;
@@ -4798,7 +4834,61 @@ button { touch-action: manipulation; }
   const beatLenNow = () => Math.min(BEAT_N, Math.max(2, Math.round(state.beatLen) || BEAT_N));
   const beatOn = () => state.beat === "on";
 
+  // Kits: each row's sound, made here from oscillators and noise (no samples). The names say what each one is modelled
+  // on; the machines' names are their makers' trademarks (see About). A kit missing a row falls back to the GM drum.
+  const tomOf = (f0, f1, dur, g = 0.75, type = "sine") => (t, v) => { tone(t, f0, f1, dur * 0.3, dur, g * v, type); hiss(t, ["lowpass", 3000], 0.015, 0.15 * v); };
+  const BEAT_KITS = {
+    "808": { name: "808-style analog", short: "808-STYLE", v: {
+      BD: (t, v) => { tone(t, 160, 48, 0.06, 0.9, v); hiss(t, ["lowpass", 3000], 0.008, 0.2 * v); },
+      SD: (t, v) => { tone(t, 238, 180, 0.03, 0.18, 0.45 * v); tone(t, 476, 400, 0.03, 0.12, 0.22 * v); hiss(t, ["highpass", 1800], 0.2, 0.55 * v); },
+      LT: tomOf(120, 88, 0.6), MT: tomOf(170, 128, 0.5), HT: tomOf(240, 180, 0.45),
+      RS: (t, v) => { tone(t, 1650, 1650, 0, 0.025, 0.45 * v, "triangle"); tone(t, 460, 460, 0, 0.03, 0.4 * v, "square", ["bandpass", 460, 3]); },
+      CL: (t, v) => tone(t, 2500, 2500, 0, 0.05, 0.6 * v),
+      MA: (t, v) => hiss(t, ["highpass", 6000], 0.05, 0.5 * v, 0.01),
+      CY: (t, v) => { metal(t, 40, 6000, 1.8, 0.4 * v); hiss(t, ["highpass", 7000], 1.2, 0.2 * v); },
+      OH: (t, v) => metal(t, 40, 7000, 0.55, 0.45 * v),
+      CH: (t, v) => metal(t, 40, 7500, 0.05, 0.5 * v) } },
+    "909": { name: "909-style punch", short: "909-STYLE", v: {
+      BD: (t, v) => { tone(t, 230, 55, 0.035, 0.42, v); tone(t, 120, 55, 0.02, 0.3, 0.25 * v, "triangle"); hiss(t, ["lowpass", 6000], 0.006, 0.6 * v); },
+      SD: (t, v) => { tone(t, 330, 190, 0.025, 0.11, 0.5 * v, "triangle"); hiss(t, ["highpass", 2500], 0.26, 0.7 * v); hiss(t, ["bandpass", 6000, 1], 0.12, 0.3 * v); },
+      LT: tomOf(170, 105, 0.35, 0.75, "triangle"), MT: tomOf(215, 140, 0.3, 0.75, "triangle"), HT: tomOf(280, 190, 0.28, 0.75, "triangle"),
+      RS: (t, v) => { tone(t, 1900, 1900, 0, 0.02, 0.5 * v, "triangle"); hiss(t, ["bandpass", 3000, 2], 0.03, 0.5 * v); },
+      CP: (t, v) => { [0, 0.009, 0.018].forEach(d => hiss(t + d, ["bandpass", 1400, 1.6], 0.015, 0.9 * v)); hiss(t + 0.027, ["bandpass", 1400, 1.6], 0.25, 0.75 * v); },
+      CL: (t, v) => tone(t, 2600, 2600, 0, 0.04, 0.6 * v),
+      MA: (t, v) => hiss(t, ["highpass", 7000], 0.04, 0.5 * v, 0.008),
+      CY: (t, v) => { hiss(t, ["highpass", 5500], 1.4, 0.4 * v); metal(t, 51, 7000, 1.2, 0.3 * v); },
+      OH: (t, v) => { hiss(t, ["highpass", 8000], 0.4, 0.35 * v); metal(t, 48, 8500, 0.35, 0.3 * v); },
+      CH: (t, v) => { hiss(t, ["highpass", 9000], 0.045, 0.45 * v); metal(t, 48, 9000, 0.04, 0.25 * v); } } },
+    acoustic: { name: "Acoustic kit", short: "ACOUSTIC", v: {} }, // the General MIDI drums, as they are
+    cr78: { name: "CR-78-style vintage", short: "CR-78-STYLE", v: {
+      BD: (t, v) => tone(t, 92, 70, 0.02, 0.25, 0.9 * v),
+      SD: (t, v) => { tone(t, 700, 600, 0.01, 0.05, 0.25 * v); hiss(t, ["bandpass", 4000, 1.2], 0.12, 0.5 * v); },
+      LT: (t, v) => tone(t, 300, 276, 0.02, 0.15, 0.55 * v), MT: (t, v) => tone(t, 400, 368, 0.02, 0.14, 0.55 * v), HT: (t, v) => tone(t, 520, 478, 0.02, 0.12, 0.55 * v),
+      RS: (t, v) => tone(t, 2000, 2000, 0, 0.02, 0.5 * v, "triangle"),
+      CP: (t, v) => { [0, 0.012].forEach(d => hiss(t + d, ["bandpass", 1000, 1.5], 0.02, 0.8 * v)); hiss(t + 0.024, ["bandpass", 1000, 1.5], 0.1, 0.6 * v); },
+      CL: (t, v) => tone(t, 2500, 2500, 0, 0.05, 0.6 * v),
+      MA: (t, v) => hiss(t, ["highpass", 7000], 0.04, 0.5 * v, 0.01),
+      CB: (t, v) => tone(t, 800, 800, 0, 0.15, 0.3 * v, "square", ["bandpass", 800, 3]),
+      CY: (t, v) => hiss(t, ["highpass", 7000], 0.9, 0.3 * v),
+      OH: (t, v) => hiss(t, ["bandpass", 9000, 0.8], 0.3, 0.35 * v),
+      CH: (t, v) => hiss(t, ["bandpass", 9000, 0.8], 0.035, 0.4 * v, 0.002) } },
+    lofi: { name: "Lo-fi (acoustic through old tape)", short: "LO-FI", v: {} }, // the acoustic kit, dulled and crunched on the way out
+    minimal: { name: "Minimal clicks", short: "MINIMAL", v: {
+      BD: (t, v) => tone(t, 120, 40, 0.015, 0.12, v),
+      SD: (t, v) => hiss(t, ["bandpass", 1800, 4], 0.06, 0.8 * v),
+      LT: (t, v) => tone(t, 300, 300, 0, 0.05, 0.5 * v), MT: (t, v) => tone(t, 450, 450, 0, 0.05, 0.5 * v), HT: (t, v) => tone(t, 650, 650, 0, 0.05, 0.5 * v),
+      RS: (t, v) => tone(t, 3000, 3000, 0, 0.008, 0.6 * v, "square"),
+      CP: (t, v) => hiss(t, ["bandpass", 2500, 3], 0.03, 0.8 * v),
+      CL: (t, v) => tone(t, 4000, 4000, 0, 0.02, 0.5 * v),
+      MA: (t, v) => hiss(t, ["highpass", 9000], 0.02, 0.5 * v, 0.003),
+      CB: (t, v) => tone(t, 1200, 1200, 0, 0.04, 0.3 * v, "square"),
+      CY: (t, v) => hiss(t, ["highpass", 10000], 0.25, 0.25 * v),
+      OH: (t, v) => hiss(t, ["highpass", 11000], 0.12, 0.3 * v),
+      CH: (t, v) => hiss(t, ["highpass", 11000], 0.015, 0.4 * v, 0.001) } },
+  };
+  const beatVoice = (id, key) => (BEAT_KITS[state.beatKit] || BEAT_KITS["808"]).v[id] || GM[key][2];
   // ----- playing -----
+  let beatTone = null, beatShape = null;
   let beatPos = 0, beatHalf = 0, beatBus = null, beatFx = null, beatDry = null, drumOut = null;
   const beatMarks = []; // [audio time, step] for the playhead in the drawer
   function updateBeatChain() {
@@ -4806,11 +4896,14 @@ button { touch-action: manipulation; }
     const t = ctx.currentTime, send = state.beatSend / 100;
     beatBus.gain.setTargetAtTime(0.9 * state.beatVol / 100, t, 0.02);
     beatFx.gain.setTargetAtTime(send, t, 0.02); beatDry.gain.setTargetAtTime(1 - send, t, 0.02);
+    const lofi = state.beatKit === "lofi";
+    beatTone.frequency.setTargetAtTime(lofi ? 2800 : 20000, t, 0.02); beatTone.Q.value = lofi ? 1.2 : 0.7;
+    if (lofi !== !!beatShape.curve) beatShape.curve = lofi ? Float32Array.from({ length: 1024 }, (_, i) => Math.tanh(2.6 * (i / 511.5 - 1)) / Math.tanh(2.6)) : null;
   }
   function beatHit(pos, t) {
     const rows = beatRows(), s = pos % beatLenNow(), v = rows[0][s] === "x" ? 1 : 0.72;
     drumOut = beatBus;
-    try { BEAT_ROWS.forEach(([, , key], r) => { if (key && rows[r][s] === "x") { GM[key][2](t, v); midiDrum(key, t, v); } }); }
+    try { BEAT_ROWS.forEach(([id, , key], r) => { if (key && rows[r][s] === "x") { beatVoice(id, key)(t, v); midiDrum(key, t, v); } }); }
     finally { drumOut = null; }
     beatMarks.push([t, s]);
     if (beatMarks.length > 64) beatMarks.splice(0, beatMarks.length - 64);
@@ -4920,10 +5013,34 @@ button { touch-action: manipulation; }
     $("beatFor").textContent = beatOn() ? "" : "Off: switch it on to hear it.";
     beatShow.last = undefined;
   }
+  // Full screen: the drawer fills the window; where the browser allows it, the page goes full screen too and a phone
+  // turns sideways (Android; an iPhone can't be turned by a page, so it gets a hint instead).
+  async function beatFull(on) {
+    const d = $("beatDrawer");
+    if (d.classList.contains("max") === on && !(on === false && document.fullscreenElement)) return;
+    d.classList.toggle("max", on);
+    $("beatMax").setAttribute("aria-pressed", String(on));
+    $("beatMax").textContent = on ? "⤡ Exit full screen" : "⤢ Full screen";
+    if (on) {
+      beatFull.went = false;
+      const el = document.documentElement;
+      if (el.requestFullscreen && !document.fullscreenElement) {
+        try { await el.requestFullscreen({ navigationUI: "hide" }); beatFull.went = true; } catch { /* not allowed here: the drawer still fills the window */ }
+      }
+      if (screen.orientation && screen.orientation.lock) screen.orientation.lock("landscape").catch(() => { /* only some phones, only in full screen */ });
+    } else {
+      if (screen.orientation && screen.orientation.unlock) { try { screen.orientation.unlock(); } catch { /* nothing locked */ } }
+      if (document.fullscreenElement && beatFull.went) { beatFull.went = false; try { await document.exitFullscreen(); } catch { /* already out */ } }
+    }
+  }
   function initBeat() {
     buildBeatGrid();
     $("beatOpen").addEventListener("click", () => { $("beatDrawer").showModal(); drawBeat(); });
     $("beatClose").addEventListener("click", () => $("beatDrawer").close());
+    $("beatMax").addEventListener("click", () => beatFull(!$("beatDrawer").classList.contains("max")));
+    $("beatDrawer").addEventListener("close", () => beatFull(false));
+    // Leaving the browser's full screen (Esc, or the phone's back gesture) also shrinks the drawer back.
+    document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement && beatFull.went) beatFull(false); });
     $("beatRandom").addEventListener("click", beatRandomAll);
     $("beatGrid").addEventListener("click", e => {
       const b = e.target.closest("button.st"), d = e.target.closest("button[data-dice]");
