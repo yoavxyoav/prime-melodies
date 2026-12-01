@@ -184,6 +184,15 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
 .moddot::after { content: ""; position: absolute; left: calc(50% - 3px); top: -2px; width: 6px; height: 6px; border-radius: 50%; background: var(--mod-ink); box-shadow: 0 0 6px var(--mod-ink); }
 .knob.modded .modarc, .knob.modded .moddot { opacity: 1; }
 .knobs.tiny .modarc, .knobs.tiny .moddot { inset: -4px; }
+/* Sound morph on a knob: a red lane outside the mod ring spans the values the stored sounds take, a red dot rides it,
+   and the knob's pointer turns red while the morph drives it. */
+.knob { --morph-ink: #FF4A3D; }
+.morpharc, .morphdot { position: absolute; inset: -10px; border-radius: 50%; pointer-events: none; opacity: 0; transition: opacity 0.25s; }
+.morpharc { -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 3px)); mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 3px)); }
+.morphdot::after { content: ""; position: absolute; left: calc(50% - 3px); top: -2px; width: 6px; height: 6px; border-radius: 50%; background: var(--morph-ink); box-shadow: 0 0 6px var(--morph-ink); }
+.knob.morphed .morpharc, .knob.morphed .morphdot { opacity: 1; }
+.knob.morphed .cap i { background: var(--morph-ink); }
+.knobs.tiny .morpharc, .knobs.tiny .morphdot { inset: -7px; }
 .kval { font-size: 0.64rem; padding: 1px 4px; min-width: 54px; text-align: center; white-space: nowrap; }
 .klabel { font: 700 0.62rem var(--display); letter-spacing: 0.14em; color: var(--silk); white-space: nowrap; }
 
@@ -3513,7 +3522,7 @@ button { touch-action: manipulation; }
       const input = $(k.dataset.for), min = +input.min, max = +input.max, step = +input.step || 1;
       const ticks = Array.from({ length: 11 }, (_, i) => `<b style="transform:rotate(${-135 + 27 * i}deg)"></b>`).join("");
       k.innerHTML = `<div class="dial" tabindex="0" role="slider" aria-label="${k.dataset.label}" aria-valuemin="${min}" aria-valuemax="${max}">` +
-        `<div class="ticks">${ticks}</div><div class="modarc"></div><div class="moddot"></div><div class="cap"><i></i></div></div><div class="kval"></div><div class="klabel">${k.dataset.label}</div>`;
+        `<div class="ticks">${ticks}</div><div class="modarc"></div><div class="moddot"></div><div class="morpharc"></div><div class="morphdot"></div><div class="cap"><i></i></div></div><div class="kval"></div><div class="klabel">${k.dataset.label}</div>`;
       const dial = k.querySelector(".dial");
       const set = v => {
         v = Math.min(max, Math.max(min, Math.round(v / step) * step));
@@ -3628,7 +3637,7 @@ button { touch-action: manipulation; }
     syncFormula();
     syncText();
     if ($("skipStrip")) drawSkip();
-    drawBeat(); $("morphOpen").querySelector(".led").classList.toggle("on", morphCount() >= 2);
+    drawBeat(); $("morphOpen").querySelector(".led").classList.toggle("on", morphCount() >= 2); showMorphKnobs();
     if ($("shiftStrip")) drawShift();
     if ($("swayStrip")) drawSway();
     if ($("cpFor")) drawCp();
@@ -4715,6 +4724,22 @@ button { touch-action: manipulation; }
     });
     if (flipped) { syncAll(); drawEnvelope(); }
     else knobs.forEach(k => document.querySelectorAll(`.knob[data-for="${k}"]`).forEach(syncKnob));
+    if (knobs.length || flipped) showMorphKnobs();
+  }
+  // Marks the knobs the morph drives: the red lane covers the lowest to the highest value among the sounds in use.
+  function showMorphKnobs() {
+    const n = morphCount(), moving = new Set(n >= 2 ? morphMoving(n) : []);
+    document.querySelectorAll(".knob").forEach(k => {
+      const id = k.dataset.for, on = moving.has(id) && typeof DEFAULTS[id] === "number" && !!k.querySelector(".morpharc");
+      k.classList.toggle("morphed", on);
+      if (!on) return;
+      const input = $(id), min = +input.min, max = +input.max;
+      const ang = x => -135 + 270 * Math.min(1, Math.max(0, (x - min) / (max - min)));
+      const vals = Array.from({ length: n }, (_, i) => morphSlot(i).vals[id]);
+      const a0 = ang(Math.min(...vals)), span = Math.max(3, ang(Math.max(...vals)) - a0);
+      k.querySelector(".morpharc").style.background = `conic-gradient(from ${a0}deg, var(--morph-ink) 0deg ${span}deg, transparent ${span}deg)`;
+      k.querySelector(".morphdot").style.transform = `rotate(${ang(+input.value)}deg)`;
+    });
   }
   function morphTick() {
     const n = morphCount();
@@ -4768,6 +4793,7 @@ button { touch-action: manipulation; }
   }
   function drawMorph() {
     const n = morphCount();
+    showMorphKnobs();
     $("morphOpen").querySelector(".led").classList.toggle("on", n >= 2);
     if (!$("morphDrawer").open) return;
     const opts = soundOptions();
