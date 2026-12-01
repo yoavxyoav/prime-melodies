@@ -246,6 +246,8 @@ dialog.drawer[open] { animation: slidein 0.18s ease-out; }
 .beattop { display: grid; grid-template-columns: minmax(0, 8rem) minmax(0, 1fr) minmax(0, 1.3fr); gap: 10px; align-items: end; }
 .bassbox { display: grid; gap: 8px; }
 .bassbox[hidden] { display: none; }
+#bass303Box { padding: 10px 12px 12px; border: 1px solid var(--scr-amber); border-radius: 8px; background: linear-gradient(180deg, #2b2418, #1c1812); }
+#bass303Box .b303name { font-family: var(--display); font-weight: 700; letter-spacing: .12em; color: var(--scr-amber); font-size: 18px; margin: 0; }
 .bassdrawer .beattop { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); }
 .beatgrid { display: grid; grid-template-columns: 1.9rem repeat(16, minmax(0, 1fr)) 1.7rem; gap: 3px; align-items: center; }
 .beatgrid .blab { font: 700 0.66rem var(--display); letter-spacing: 0.06em; color: var(--silk); }
@@ -1433,6 +1435,7 @@ button { touch-action: manipulation; }
       <div class="knobs"><div class="knob" data-for="bassEnv" data-label="ENV"></div><div class="knob" data-for="bassDec" data-label="DECAY"></div><div class="knob" data-for="bassGlide" data-label="GLIDE"></div><div class="knob" data-for="bassDrive" data-label="DRIVE"></div></div>
       </div>
       <div id="bass303Box" class="bassbox">
+        <p class="b303name">DW-303</p>
         <div class="bank grid2" data-for="bass3Wave" data-label="Waveform"></div>
         <div class="knobs"><div class="knob" data-for="bass3Tune" data-label="TUNING"></div><div class="knob" data-for="bass3Cut" data-label="CUT OFF"></div><div class="knob" data-for="bass3Res" data-label="RESONANCE"></div><div class="knob" data-for="bass3Env" data-label="ENV MOD"></div></div>
         <div class="knobs"><div class="knob" data-for="bass3Dec" data-label="DECAY"></div><div class="knob" data-for="bass3Acc" data-label="ACCENT"></div><div class="knob" data-for="bass3Vol" data-label="VOLUME"></div><div class="knob" data-for="bassOct" data-label="OCTAVE"></div></div>
@@ -5724,7 +5727,7 @@ button { touch-action: manipulation; }
     if (!ctx.audioWorklet || typeof AudioWorkletNode === "undefined") { b303Err = "This browser can't run the DW-303 (it has no AudioWorklet)."; drawBass(); return; }
     b303Loading = ctx.audioWorklet.addModule("dw303.js").then(() => {
       const node = new AudioWorkletNode(ctx, "dw303", { numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [1], processorOptions: { params: b303Params() } });
-      const trim = ctx.createGain(); trim.gain.value = 0.3; // the circuit runs hot: its output can go past 3
+      const trim = ctx.createGain(); trim.gain.value = 4; // brings the circuit up to the bass synth's loudness
       node.connect(trim).connect(bassBus);
       b303 = node; b303Err = "";
     }).catch(e => { b303Err = `The DW-303 couldn't load here (${e && e.message ? e.message : e}).`; })
