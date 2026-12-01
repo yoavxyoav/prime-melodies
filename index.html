@@ -244,6 +244,8 @@ dialog.drawer[open] { animation: slidein 0.18s ease-out; }
 .fdex { display: flex; flex-wrap: wrap; gap: 6px; }
 .skipbtn { width: 100%; }
 .beattop { display: grid; grid-template-columns: minmax(0, 8rem) minmax(0, 1fr) minmax(0, 1.3fr); gap: 10px; align-items: end; }
+.bassbox { display: grid; gap: 8px; }
+.bassbox[hidden] { display: none; }
 .bassdrawer .beattop { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); }
 .beatgrid { display: grid; grid-template-columns: 1.9rem repeat(16, minmax(0, 1fr)) 1.7rem; gap: 3px; align-items: center; }
 .beatgrid .blab { font: 700 0.66rem var(--display); letter-spacing: 0.06em; color: var(--silk); }
@@ -1423,9 +1425,18 @@ button { touch-action: manipulation; }
       </div>
       <div class="stepper" data-for="bassRate" data-label="Bass steps per note"></div>
       <h3>Sound</h3>
+      <div class="bank grid2" data-for="bassEngine" data-label="Engine"></div>
+      <p id="bassEngineNote" class="note-text"></p>
+      <div id="bassSynthBox" class="bassbox">
       <div class="bank grid3" data-for="bassWave" data-label="Wave"></div>
       <div class="knobs"><div class="knob" data-for="bassOct" data-label="OCTAVE"></div><div class="knob" data-for="bassSub" data-label="SUB"></div><div class="knob" data-for="bassCut" data-label="CUTOFF"></div><div class="knob" data-for="bassRes" data-label="RESO"></div></div>
       <div class="knobs"><div class="knob" data-for="bassEnv" data-label="ENV"></div><div class="knob" data-for="bassDec" data-label="DECAY"></div><div class="knob" data-for="bassGlide" data-label="GLIDE"></div><div class="knob" data-for="bassDrive" data-label="DRIVE"></div></div>
+      </div>
+      <div id="bass303Box" class="bassbox">
+        <div class="bank grid2" data-for="bass3Wave" data-label="Waveform"></div>
+        <div class="knobs"><div class="knob" data-for="bass3Tune" data-label="TUNING"></div><div class="knob" data-for="bass3Cut" data-label="CUT OFF"></div><div class="knob" data-for="bass3Res" data-label="RESONANCE"></div><div class="knob" data-for="bass3Env" data-label="ENV MOD"></div></div>
+        <div class="knobs"><div class="knob" data-for="bass3Dec" data-label="DECAY"></div><div class="knob" data-for="bass3Acc" data-label="ACCENT"></div><div class="knob" data-for="bass3Vol" data-label="VOLUME"></div><div class="knob" data-for="bassOct" data-label="OCTAVE"></div></div>
+      </div>
       <h3>Mix</h3>
       <div class="knobs"><div class="knob" data-for="bassVol" data-label="VOL"></div><div class="knob" data-for="bassPan" data-label="PAN"></div><div class="knob" data-for="bassSend" data-label="FX"></div></div>
       <div hidden>
@@ -1438,6 +1449,9 @@ button { touch-action: manipulation; }
         <select id="bassRollLen"><option value="16" data-short="16 STEPS">16 steps</option><option value="32" data-short="32 STEPS">32 steps</option><option value="64" data-short="64 STEPS">64 steps</option></select>
         <select id="bassWave"><option value="sawtooth" data-short="SAW">Sawtooth</option><option value="square" data-short="SQR">Square</option><option value="triangle" data-short="TRI">Triangle</option></select>
         <input id="bassPat" type="hidden" value=""><input id="bassRoll" type="hidden" value="">
+        <select id="bassEngine"><option value="synth" data-short="SYNTH">The bass synth</option><option value="303" data-short="DW-303">DW-303 circuit model</option></select>
+        <select id="bass3Wave"><option value="saw" data-short="SAW">Sawtooth</option><option value="square" data-short="SQUARE">Square</option></select>
+        <input id="bass3Tune" type="range" min="0" max="100" step="1" value="50"><input id="bass3Cut" type="range" min="0" max="100" step="1" value="50"><input id="bass3Res" type="range" min="0" max="100" step="1" value="50"><input id="bass3Env" type="range" min="0" max="100" step="1" value="50"><input id="bass3Dec" type="range" min="0" max="100" step="1" value="50"><input id="bass3Acc" type="range" min="0" max="100" step="1" value="50"><input id="bass3Vol" type="range" min="0" max="100" step="1" value="70">
         <input id="bassOct" type="range" min="-1" max="1" step="1" value="0"><input id="bassSub" type="range" min="0" max="100" step="1" value="40"><input id="bassCut" type="range" min="0" max="100" step="1" value="35"><input id="bassRes" type="range" min="0" max="100" step="1" value="30"><input id="bassEnv" type="range" min="0" max="100" step="1" value="50">
         <input id="bassDec" type="range" min="30" max="1500" step="10" value="250"><input id="bassGlide" type="range" min="0" max="500" step="5" value="60"><input id="bassDrive" type="range" min="0" max="100" step="1" value="0"><input id="bassVol" type="range" min="0" max="100" step="1" value="80"><input id="bassPan" type="range" min="-100" max="100" step="1" value="0"><input id="bassSend" type="range" min="0" max="100" step="1" value="15">
       </div>
@@ -2003,6 +2017,9 @@ button { touch-action: manipulation; }
   Object.assign(state, { bass: "off", bassMode: "anchor", bassPre: "pulse", bassPat: bassPack(BASS_PRESETS.pulse[2]), bassRate: "2", bassKick: "off", bassSrc: "fib",
     bassRoll: "", bassRollLen: 32, bassWave: "sawtooth", bassOct: 0, bassSub: 40, bassCut: 35, bassRes: 30, bassEnv: 50, bassDec: 250, bassGlide: 60, bassDrive: 0,
     bassVol: 80, bassPan: 0, bassSend: 15 });
+  // bassEngine picks the sound: "synth" (the bass voice here) or "303", the DW-303 circuit model in dw303.js (its own
+  // file, under its own licence), loaded the first time it is picked. Its knobs are panel rotations, 0-100.
+  Object.assign(state, { bassEngine: "synth", bass3Tune: 50, bass3Cut: 50, bass3Res: 50, bass3Env: 50, bass3Dec: 50, bass3Acc: 50, bass3Wave: "saw", bass3Vol: 70 });
   // ---------- drum machine: a TR-808-style step grid, its own drum track ----------
   // It runs on the sequencer's clock (beatAt is called once per sequencer step, here or from Live's clock),
   // but its hits come from the grid, not from the numbers. beatPat holds every row as 16 characters ("x" plays),
@@ -2119,7 +2136,8 @@ button { touch-action: manipulation; }
   };
   const MOD_SHAPES = [["sine", "Sine", "SINE"], ["triangle", "Triangle", "TRI"], ["square", "Square", "SQUARE"], ["sawtooth", "Saw", "SAW"]];
   Object.assign(FMT, { bassOct: v => (v > 0 ? `+${v} OCT` : `${v} OCT`), bassSub: pct, bassCut: FMT.cutoff, bassRes: pct, bassEnv: pct, bassDec: ms,
-    bassGlide: ms, bassDrive: pct, bassVol: pct, bassPan: FMT.pan1, bassSend: pct });
+    bassGlide: ms, bassDrive: pct, bassVol: pct, bassPan: FMT.pan1, bassSend: pct,
+    bass3Tune: v => (v === 50 ? "0" : `${v > 50 ? "+" : ""}${v - 50}`), bass3Cut: pct, bass3Res: pct, bass3Env: pct, bass3Dec: pct, bass3Acc: pct, bass3Vol: pct });
   const CONTROLS = [
     { group: "Sequence" },
     { id: "source", label: "Source", options: [["primes", "Primes", "PRIMES"], ["fib", "Fibonacci", "FIBONACCI"], ["lucas", "Lucas numbers", "LUCAS"], ["squares", "Square numbers", "SQUARES"], ["triangular", "Triangular numbers", "TRIANGULAR"], ["recaman", "Recamán sequence", "RECAMÁN"], ["collatz", "Collatz hailstones", "COLLATZ"], ["pi", "Digits of π", "π DIGITS"], ["e", "Digits of e", "e DIGITS"], ["phi", "Digits of φ (golden ratio)", "φ DIGITS"], ["sqrt2", "Digits of √2", "√2 DIGITS"], ...Object.entries(OEIS).map(([k, q]) => [k, `${q.label} · OEIS ${q.a}`, q.short]), ["custom", "Your formula f(n)", "YOUR f(n)"]] },
@@ -3266,6 +3284,7 @@ button { touch-action: manipulation; }
     updateDrumFilt(); bassPanN.connect(bassFxN).connect(fxIn); bassPanN.connect(bassDryN).connect(dryIn);
     const bassTap = ctx.createAnalyser(); bassTap.fftSize = 1024; bassBus.connect(bassTap); addScope($("scopeBass"), bassTap);
     bassMix();
+    if (state.bassEngine === "303") load303();
     if (sync.out) applyOutput();
     [0, 1].forEach(i => {
       const osc = ctx.createOscillator(), g = {};
@@ -4497,6 +4516,9 @@ button { touch-action: manipulation; }
       case "bassRate": bassHalf = 0; drawBass(); break;
       case "bassKick": case "bassPat": case "bassRoll": case "bassRollLen": drawBass(); break;
       case "bassVol": case "bassPan": case "bassSend": bassMix(); break;
+      case "bassEngine": bassLetGo(); if (state.bassEngine === "303") { if (ctx) load303(); } drawBass(); break;
+      case "bass3Tune": case "bass3Cut": case "bass3Res": case "bass3Env": case "bass3Dec": case "bass3Acc": case "bass3Wave": case "bass3Vol":
+        b303Send({ type: "params", params: b303Params() }); break;
       case "pr1": case "pr2": case "pr3": case "prDrums": case "prGm": case "prLen": case "kit": drawPr(); break;
       case "prRate": prHalf = 0; break;
       case "padX": case "padY": case "padMap": drawPad(); break;
@@ -5687,9 +5709,39 @@ button { touch-action: manipulation; }
     g.setTargetAtTime(0, t, 0.015);
     try { v.o.stop(t + 0.12); v.sub.stop(t + 0.12); } catch { /* already stopping */ }
   }
-  function bassLetGo() { if (bassHeld && ctx) { bassRelease(bassHeld.v, Math.max(ctx.currentTime, Math.min(bassHeld.until, ctx.currentTime + 0.05))); } bassHeld = null; }
+  function bassLetGo() {
+    if (b303) { b303Send({ type: "clear" }); b303Send({ type: "rest" }); }
+    b303Slid = false;
+    if (bassHeld && ctx) { bassRelease(bassHeld.v, Math.max(ctx.currentTime, Math.min(bassHeld.until, ctx.currentTime + 0.05))); } bassHeld = null; }
+  // ----- the DW-303 engine -----
+  let b303 = null, b303Loading = null, b303Err = "", b303Slid = false; // b303Slid: the last note slides on, its gate still up
+  const bass303 = () => state.bassEngine === "303" && !!b303;
+  const b303Params = () => ({ tuning: state.bass3Tune / 100, cutoff: state.bass3Cut / 100, resonance: state.bass3Res / 100, envMod: state.bass3Env / 100,
+    decay: state.bass3Dec / 100, accent: state.bass3Acc / 100, waveform: state.bass3Wave === "square" ? 1 : 0, volume: state.bass3Vol / 100 });
+  const b303Send = msg => { if (b303) b303.port.postMessage(msg); };
+  function load303() {
+    if (b303 || b303Loading || !ctx || !bassBus) return;
+    if (!ctx.audioWorklet || typeof AudioWorkletNode === "undefined") { b303Err = "This browser can't run the DW-303 (it has no AudioWorklet)."; drawBass(); return; }
+    b303Loading = ctx.audioWorklet.addModule("dw303.js").then(() => {
+      const node = new AudioWorkletNode(ctx, "dw303", { numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [1], processorOptions: { params: b303Params() } });
+      const trim = ctx.createGain(); trim.gain.value = 0.3; // the circuit runs hot: its output can go past 3
+      node.connect(trim).connect(bassBus);
+      b303 = node; b303Err = "";
+    }).catch(e => { b303Err = `The DW-303 couldn't load here (${e && e.message ? e.message : e}).`; })
+      .finally(() => { b303Loading = null; drawBass(); });
+    drawBass();
+  }
+  // A 303 step: the note on at the step, off half a step later; a slide keeps the gate up and the next note glides in.
+  function b303Note(semi, t, gate, accent, slide) {
+    const note = Math.max(24, Math.min(96, 60 + semi + state.transpose));
+    b303Send({ at: t, type: "on", note, accent: !!accent, slide: b303Slid });
+    b303Slid = !!slide;
+    if (!slide) b303Send({ at: t + Math.max(0.02, gate), type: "off" });
+  }
+  function b303Rest(t) { if (b303Slid) { b303Send({ at: t, type: "rest" }); b303Slid = false; } }
   // A slide keeps the note going and glides it into the next one, without a new attack.
   function bassHit(semi, t, dur, accent, slide) {
+    if (bass303()) { b303Note(semi, t, dur * 0.5, accent, slide); return; }
     if (bassHeld && bassHeld.until >= t - 0.005) {
       const v = bassHeld.v, g = Math.max(0.004, state.bassGlide / 1000) / 3, f = bassHz(semi);
       v.o.frequency.setTargetAtTime(f, t, g); v.sub.frequency.setTargetAtTime(f / 2, t, g);
@@ -5723,12 +5775,15 @@ button { touch-action: manipulation; }
     if (state.bassMode === "roll") {
       const len = +state.bassRollLen || 32, st = pos % len;
       bassMarks.push([t, st]);
-      rollParse(state.bassRoll, len, 25).filter(n => n.s === st).slice(0, 1).forEach(n => bassHit(bassBase() + n.p, t, d * n.l * 1.1, false, false));
+      rollParse(state.bassRoll, len, 25).filter(n => n.s === st).slice(0, 1).forEach(n => {
+        if (bass303()) b303Note(bassBase() + n.p, t, d * n.l * 0.9, false, false);
+        else bassHit(bassBase() + n.p, t, d * n.l * 1.1, false, false);
+      });
     } else {
       const rows = bassRows(), st = pos % 16;
       if (st === 0 || bassAnchor === null) bassAnchor = bassNoteNow(); // a new bar: the anchor picks up the melody
       bassMarks.push([t, st]);
-      if (rows[0][st] === ".") { if (bassHeld && t >= bassHeld.until - 0.005) { bassRelease(bassHeld.v, bassHeld.until); bassHeld = null; } }
+      if (rows[0][st] === ".") { b303Rest(t); if (bassHeld && t >= bassHeld.until - 0.005) { bassRelease(bassHeld.v, bassHeld.until); bassHeld = null; } }
       else bassPlay(rows[0][st], t, d, rows[1][st] === "a", rows[2][st] === "s");
     }
     if (bassMarks.length > 96) bassMarks.splice(0, bassMarks.length - 96);
@@ -5788,6 +5843,11 @@ button { touch-action: manipulation; }
     $("bassFor").textContent = bassOn() ? "" : "Off: switch it on to hear it.";
     $("bassKickNote").textContent = !kick ? "" : beatOn() ? "The bass plays on every kick of the drum machine; the grid's notes still choose the octave or the fifth."
       : "Lock to kick follows the drum machine's kick, and the drum machine is off: the grid plays meanwhile.";
+    const e303 = state.bassEngine === "303";
+    $("bassSynthBox").hidden = e303; $("bass303Box").hidden = !e303;
+    $("bassEngineNote").textContent = !e303 ? "" : b303Err ? b303Err : b303Loading ? "Loading the DW-303…"
+      : b303 ? "DW-303 by mo0kid: a circuit model of the TB-303 bass line, in its own file (dw303.js). Accent and slide are the 303's own."
+      : "The DW-303 loads when the sound starts: press Play.";
     drawBassGrid();
     bassRollEd.draw();
     bassShow.last = undefined;
