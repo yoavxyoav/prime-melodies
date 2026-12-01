@@ -4647,30 +4647,49 @@ button { touch-action: manipulation; }
     ["patch", "sound", "pattern"].forEach(kind => { MEM[kind].loaded = null; MEM[kind].edited = false; showMem(kind); });
   }
 
-  // ---------- share: the whole board travels in the link (#p…), as the settings that differ from the defaults ----------
-  // No "=" after the #: WhatsApp stops the clickable part of a link there, so older #p=… links arrived as a bare #p.
+  // ---------- share: the whole board travels in the link, as the settings that differ from the defaults ----------
+  // #z… is that list compressed (deflate), #p… the same list uncompressed, for browsers without CompressionStream.
+  // No "=" after the #: WhatsApp stops the clickable part of a link there. Older #p=… links still open.
+  // The morph scenes are settings lists of their own, kept as text on the board; in the link they go as plain
+  // nested lists, which saves the backslash in front of every quote mark.
   // The link always points at the public site, so a link made inside a preview still works for anyone.
   const SHARE_BASE = "https://yoavxyoav.github.io/prime-melodies/";
-  function shareLink() {
-    const diff = Object.fromEntries(KEYS.filter(k => state[k] !== DEFAULTS[k]).map(k => [k, state[k]]));
+  const SHARE_SCENES = ["morphA", "morphB", "morphC", "morphD"];
+  const toB64url = bytes => { let bin = ""; bytes.forEach(b => { bin += String.fromCharCode(b); }); return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
+  const fromB64url = code => Uint8Array.from(atob(code.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
+  const pipeBytes = async (bytes, stream) => new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer());
+  const canZip = (() => { try { new CompressionStream("deflate-raw"); new DecompressionStream("deflate-raw"); return true; } catch { return false; } })();
+  const SHARE_HASH = /[#&](z|p=?)([A-Za-z0-9_-]{2,})/;
+  async function shareLink() {
+    const diff = {};
+    KEYS.forEach(k => {
+      if (state[k] === DEFAULTS[k]) return;
+      let v = state[k];
+      if (SHARE_SCENES.includes(k)) { try { v = JSON.parse(v); } catch { /* not a scene list: send the text as it is */ } }
+      diff[k] = v;
+    });
     const bytes = new TextEncoder().encode(JSON.stringify(diff));
-    let bin = "";
-    bytes.forEach(b => { bin += String.fromCharCode(b); });
-    const code = btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
     const base = /\.github\.io$/.test(location.hostname) ? location.origin + location.pathname : SHARE_BASE;
-    return `${base}#p${code}`;
+    if (canZip) {
+      try { return `${base}#z${toB64url(await pipeBytes(bytes, new CompressionStream("deflate-raw")))}`; } catch { /* fall back to the plain link */ }
+    }
+    return `${base}#p${toB64url(bytes)}`;
   }
   // Reads a shared board from the address, if there is one. Only known settings of the right type are used;
   // a formula is only ever parsed by the formula engine, never run as code.
-  function readSharedLink() {
-    const m = /[#&]p=?([A-Za-z0-9_-]{2,})/.exec(location.hash);
+  let shareReads = 0;
+  async function readSharedLink() {
+    const m = SHARE_HASH.exec(location.hash);
     if (!m) return;
+    const ticket = ++shareReads; // a newer link arriving while this one decompresses wins
     let raw;
     try {
-      const bin = atob(m[1].replace(/-/g, "+").replace(/_/g, "/"));
-      raw = JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, c => c.charCodeAt(0))));
+      let bytes = fromB64url(m[2]);
+      if (m[1] === "z") bytes = await pipeBytes(bytes, new DecompressionStream("deflate-raw"));
+      raw = JSON.parse(new TextDecoder().decode(bytes));
     } catch { return; } // a broken link just opens the default board
-    if (!raw || typeof raw !== "object") return;
+    if (ticket !== shareReads || !raw || typeof raw !== "object") return;
+    SHARE_SCENES.forEach(k => { if (raw[k] && typeof raw[k] === "object") raw[k] = JSON.stringify(raw[k]); });
     raw = legacyDrums(legacySkip(raw));
     const clean = {};
     KEYS.forEach(k => {
@@ -4682,19 +4701,28 @@ button { touch-action: manipulation; }
     MEM.patch.sel.options[0].text = "Shared patch";
   }
   function openShare() {
-    const url = shareLink();
-    $("shareUrl").value = url;
+    const pending = shareLink();
+    $("shareUrl").value = "";
     $("shareMsg").textContent = "";
     $("shareDlg").showModal();
-    copyShare();
+    // Safari only lets a page copy during the click itself, and the link is still being compressed, so the
+    // clipboard is handed a promise of it. Where that isn't supported, the link is copied once it is ready.
+    let copied = null;
+    if (navigator.clipboard && navigator.clipboard.write && typeof ClipboardItem === "function") {
+      try { copied = navigator.clipboard.write([new ClipboardItem({ "text/plain": pending.then(u => new Blob([u], { type: "text/plain" })) })]); } catch { copied = null; }
+    }
+    pending.then(url => {
+      $("shareUrl").value = url;
+      if (copied) copied.then(() => shareCopied(true), copyShare); else copyShare();
+    });
+  }
+  function shareCopied(ok) {
+    $("shareMsg").textContent = ok ? "Link copied." : "Press ⌘C (Ctrl+C on Windows) to copy it.";
+    if (!ok) { $("shareUrl").focus(); $("shareUrl").select(); }
   }
   function copyShare() {
-    const done = ok => {
-      $("shareMsg").textContent = ok ? "Link copied." : "Press ⌘C (Ctrl+C on Windows) to copy it.";
-      if (!ok) { $("shareUrl").focus(); $("shareUrl").select(); }
-    };
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText($("shareUrl").value).then(() => done(true), () => done(false));
-    else done(false);
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText($("shareUrl").value).then(() => shareCopied(true), () => shareCopied(false));
+    else shareCopied(false);
   }
 
   let saveKind = "patch";
@@ -6187,7 +6215,7 @@ button { touch-action: manipulation; }
   loadPreview();
   resize();
   requestAnimationFrame(frame);
-  if (!/[#&]p=?[A-Za-z0-9_-]{2,}/.test(location.hash)) { // no shared link: open on a factory patch, so the lists show what's playing
+  if (!SHARE_HASH.test(location.hash)) { // no shared link: open on a factory patch, so the lists show what's playing
     restoring = true; loadMem("patch", "f:Prime bells"); restoring = false;
     lastSnap = snap(); $("undoBtn").disabled = true;
   }
