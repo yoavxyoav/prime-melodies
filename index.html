@@ -280,8 +280,9 @@ dialog.drawer[open] { animation: slidein 0.18s ease-out; }
 .prrec.on .led { background: #FF3B24; box-shadow: 0 0 6px 2px rgba(255, 59, 36, 0.75); }
 .prpanel[hidden] { display: none; }
 .prdrawer .beattop { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); }
-#prEd { --rh: 11px; }
-dialog.drawer.prdrawer.max #prEd { --rh: max(11px, calc((100dvh - 330px) / var(--rows))); }
+#prEd { --rh: 12px; border: 0; border-radius: 0; }
+.prscroll { max-height: min(430px, 55dvh); overflow-y: auto; overscroll-behavior: contain; border: 1px solid #08090B; border-radius: 6px; background: var(--scr-bg); }
+dialog.drawer.prdrawer.max .prscroll { max-height: calc(100dvh - 330px); }
 dialog.drawer.bassdrawer.max .proll { --rh: max(13px, calc((100dvh - 360px) / 25)); }
 .beatgrid .bnum.now { color: var(--scr-cyan); }
 .beatgrid .dice { padding: 0; height: 24px; font-size: 0.95rem; line-height: 1; }
@@ -1380,7 +1381,7 @@ button { touch-action: manipulation; }
         <div class="bank grid2" data-for="prGm" data-label="Instrument plays"></div>
         <p class="note-text">The instrument plays this part instead of the sequencer's notes. Switch it on in the oscillators.</p>
       </div>
-      <div id="prEd" class="proll" role="group" aria-label="Piano roll"></div>
+      <div id="prScroll" class="prscroll"><div id="prEd" class="proll" role="group" aria-label="Piano roll"></div></div>
       <p class="note-text">Click to add a note and drag right to make it longer. Click a note to take it out. Lighter rows are in the scale.</p>
       <div class="patctl"><button id="prRec" class="hw prrec" type="button" aria-pressed="false" title="Record notes from a MIDI keyboard or the on-screen keys into this part"><span class="led"></span>Record</button><span class="grow"></span><button id="prClear" class="hw" type="button">Clear this part</button></div>
       <p id="prRecMsg" class="note-text" role="status"></p>
@@ -5483,7 +5484,7 @@ button { touch-action: manipulation; }
   }
 
   // ---------- piano roll for the channels ----------
-  const PR_CH = ["1", "2", "3", "Drums", "Gm"], PR_LOW = -12, PR_ROWS = 37; // C3 to C6
+  const PR_CH = ["1", "2", "3", "Drums", "Gm"], PR_LOW = -48, PR_ROWS = 97; // C0 to C8, in a window that scrolls
   let prPos = 0, prHalf = 0, prTab = "1", prEd = null;
   const prMarks = [];
   const prRows = c => (c === "Drums" ? KITS[state.kit].keys.length : PR_ROWS);
@@ -5533,17 +5534,25 @@ button { touch-action: manipulation; }
     prEd.draw();
     prShow.last = undefined;
   }
+  // Brings the part into view: its notes, or middle C when it has none.
+  function prFocus() {
+    const box = $("prScroll"), rows = prRows(prTab);
+    const ps = rollParse(state["prPart" + prTab], +state.prLen || 32, rows).map(n => n.p);
+    const mid = ps.length ? (Math.min(...ps) + Math.max(...ps)) / 2 : prTab === "Drums" ? rows / 2 : -PR_LOW;
+    const rh = box.scrollHeight / rows;
+    box.scrollTop = Math.max(0, (rows - 1 - mid) * rh - box.clientHeight / 2);
+  }
   function initPr() {
     prEd = rollEditor($("prEd"), {
       key: () => "prPart" + prTab, cols: () => +state.prLen || 32, rows: () => prRows(prTab), low: () => PR_LOW,
       label: r => (prTab === "Drums" ? (GM[KITS[state.kit].keys[r]] || ["", "?"])[1] : null),
       preview: p => { ensureAudio(); ctx.resume(); prPlay(prTab, { p }, ctx.currentTime + 0.02, 0.3); },
     });
-    $("prOpen").addEventListener("click", () => { $("prDrawer").showModal(); drawPr(); });
+    $("prOpen").addEventListener("click", () => { $("prDrawer").showModal(); drawPr(); prFocus(); });
     $("prClose").addEventListener("click", () => $("prDrawer").close());
     $("prMax").addEventListener("click", () => drawerFull($("prDrawer"), $("prMax"), !$("prDrawer").classList.contains("max")));
     $("prDrawer").addEventListener("close", () => drawerFull($("prDrawer"), $("prMax"), false));
-    document.querySelector(".prtabs").addEventListener("click", e => { const b = e.target.closest("[data-prtab]"); if (b) { prTab = b.dataset.prtab; drawPr(); if (prRecording) setRecording(true); } });
+    document.querySelector(".prtabs").addEventListener("click", e => { const b = e.target.closest("[data-prtab]"); if (b) { prTab = b.dataset.prtab; drawPr(); prFocus(); if (prRecording) setRecording(true); } });
     $("prRec").addEventListener("click", () => setRecording(!prRecording));
     $("prDrawer").addEventListener("close", () => { if (prRecording) setRecording(false); });
     $("prClear").addEventListener("click", () => { const k = "prPart" + prTab; state[k] = ""; $(k).value = ""; markEdited(k); touched(); drawPr(); });
