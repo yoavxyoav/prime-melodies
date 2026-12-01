@@ -271,7 +271,7 @@ dialog.drawer[open] { animation: slidein 0.18s ease-out; }
 body.simple .beatgrid .blab { color: var(--s-text, inherit); }
 /* Full screen: the drawer fills the window (the browser's full screen too, where it is allowed) and the steps grow to fit. */
 .rotatehint { display: none; }
-dialog.drawer.beatdrawer.max { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0; border-radius: 0; animation: none; }
+dialog.drawer.beatdrawer.max, dialog.drawer.paddrawer.max { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0; border-radius: 0; animation: none; }
 .beatdrawer.max .dlg { max-width: 1400px; margin: 0 auto; width: 100%; }
 .beatdrawer.max .beatintro { display: none; }
 .beatdrawer.max .beatgrid { grid-template-columns: 2.4rem repeat(16, minmax(0, 1fr)) 2.2rem; gap: 4px; }
@@ -279,7 +279,8 @@ dialog.drawer.beatdrawer.max { width: 100vw; max-width: 100vw; height: 100dvh; m
 .beatdrawer.max .beatgrid .st i { width: 8px; height: 8px; margin-left: -4px; top: 5px; }
 .beatdrawer.max .beatgrid .blab { font-size: 0.78rem; }
 .beatdrawer.max .beatgrid .bnum { font-size: 0.66rem; }
-#beatMax[aria-pressed="true"] { color: var(--scr-amber); }
+#beatMax[aria-pressed="true"], #padMax[aria-pressed="true"] { color: var(--scr-amber); }
+dialog.drawer.paddrawer.max .padsurf { aspect-ratio: auto; height: min(68dvh, calc((100vw - 48px) * 0.625)); }
 /* A phone held sideways in full screen: all 16 steps, little chrome. */
 @media (max-height: 520px) and (orientation: landscape) {
   .beatdrawer.max .dlg { gap: 6px; padding-top: 8px; padding-bottom: 8px; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; }
@@ -1382,11 +1383,11 @@ button { touch-action: manipulation; }
       </div>
     </div>
   </dialog>
-  <dialog id="padDrawer" class="drawer" aria-labelledby="padTitle">
+  <dialog id="padDrawer" class="drawer paddrawer" aria-labelledby="padTitle">
     <div class="dlg">
       <div class="dlg-head">
         <h2 id="padTitle">XY pad</h2>
-        <div class="dlg-actions"><button id="padClose" class="hw" type="button">Close</button></div>
+        <div class="dlg-actions"><button id="padMax" class="hw" type="button" aria-pressed="false" title="Fill the screen with the pad">⤢ Full screen</button><button id="padClose" class="hw" type="button">Close</button></div>
       </div>
       <p class="note-text">Click the pad and the trackpad moves the dot instead of the pointer, until you press Esc. On a touch screen, drag the dot. The dot stays where you leave it.</p>
       <div class="bank grid3" data-for="pad" data-label="Pad"></div>
@@ -1801,7 +1802,7 @@ button { touch-action: manipulation; }
   // knobs) or "corners" (blends the four morph sounds); padX/padY are where the dot is (0-100, left to right and bottom
   // to top); padMap is a JSON list of [axis "x"|"y", knob, value at 0, value at 100].
   Object.assign(state, { pad: "off", padX: 50, padY: 50, padMap: "" });
-  let padLearn = null, padLockEnd = 0, padFrame = 0, padMemo = ["", []];
+  let padLearn = null, padLockEnd = 0, padFrame = 0, padMemo = ["", []], padBlend = {};
   // ---------- drum machine: a TR-808-style step grid, its own drum track ----------
   // It runs on the sequencer's clock (beatAt is called once per sequencer step, here or from Live's clock),
   // but its hits come from the grid, not from the numbers. beatPat holds every row as 16 characters ("x" plays),
@@ -3271,7 +3272,7 @@ button { touch-action: manipulation; }
     const noise = type.startsWith("noise:");
     const o = noise ? ctx.createBufferSource() : ctx.createOscillator(), g = ctx.createGain(), f = ctx.createBiquadFilter();
     if (noise) { o.buffer = colourNoise(type.slice(6)); o.loop = true; }
-    else { if (type.startsWith("mix:")) o.setPeriodicWave(blendWave(type)); else o.type = type; o.frequency.value = freq; }
+    else { if (type.startsWith("mix")) o.setPeriodicWave(blendWave(type)); else o.type = type; o.frequency.value = freq; }
     const [kt, kc, kr, ka] = FILT_KEYS[filtOf(n)];
     f.type = state[kt]; f.Q.value = resQ(state[kr]);
     let [A, D, S, R] = env;
@@ -3307,10 +3308,11 @@ button { touch-action: manipulation; }
   }
   const quietFor = w => {
     if (w.startsWith("mix:")) { const [, a, b, e] = w.split(":"); return quietFor(a) + (quietFor(b) - quietFor(a)) * +e; }
+    if (w.startsWith("mixn:")) return w.slice(5).split(",").reduce((t, part) => { const [x, g] = part.split("="); return t + quietFor(x) * +g; }, 0);
     return w === "square" || w === "sawtooth" ? 0.5 : 1;
   };
   // The waveform a voice plays: the setting, or while the sound morph is between two waveforms, a blend of them.
-  const wv = k => { const m = morphBlend[k]; return m && morphCount() >= 2 ? `mix:${m.a}:${m.b}:${m.e.toFixed(3)}` : state[k]; };
+  const wv = k => { if (state.pad === "corners" && padBlend[k]) return padBlend[k]; const m = morphBlend[k]; return m && morphCount() >= 2 ? `mix:${m.a}:${m.b}:${m.e.toFixed(3)}` : state[k]; };
   // A blend of two waveforms, built from their harmonics (Fourier series), the in-between shapes cached in 48 steps.
   const blendCache = new Map();
   function harmonics(type, N) {
@@ -3324,6 +3326,14 @@ button { touch-action: manipulation; }
     return c;
   }
   function blendWave(spec) {
+    if (spec.startsWith("mixn:")) { // several waveforms, each with its weight (the XY pad's corners)
+      if (!blendCache.has(spec)) {
+        const N = 64, sum = new Float32Array(N + 1);
+        spec.slice(5).split(",").forEach(part => { const [type, g] = part.split("="), c = harmonics(type, N); for (let h = 0; h <= N; h++) sum[h] += c[h] * +g; });
+        blendCache.set(spec, ctx.createPeriodicWave(new Float32Array(N + 1), sum));
+      }
+      return blendCache.get(spec);
+    }
     const [, a, b, e] = spec.split(":"), q = Math.round(+e * 48), key = `${a}|${b}|${q}`;
     if (!blendCache.has(key)) {
       const N = 64, ca = harmonics(a, N), cb = harmonics(b, N), w = q / 48;
@@ -5177,11 +5187,33 @@ button { touch-action: manipulation; }
       if (!first) return out;
       const c = slots.map(x => (x || first).vals);
       const w = [(1 - px) * py, px * py, (1 - px) * (1 - py), px * (1 - py)]; // 1 top left, 2 top right, 3 bottom left, 4 bottom right
-      const near = w.indexOf(Math.max(...w));
+      const lvl = {};
+      padBlend = {};
       SOUND_KEYS.forEach(k => {
         if (c.every(v => v[k] === c[0][k])) return;
-        out[k] = typeof DEFAULTS[k] === "number" ? padStep(k, c.reduce((t, v, i) => t + v[k] * w[i], 0)) : c[near][k];
+        if (typeof DEFAULTS[k] === "number") { out[k] = padStep(k, c.reduce((t, v, i) => t + v[k] * w[i], 0)); return; }
+        // A switch: how much of the dot each setting has, the "off" one apart.
+        const W = new Map();
+        c.forEach((v, i) => W.set(v[k], (W.get(v[k]) || 0) + w[i]));
+        const on = [...W].filter(([x]) => x !== "off").sort((a, b) => b[1] - a[1]);
+        if (!on.length) { out[k] = "off"; return; }
+        const L = MORPH_LEVEL[k], won = on.reduce((t, [, g]) => t + g, 0);
+        // the level a setting brings, averaged over the corners that have it
+        const lvlOf = vals => { let g = 0, a = 0; c.forEach((v, i) => { if (vals.includes(v[k])) { g += w[i]; a += w[i] * v[L]; } }); return g > 0 ? a / g : 0; };
+        out[k] = on[0][0];
+        if (MORPH_WAVES.includes(k)) {
+          // waveforms really blend, every one in proportion; an "off" corner fades the level instead
+          if (on.length > 1 && won > 0) padBlend[k] = "mixn:" + on.map(([x, g]) => `${x}=${(Math.round((g / won) * 24) / 24).toFixed(4)}`).join(",");
+          if (L && W.has("off")) lvl[L] = Math.min(lvl[L] ?? Infinity, won * lvlOf(on.map(([x]) => x)));
+          return;
+        }
+        if (!L) { if ((W.get("off") || 0) > on[0][1]) out[k] = "off"; return; } // nothing to hide it in: the bigger share wins
+        // Hidden in its level, as in the morph circle: a part that is off in some corners fades in towards the others;
+        // between two settings the level falls to nothing where they meet, so the change happens in silence.
+        const g = on.length === 1 ? won * lvlOf([on[0][0]]) : lvlOf([on[0][0]]) * (on[0][1] - on[1][1]);
+        lvl[L] = Math.min(lvl[L] ?? Infinity, g);
       });
+      Object.entries(lvl).forEach(([L, g]) => { out[L] = padStep(L, g); });
     }
     return out;
   }
@@ -5192,9 +5224,14 @@ button { touch-action: manipulation; }
     if (state.pad === "corners") {
       const slots = [0, 1, 2, 3].map(i => morphSlot(i)), first = slots.find(Boolean);
       if (first) SOUND_KEYS.forEach(k => {
-        if (typeof DEFAULTS[k] !== "number") return;
         const vals = slots.map(x => (x || first).vals[k]);
-        if (vals.some(v => v !== vals[0])) out[k] = [Math.min(...vals), Math.max(...vals)];
+        if (vals.every(v => v === vals[0])) return;
+        if (typeof DEFAULTS[k] === "number") { const r = out[k] || [Infinity, -Infinity]; out[k] = [Math.min(r[0], ...vals), Math.max(r[1], ...vals)]; return; }
+        const L = MORPH_LEVEL[k]; // a switch that differs takes its level through 0 on the way
+        if (L && !(MORPH_WAVES.includes(k) && !vals.includes("off"))) {
+          const lv = slots.map(x => (x || first).vals[L]), r = out[L] || [Infinity, -Infinity];
+          out[L] = [Math.min(r[0], 0, ...lv), Math.max(r[1], ...lv)];
+        }
       });
     }
     return out;
@@ -5295,6 +5332,7 @@ button { touch-action: manipulation; }
     const surf = $("padSurf");
     $("padOpen").addEventListener("click", () => { $("padDrawer").showModal(); drawPad(); });
     $("padClose").addEventListener("click", () => $("padDrawer").close());
+    $("padMax").addEventListener("click", () => drawerFull($("padDrawer"), $("padMax"), !$("padDrawer").classList.contains("max")));
     $("padLearnx").addEventListener("click", () => padLearnStart("x"));
     $("padLearny").addEventListener("click", () => padLearnStart("y"));
     $("padLearnDone").addEventListener("click", padLearnEnd);
@@ -5320,7 +5358,7 @@ button { touch-action: manipulation; }
     });
     // Esc ends the lock; it shouldn't also close the drawer.
     $("padDrawer").addEventListener("cancel", e => { if (document.pointerLockElement === surf || performance.now() - padLockEnd < 400) e.preventDefault(); });
-    $("padDrawer").addEventListener("close", () => { if (document.pointerLockElement === surf) document.exitPointerLock(); });
+    $("padDrawer").addEventListener("close", () => { if (document.pointerLockElement === surf) document.exitPointerLock(); if (!padLearn) drawerFull($("padDrawer"), $("padMax"), false); });
     // Touch and pen: the dot goes where the finger is.
     const at = e => { const r = surf.getBoundingClientRect(); padMove(((e.clientX - r.left) / r.width) * 100, 100 - ((e.clientY - r.top) / r.height) * 100); };
     surf.addEventListener("pointerdown", e => { if (e.pointerType === "mouse" || state.pad === "off") return; surf.setPointerCapture(e.pointerId); at(e); });
@@ -5523,22 +5561,22 @@ button { touch-action: manipulation; }
   }
   // Full screen: the drawer fills the window; where the browser allows it, the page goes full screen too and a phone
   // turns sideways (Android; an iPhone can't be turned by a page, so it gets a hint instead).
-  async function beatFull(on) {
-    const d = $("beatDrawer");
+  const beatFull = on => drawerFull($("beatDrawer"), $("beatMax"), on);
+  async function drawerFull(d, btn, on) {
     if (d.classList.contains("max") === on && !(on === false && document.fullscreenElement)) return;
     d.classList.toggle("max", on);
-    $("beatMax").setAttribute("aria-pressed", String(on));
-    $("beatMax").textContent = on ? "⤡ Exit full screen" : "⤢ Full screen";
+    btn.setAttribute("aria-pressed", String(on));
+    btn.textContent = on ? "⤡ Exit full screen" : "⤢ Full screen";
     if (on) {
-      beatFull.went = false;
+      drawerFull.went = false;
       const el = document.documentElement;
       if (el.requestFullscreen && !document.fullscreenElement) {
-        try { await el.requestFullscreen({ navigationUI: "hide" }); beatFull.went = true; } catch { /* not allowed here: the drawer still fills the window */ }
+        try { await el.requestFullscreen({ navigationUI: "hide" }); drawerFull.went = true; } catch { /* not allowed here: the drawer still fills the window */ }
       }
       if (screen.orientation && screen.orientation.lock) screen.orientation.lock("landscape").catch(() => { /* only some phones, only in full screen */ });
     } else {
       if (screen.orientation && screen.orientation.unlock) { try { screen.orientation.unlock(); } catch { /* nothing locked */ } }
-      if (document.fullscreenElement && beatFull.went) { beatFull.went = false; try { await document.exitFullscreen(); } catch { /* already out */ } }
+      if (document.fullscreenElement && drawerFull.went) { drawerFull.went = false; try { await document.exitFullscreen(); } catch { /* already out */ } }
     }
   }
   function initBeat() {
