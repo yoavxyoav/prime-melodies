@@ -1025,6 +1025,21 @@ button { touch-action: manipulation; }
         </label>
       </div>
       <div id="syncMsg" class="msg" role="status"></div>
+      <h3>MIDI out</h3>
+      <p>Play an external synth, a drum machine or a track in Live from the notes here (Chrome, Edge or Firefox). Pick a hardware MIDI port, or IAC Driver to reach Live. Each part goes out on its own channel; the drums use General MIDI drum notes. A mod can also move a CC on the other end, on the melody's channel, while it plays.</p>
+      <div class="dlg-actions start"><button id="midiFind" class="hw" type="button">Find MIDI devices</button></div>
+      <div class="setgrid">
+        <label class="lcdfield" for="midiOut"><span class="mini">Send notes to</span><select id="midiOut"><option value="">Off</option></select></label>
+        <label class="lcdfield" for="midiLocal"><span class="mini">Sound here</span>
+          <select id="midiLocal"><option value="on">Play here too</option><option value="off">MIDI only (silent)</option></select></label>
+        <label class="lcdfield" for="midiChMel"><span class="mini">Melody (seq 1) channel</span><select id="midiChMel" data-ch="ch_mel"></select></label>
+        <label class="lcdfield" for="midiChSeq2"><span class="mini">Seq 2 channel</span><select id="midiChSeq2" data-ch="ch_seq2"></select></label>
+        <label class="lcdfield" for="midiChCp"><span class="mini">Counter line channel</span><select id="midiChCp" data-ch="ch_cp"></select></label>
+        <label class="lcdfield" for="midiChDrum"><span class="mini">Drums channel</span><select id="midiChDrum" data-ch="ch_drum"></select></label>
+        <label class="lcdfield" for="midiCc1"><span class="mini">Mod 1 sends CC</span><select id="midiCc1" data-cc="cc1"></select></label>
+        <label class="lcdfield" for="midiCc2"><span class="mini">Mod 2 sends CC</span><select id="midiCc2" data-cc="cc2"></select></label>
+      </div>
+      <div id="midiMsg" class="msg" role="status"></div>
       <h3>Your saved sounds, patterns and patches</h3>
       <p>Save all of them to a file, to back them up or to move them to another browser or computer. Importing adds the file's items to yours; one with the same name as yours replaces it.</p>
       <div class="dlg-actions start">
@@ -2367,7 +2382,7 @@ button { touch-action: manipulation; }
   const queue = [], history = [], lfos = [];
   let current = null;
 
-  const volGain = () => 1.1 * (state.vol / 100) ** 2; // squared so the knob feels even to the ear
+  const volGain = () => (sync.local === false ? 0 : 1.1 * (state.vol / 100) ** 2); // squared so the knob feels even to the ear; 0 when only MIDI goes out
   const lfoKey = (i, k) => state[`l${i + 1}${k}`];
   // How far each LFO swings its target: cents for pitch and cutoff, dB for resonance, gain for levels, -1..1 for pan,
   // seconds for delay time, Hz for Mod 1's rate. Per-note targets have no audio link, so they swing nothing here.
@@ -3068,6 +3083,8 @@ button { touch-action: manipulation; }
     const env1 = [secs(state.atk, 0.003), secs(state.dec, 0.001), state.sus / 100, secs(state.rel, 0.01)];
     const osc3 = () => voiceOsc(state.wave3, freq * Math.pow(2, (state.pitch3 + state.fine3 / 100) / 12), t, gate,
       vel * quietFor(state.wave3) * state.vol3 / 100, env1, panBy(state.pan3, sw), state.send3, 3);
+    midiNote(which === 3 ? "cp" : which === 2 ? "seq2" : "mel", 60 + semi + base + state.transpose, t, gate, vel);
+    if (which !== 2 && which !== 3 && drumsOn()) midiDrum(drumKey(semi), t, (accent ? 1 : 0.75) * voiceScale);
     if (which === 3) { if (state.wave3 !== "off") osc3(); return; } // the counter line: osc 3 alone
     const f1 = freq * Math.pow(2, (state.pitch1 + state.fine1 / 100) / 12);
     if (which !== 2) {
@@ -3429,6 +3446,7 @@ button { touch-action: manipulation; }
   }
   function stop() {
     clearInterval(timer); timer = null;
+    midiPanic();
     queue.length = 0;
     if (playing && sync.mode === "lead") sendMidi([0xFC]); // stop
     playing = false; scopeRun(false);
@@ -3888,7 +3906,7 @@ button { touch-action: manipulation; }
       }
       if (changed) { showCurrent(current); draw(); }
     }
-    morphTick(); beatShow();
+    morphTick(); beatShow(); midiCcTick();
     showMods();
     requestAnimationFrame(frame);
   }
@@ -4792,7 +4810,7 @@ button { touch-action: manipulation; }
   function beatHit(pos, t) {
     const rows = beatRows(), s = pos % beatLenNow(), v = rows[0][s] === "x" ? 1 : 0.72;
     drumOut = beatBus;
-    try { BEAT_ROWS.forEach(([, , key], r) => { if (key && rows[r][s] === "x") GM[key][2](t, v); }); }
+    try { BEAT_ROWS.forEach(([, , key], r) => { if (key && rows[r][s] === "x") { GM[key][2](t, v); midiDrum(key, t, v); } }); }
     finally { drumOut = null; }
     beatMarks.push([t, s]);
     if (beatMarks.length > 64) beatMarks.splice(0, beatMarks.length - 64);
@@ -5457,11 +5475,17 @@ button { touch-action: manipulation; }
   // plus start / stop / continue. Follow: Live is the leader and every few ticks plays a step. Lead: each step sends
   // its ticks, time-stamped so they leave exactly when the step sounds.
   const SETTINGS_KEY = "prime-melodies-settings";
-  const sync = { mode: "off", port: "", spb: 2, out: "" };
+  // MIDI out: noteOut is the output port's name ("" = off), local whether the browser still plays, ch_* the channel
+  // (1-16, 0 = not sent) for each part, cc1/cc2 the CC number each mod sends (-1 = none).
+  const sync = { mode: "off", port: "", spb: 2, out: "", noteOut: "", local: true, ch_mel: 1, ch_seq2: 2, ch_cp: 3, ch_drum: 10, cc1: -1, cc2: -1 };
   let midi = null, clockIn = null, ticks = 0, lastTick = 0, tickMs = 0;
   try { Object.assign(sync, JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}")); } catch { /* storage blocked: defaults */ }
   if (!["off", "follow", "lead"].includes(sync.mode)) sync.mode = "off";
   if (![1, 2, 3, 4, 6].includes(sync.spb)) sync.spb = 2;
+  ["ch_mel", "ch_seq2", "ch_cp", "ch_drum"].forEach((k, i) => { if (!Number.isInteger(sync[k]) || sync[k] < 0 || sync[k] > 16) sync[k] = [1, 2, 3, 10][i]; });
+  ["cc1", "cc2"].forEach(k => { if (!Number.isInteger(sync[k]) || sync[k] < -1 || sync[k] > 127) sync[k] = -1; });
+  if (typeof sync.noteOut !== "string") sync.noteOut = "";
+  sync.local = sync.local !== false;
   const saveSettings = () => { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(sync)); } catch { /* not remembered */ } };
   const syncSay = msg => { $("syncMsg").textContent = msg; };
   const outSay = msg => { $("outMsg").textContent = msg; };
@@ -5503,7 +5527,7 @@ button { touch-action: manipulation; }
     if (!navigator.requestMIDIAccess) throw new Error("This browser has no Web MIDI. Use Chrome, Edge or Firefox.");
     try { midi = await navigator.requestMIDIAccess(); }
     catch { throw new Error("MIDI isn't allowed on this page. Open the public site (yoavxyoav.github.io/prime-melodies) to use it."); }
-    midi.onstatechange = () => listPorts();
+    midi.onstatechange = () => { listPorts(); listMidiOut(); };
     return midi;
   }
   const ports = () => (midi ? [...(sync.mode === "follow" ? midi.inputs : midi.outputs).values()] : []);
@@ -5562,6 +5586,111 @@ button { touch-action: manipulation; }
   function sendTicks(t, spb) {
     const every = 24 / sync.spb, toPerf = x => performance.now() + Math.max(0, (x - ctx.currentTime) * 1000);
     for (let i = 0; i < every; i++) sendMidi([0xF8], toPerf(t + (i * spb) / every));
+  }
+  // ----- MIDI out: notes, drums and mod CCs -----
+  const CC_NAMES = { 1: "Mod wheel", 2: "Breath", 4: "Foot", 5: "Portamento time", 7: "Volume", 8: "Balance", 10: "Pan", 11: "Expression",
+    12: "Effect 1", 13: "Effect 2", 16: "General 1", 17: "General 2", 18: "General 3", 19: "General 4", 71: "Resonance", 72: "Release",
+    73: "Attack", 74: "Cutoff (brightness)", 75: "Decay", 76: "Vibrato rate", 77: "Vibrato depth", 91: "Reverb", 93: "Chorus", 94: "Detune", 95: "Phaser" };
+  const midiSay = msg => { $("midiMsg").textContent = msg; };
+  // Audio time -> MIDI timestamp. The output timestamp pairs the two clocks at the moment sound leaves the speakers,
+  // so MIDI lands with the audio rather than early by the output latency.
+  function perfAt(x) {
+    const ts = ctx.getOutputTimestamp ? ctx.getOutputTimestamp() : null;
+    if (ts && ts.performanceTime > 0) return Math.max(performance.now(), ts.performanceTime + (x - ts.contextTime) * 1000);
+    return performance.now() + Math.max(0, (x - ctx.currentTime) * 1000);
+  }
+  let midiPort = null;
+  const midiOutPort = () => (midi && sync.noteOut ? (midiPort && midiPort.name === sync.noteOut && midiPort.state !== "disconnected" ? midiPort
+    : (midiPort = [...midi.outputs.values()].find(o => o.name === sync.noteOut) || null)) : null);
+  function midiSend(data, at) {
+    const out = midiOutPort();
+    if (!out) return;
+    try { out.send(data, at); } catch { /* the port went away */ }
+  }
+  const midiVel = v => Math.max(1, Math.min(127, Math.round(127 * v)));
+  // One note on `part`'s channel, from audio time t for gate seconds. vel is the synth's level (0.2 normal, 0.32 accent).
+  function midiNote(part, note, t, gate, vel) {
+    const ch = sync["ch_" + part];
+    if (!ch || !ctx || !midiOutPort() || note < 0 || note > 127) return;
+    midiSend([0x90 | (ch - 1), note, midiVel(vel / 0.36)], perfAt(t));
+    midiSend([0x80 | (ch - 1), note, 0], perfAt(t + gate));
+  }
+  function midiDrum(key, t, v) {
+    const ch = sync.ch_drum;
+    if (!ch || !ctx || !midiOutPort()) return;
+    midiSend([0x90 | (ch - 1), key, midiVel(v)], perfAt(t));
+    midiSend([0x80 | (ch - 1), key, 0], perfAt(t + 0.1));
+  }
+  // Each mod with a CC sends where its wave is, 0-127 (64 in the middle), about 50 times a second while playing.
+  const ccLast = [null, null];
+  let ccAt = 0;
+  function midiCcTick() {
+    if (!ctx || !playing || !midiOutPort() || (sync.cc1 < 0 && sync.cc2 < 0)) return;
+    const now = performance.now();
+    if (now - ccAt < 20) return;
+    ccAt = now;
+    [0, 1].forEach(i => {
+      const cc = sync["cc" + (i + 1)];
+      if (cc < 0) return;
+      const x = lfoWave(lfoKey(i, "shape"), phaseAt(i, ctx.currentTime)) * lfoKey(i, "depth") / 100;
+      const v = Math.max(0, Math.min(127, Math.round((x + 1) * 63.5)));
+      if (v === ccLast[i]) return;
+      ccLast[i] = v;
+      midiSend([0xB0 | ((sync.ch_mel || 1) - 1), cc, v]);
+    });
+  }
+  // All notes off on every channel in use, so nothing hangs on the other end.
+  function midiPanic() {
+    ccLast[0] = ccLast[1] = null;
+    if (!midiOutPort()) return;
+    [...new Set([sync.ch_mel, sync.ch_seq2, sync.ch_cp, sync.ch_drum].filter(Boolean))].forEach(ch => midiSend([0xB0 | (ch - 1), 123, 0]));
+  }
+  function midiStatus() {
+    if (!sync.noteOut) { midiSay(midi ? "" : "Press Find MIDI devices (the browser asks once)."); return; }
+    if (!midiOutPort()) { midiSay(`${sync.noteOut} isn't connected right now. Plug it in or pick another output.`); return; }
+    const parts = [["melody", sync.ch_mel], ["seq 2", sync.ch_seq2], ["counter line", sync.ch_cp], ["drums", sync.ch_drum]].filter(([, c]) => c).map(([n, c]) => `${n} on ${c}`);
+    const ccs = [1, 2].filter(i => sync["cc" + i] >= 0).map(i => `mod ${i} → CC ${sync["cc" + i]}`);
+    midiSay(`Sending to ${sync.noteOut}: ${parts.join(", ") || "no parts (all channels off)"}${ccs.length ? `; ${ccs.join(", ")}` : ""}.${sync.local ? "" : " Silent here."}`);
+  }
+  function listMidiOut() {
+    const sel = $("midiOut");
+    if (!sel) return;
+    const outs = midi ? [...midi.outputs.values()] : [];
+    sel.innerHTML = "";
+    sel.append(new Option("Off", ""));
+    outs.forEach(o => sel.append(new Option(o.name, o.name)));
+    if (sync.noteOut && !outs.some(o => o.name === sync.noteOut)) sel.append(new Option(`${sync.noteOut} (not connected)`, sync.noteOut));
+    sel.value = sync.noteOut;
+    $("midiFind").hidden = !!midi;
+    midiPort = null;
+    midiStatus();
+  }
+  async function findMidi() {
+    try { await ensureMidi(); } catch (e) { midiSay(e.message); return; }
+    listMidiOut();
+    if (!midi.outputs.size) midiSay("No MIDI outputs found. Connect a device, or turn on the IAC Driver (see Sync above).");
+  }
+  function initMidiOut() {
+    const chOpts = `<option value="0">Off</option>` + Array.from({ length: 16 }, (_, i) => `<option value="${i + 1}">${i + 1}${i === 9 ? " (GM drums)" : ""}</option>`).join("");
+    const ccOpts = `<option value="-1">None</option>` + Array.from({ length: 128 }, (_, i) => `<option value="${i}">${i}${CC_NAMES[i] ? ` · ${CC_NAMES[i]}` : ""}</option>`).join("");
+    document.querySelectorAll("[data-ch]").forEach(sel => {
+      sel.innerHTML = chOpts; sel.value = String(sync[sel.dataset.ch]);
+      sel.addEventListener("change", () => { midiPanic(); sync[sel.dataset.ch] = +sel.value; saveSettings(); midiStatus(); });
+    });
+    document.querySelectorAll("[data-cc]").forEach(sel => {
+      sel.innerHTML = ccOpts; sel.value = String(sync[sel.dataset.cc]);
+      sel.addEventListener("change", () => { sync[sel.dataset.cc] = +sel.value; ccLast[0] = ccLast[1] = null; saveSettings(); midiStatus(); });
+    });
+    $("midiLocal").value = sync.local ? "on" : "off";
+    $("midiLocal").addEventListener("change", () => {
+      sync.local = $("midiLocal").value === "on"; saveSettings();
+      if (ctx) master.gain.setTargetAtTime(volGain(), ctx.currentTime, 0.02);
+      midiStatus();
+    });
+    $("midiOut").addEventListener("change", () => { midiPanic(); sync.noteOut = $("midiOut").value; midiPort = null; saveSettings(); midiStatus(); });
+    $("midiFind").addEventListener("click", findMidi);
+    if (sync.noteOut) findMidi(); // reconnect last time's output (the browser may ask for MIDI again)
+    else listMidiOut();
   }
   async function setSyncMode(mode) {
     if (playing) stop();
@@ -5636,7 +5765,7 @@ button { touch-action: manipulation; }
 
   function openSettings() {
     $("syncMode").value = sync.mode; $("syncSpb").value = String(sync.spb);
-    listOutputs(); listPorts();
+    listOutputs(); listPorts(); listMidiOut();
     $("settingsDlg").showModal();
   }
   function initSettings() {
@@ -5651,6 +5780,7 @@ button { touch-action: manipulation; }
     $("importMem").addEventListener("click", () => $("importFile").click());
     $("importFile").addEventListener("change", () => { const f = $("importFile").files[0]; if (f) importMem(f); $("importFile").value = ""; });
     if (sync.mode !== "off") setSyncMode(sync.mode); // reconnect last time's sync (the browser may ask for MIDI again)
+    initMidiOut();
   }
 
   // ---------- view toggle (remembered per browser) ----------
