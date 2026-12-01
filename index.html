@@ -273,6 +273,13 @@ dialog.drawer[open] { animation: slidein 0.18s ease-out; }
 .proll .prow.c { box-shadow: inset 0 -1px 0 rgba(255, 203, 122, 0.22); }
 .proll .pn { position: absolute; height: calc(var(--rh) - 2px); margin-top: 1px; border-radius: 3px; background: var(--scr-cyan); box-shadow: 0 0 6px rgba(0, 204, 204, 0.55), inset -2px 0 0 rgba(0, 0, 0, 0.35); pointer-events: none; }
 .proll .phead { position: absolute; top: 0; bottom: 0; width: calc(100% / var(--cols)); background: rgba(0, 204, 204, 0.2); pointer-events: none; display: none; }
+.bfxtabs.prtabs { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.prtabs .hw { font-size: 0.62rem; padding: 5px 3px; }
+.prpanel { display: grid; gap: 6px; }
+.prpanel[hidden] { display: none; }
+.prdrawer .beattop { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); }
+#prEd { --rh: 11px; }
+dialog.drawer.prdrawer.max #prEd { --rh: max(11px, calc((100dvh - 330px) / var(--rows))); }
 dialog.drawer.bassdrawer.max .proll { --rh: max(13px, calc((100dvh - 360px) / 25)); }
 .beatgrid .bnum.now { color: var(--scr-cyan); }
 .beatgrid .dice { padding: 0; height: 24px; font-size: 0.95rem; line-height: 1; }
@@ -288,7 +295,7 @@ dialog.drawer.bassdrawer.max .proll { --rh: max(13px, calc((100dvh - 360px) / 25
 body.simple .beatgrid .blab { color: var(--s-text, inherit); }
 /* Full screen: the drawer fills the window (the browser's full screen too, where it is allowed) and the steps grow to fit. */
 .rotatehint { display: none; }
-dialog.drawer.beatdrawer.max, dialog.drawer.paddrawer.max, dialog.drawer.bassdrawer.max { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0; border-radius: 0; animation: none; }
+dialog.drawer.beatdrawer.max, dialog.drawer.paddrawer.max, dialog.drawer.bassdrawer.max, dialog.drawer.prdrawer.max { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0; border-radius: 0; animation: none; }
 .beatdrawer.max .dlg { max-width: 1400px; margin: 0 auto; width: 100%; }
 .beatdrawer.max .beatintro { display: none; }
 .beatdrawer.max .beatgrid { grid-template-columns: 2.4rem repeat(16, minmax(0, 1fr)) 2.2rem; gap: 4px; }
@@ -296,7 +303,7 @@ dialog.drawer.beatdrawer.max, dialog.drawer.paddrawer.max, dialog.drawer.bassdra
 .beatdrawer.max .beatgrid .st i { width: 8px; height: 8px; margin-left: -4px; top: 5px; }
 .beatdrawer.max .beatgrid .blab { font-size: 0.78rem; }
 .beatdrawer.max .beatgrid .bnum { font-size: 0.66rem; }
-#beatMax[aria-pressed="true"], #padMax[aria-pressed="true"], #bassMax[aria-pressed="true"] { color: var(--scr-amber); }
+#beatMax[aria-pressed="true"], #padMax[aria-pressed="true"], #bassMax[aria-pressed="true"], #prMax[aria-pressed="true"] { color: var(--scr-amber); }
 dialog.drawer.paddrawer.max .padsurf { aspect-ratio: auto; height: min(68dvh, calc((100vw - 48px) * 0.625)); }
 /* A phone held sideways in full screen: all 16 steps, little chrome. */
 @media (max-height: 520px) and (orientation: landscape) {
@@ -879,6 +886,7 @@ button { touch-action: manipulation; }
           <button id="morphOpen" class="hw skipbtn" type="button"><span class="led"></span>Sound morph…</button>
           <button id="padOpen" class="hw skipbtn" type="button"><span class="led"></span>XY pad…</button>
           <button id="beatOpen" class="hw skipbtn" type="button"><span class="led"></span>Drum machine…</button>
+          <button id="prOpen" class="hw skipbtn" type="button"><span class="led"></span>Piano roll…</button>
           <div class="tpose" role="group" aria-label="Transpose">
             <span class="mini">Transpose</span>
             <button type="button" class="hw" data-tp="-12" title="Down an octave">Oct −</button>
@@ -1332,6 +1340,45 @@ button { touch-action: manipulation; }
         <select id="beatPre"></select>
         <select id="beatKit"><option value="808" data-short="808-STYLE">808-style analog</option><option value="909" data-short="909-STYLE">909-style punch</option><option value="acoustic" data-short="ACOUSTIC">Acoustic kit</option><option value="cr78" data-short="CR-78-STYLE">CR-78-style vintage</option><option value="lofi" data-short="LO-FI">Lo-fi (acoustic through old tape)</option><option value="minimal" data-short="MINIMAL">Minimal clicks</option></select>
         <select id="beatRate"><option value="0.5" data-short="½ (EVERY OTHER NOTE)">One every other note</option><option value="1" data-short="1 PER NOTE">One per note</option><option value="2" data-short="2 PER NOTE">Two per note</option><option value="4" data-short="4 PER NOTE">Four per note</option></select>
+      </div>
+    </div>
+  </dialog>
+  <dialog id="prDrawer" class="drawer prdrawer" aria-labelledby="prTitle">
+    <div class="dlg">
+      <div class="dlg-head">
+        <h2 id="prTitle">Piano roll</h2>
+        <div class="dlg-actions"><button id="prMax" class="hw" type="button" aria-pressed="false" title="Fill the screen with the piano roll">⤢ Full screen</button><button id="prClose" class="hw" type="button">Close</button></div>
+      </div>
+      <p class="note-text">Draw a part for any channel. A channel set to the piano roll plays its part on the sequencer's clock instead of the numbers.</p>
+      <div class="bfxtabs prtabs" role="tablist" aria-label="Which channel's part"><button type="button" class="hw" role="tab" data-prtab="1" aria-selected="false"><span class="led"></span>Osc 1</button><button type="button" class="hw" role="tab" data-prtab="2" aria-selected="false"><span class="led"></span>Osc 2</button><button type="button" class="hw" role="tab" data-prtab="3" aria-selected="false"><span class="led"></span>Osc 3</button><button type="button" class="hw" role="tab" data-prtab="Drums" aria-selected="false"><span class="led"></span>Drums</button><button type="button" class="hw" role="tab" data-prtab="Gm" aria-selected="false"><span class="led"></span>Instrument</button></div>
+      <div class="prpanel" data-prpanel="1" hidden>
+        <div class="bank grid2" data-for="pr1" data-label="Osc 1 plays"></div>
+        <p class="note-text">Osc 1 plays this part instead of the sequencer's notes; the sub and the noise follow it.</p>
+      </div>
+      <div class="prpanel" data-prpanel="2" hidden>
+        <div class="bank grid2" data-for="pr2" data-label="Osc 2 plays"></div>
+        <p class="note-text">Osc 2 plays this part instead of the sequencer's notes.</p>
+      </div>
+      <div class="prpanel" data-prpanel="3" hidden>
+        <div class="bank grid2" data-for="pr3" data-label="Osc 3 plays"></div>
+        <p class="note-text">Osc 3 plays this part instead of riding along with osc 1 (or the counter line).</p>
+      </div>
+      <div class="prpanel" data-prpanel="Drums" hidden>
+        <div class="bank grid2" data-for="prDrums" data-label="Drums plays"></div>
+        <p class="note-text">The drums (the drum voice in the oscillators, switched on there) play this part. Each row is a drum of the current kit.</p>
+      </div>
+      <div class="prpanel" data-prpanel="Gm" hidden>
+        <div class="bank grid2" data-for="prGm" data-label="Instrument plays"></div>
+        <p class="note-text">The instrument plays this part instead of the sequencer's notes. Switch it on in the oscillators.</p>
+      </div>
+      <div id="prEd" class="proll" role="group" aria-label="Piano roll"></div>
+      <p class="note-text">Click to add a note and drag right to make it longer. Click a note to take it out. Lighter rows are in the scale.</p>
+      <div class="patctl"><span class="grow"></span><button id="prClear" class="hw" type="button">Clear this part</button></div>
+      <div class="beattop prtop"><div class="bank grid3" data-for="prLen" data-label="Length"></div><div class="stepper" data-for="prRate" data-label="Steps per note"></div></div>
+      <div hidden>
+        <select id="pr1"><option value="off" data-short="SEQUENCER">The sequencer</option><option value="on" data-short="PIANO ROLL">The piano roll</option></select><input id="prPart1" type="hidden" value=""><select id="pr2"><option value="off" data-short="SEQUENCER">The sequencer</option><option value="on" data-short="PIANO ROLL">The piano roll</option></select><input id="prPart2" type="hidden" value=""><select id="pr3"><option value="off" data-short="SEQUENCER">The sequencer</option><option value="on" data-short="PIANO ROLL">The piano roll</option></select><input id="prPart3" type="hidden" value=""><select id="prDrums"><option value="off" data-short="SEQUENCER">The sequencer</option><option value="on" data-short="PIANO ROLL">The piano roll</option></select><input id="prPartDrums" type="hidden" value=""><select id="prGm"><option value="off" data-short="SEQUENCER">The sequencer</option><option value="on" data-short="PIANO ROLL">The piano roll</option></select><input id="prPartGm" type="hidden" value="">
+        <select id="prLen"><option value="16" data-short="16 STEPS">16 steps</option><option value="32" data-short="32 STEPS">32 steps</option><option value="64" data-short="64 STEPS">64 steps</option></select>
+        <select id="prRate"><option value="0.5" data-short="½ (EVERY OTHER NOTE)">One every other note</option><option value="1" data-short="1 PER NOTE">One per note</option><option value="2" data-short="2 PER NOTE">Two per note</option><option value="4" data-short="4 PER NOTE">Four per note</option></select>
       </div>
     </div>
   </dialog>
@@ -1937,6 +1984,10 @@ button { touch-action: manipulation; }
   { const sel = document.getElementById("bassPre");
     if (sel) sel.innerHTML = Object.entries(BASS_PRESETS).map(([k, [name, short]]) => `<option value="${k}" data-short="${short}">${name}</option>`).join("") +
       `<option value="custom" data-short="YOUR OWN">Your own</option>`; }
+  // Piano roll: each channel (osc 1, 2, 3, the drum voice, the GM instrument) can play a drawn part (prPartN, see
+  // rollParse) instead of the sequencer's notes when prN is "on". The parts share a length and a pace.
+  Object.assign(state, { pr1: "off", pr2: "off", pr3: "off", prDrums: "off", prGm: "off", prPart1: "", prPart2: "", prPart3: "", prPartDrums: "", prPartGm: "",
+    prLen: 32, prRate: "2" });
   Object.assign(state, { bass: "off", bassMode: "anchor", bassPre: "pulse", bassPat: bassPack(BASS_PRESETS.pulse[2]), bassRate: "2", bassKick: "off", bassSrc: "fib",
     bassRoll: "", bassRollLen: 32, bassWave: "sawtooth", bassOct: 0, bassSub: 40, bassCut: 35, bassRes: 30, bassEnv: 50, bassDec: 250, bassGlide: 60, bassDrive: 0,
     bassVol: 80, bassPan: 0, bassSend: 15 });
@@ -3518,6 +3569,9 @@ button { touch-action: manipulation; }
   // which: 0 = both oscillators, 1 = osc 1 (or the drums) only, 2 = osc 2 only. base = the note's sequencer pitch offset.
   // sub: whether this note also gets the sub oscillator and the noise (only the lowest note of a chord does).
   // sw: the step's sway ({ g, pan }), or nothing.
+  // A channel set to the piano roll hears only its part: prNow names the channel a part is playing right now.
+  let prNow = null;
+  const hears = ch => (prNow ? prNow === ch : state["pr" + ch] !== "on");
   function playNote(semi, t, stepDur, accent, voiceScale, base = baseShift(), which = 0, sub = true, sw = null) {
     const vel = (accent ? 0.32 : 0.2) * voiceScale * (1 + 0.8 * modAt("velocity", t)) * (sw ? sw.g : 1);
     const gate = Math.max(0.02, stepDur * GATE * Math.pow(2, 1.5 * modAt("gate", t)));
@@ -3528,25 +3582,25 @@ button { touch-action: manipulation; }
       vel * quietFor(wv("wave3")) * state.vol3 / 100, env3, panBy(state.pan3, sw), state.send3, 3);
     midiNote(which === 3 ? "cp" : which === 2 ? "seq2" : "mel", 60 + semi + base + state.transpose, t, gate, vel);
     if (which !== 2 && which !== 3 && drumsOn()) midiDrum(drumKey(semi), t, (accent ? 1 : 0.75) * voiceScale);
-    if (which === 3) { if (state.wave3 !== "off") osc3(); return; } // the counter line: osc 3 alone
+    if (which === 3) { if (state.wave3 !== "off" && hears("3")) osc3(); return; } // the counter line: osc 3 alone
     const f1 = freq * Math.pow(2, (state.pitch1 + state.fine1 / 100) / 12);
     if (which !== 2) {
       // Drums are a voice of their own, with their own envelopes, filters, level, pan and send.
-      if (drumsOn()) { GM[drumKey(semi)][2](t, (accent ? 1 : 0.75) * voiceScale * (1 + 0.8 * modAt("velocity", t)) * (sw ? sw.g : 1)); drumFiltHit(dFilt, t, gate); }
-      if (gmOn()) playGm(60 + semi + base + state.transpose, t, gate, vel);
-      if (state.wave !== "off") voiceOsc(wv("wave"), f1, t, gate, vel * quietFor(wv("wave")) * state.vol1 / 100, env1, panBy(state.pan1, sw), state.send1, 1);
+      if (drumsOn() && hears("Drums")) { GM[drumKey(semi)][2](t, (accent ? 1 : 0.75) * voiceScale * (1 + 0.8 * modAt("velocity", t)) * (sw ? sw.g : 1)); drumFiltHit(dFilt, t, gate); }
+      if (gmOn() && hears("Gm")) playGm(60 + semi + base + state.transpose, t, gate, vel);
+      if (state.wave !== "off" && hears("1")) voiceOsc(wv("wave"), f1, t, gate, vel * quietFor(wv("wave")) * state.vol1 / 100, env1, panBy(state.pan1, sw), state.send1, 1);
     }
-    if (state.wave2 !== "off" && which !== 1) voiceOsc(wv("wave2"), freq * Math.pow(2, (state.pitch2 + state.fine2 / 100) / 12), t, gate,
+    if (state.wave2 !== "off" && which !== 1 && hears("2")) voiceOsc(wv("wave2"), freq * Math.pow(2, (state.pitch2 + state.fine2 / 100) / 12), t, gate,
       vel * quietFor(wv("wave2")) * state.vol2 / 100,
       [secs(state.a2atk, 0.003), secs(state.a2dec, 0.001), state.a2sus / 100, secs(state.a2rel, 0.01)], panBy(state.pan2, sw), state.send2, 2);
     if (which === 2) return;
     // Osc 3 rides along with osc 1 on osc 1's envelope, unless it is busy with the counter line.
-    if (state.wave3 !== "off" && !cpActive()) osc3();
+    if (state.wave3 !== "off" && (!cpActive() || prNow === "3") && hears("3")) osc3();
     // The sub doubles osc 1 an octave or two down, centred and dry: low end through reverb and stereo effects turns to mud.
-    if (state.sub !== "off" && sub && state.wave !== "off") voiceOsc(wv("subWave"), f1 / Math.pow(2, +state.sub), t, gate,
+    if (state.sub !== "off" && sub && state.wave !== "off" && hears("1")) voiceOsc(wv("subWave"), f1 / Math.pow(2, +state.sub), t, gate,
       (vel / voiceScale) * quietFor(wv("subWave")) * state.subVol / 100, env1, 0, 0, 0);
     // Noise once per step, through osc 1's pan, send and the filter: with the filter envelope it makes breath, chiff or a snare.
-    if (state.noise !== "off" && sub) voiceOsc("noise:" + state.noise, 0, t, gate,
+    if (state.noise !== "off" && sub && hears("1")) voiceOsc("noise:" + state.noise, 0, t, gate,
       (vel / voiceScale) * 0.5 * state.noiseVol / 100, env1, panBy(state.pan1, sw), state.send1, 4);
   }
 
@@ -3748,7 +3802,7 @@ button { touch-action: manipulation; }
       const spb = 60 / state.tempo / (1 + 0.5 * modAt("tempo", nextTime)); // a tempo mod swings between half and 1.5× speed
       beatAt(nextTime, spb);
       if (!playStepAt(nextTime, spb)) { stop(); return; }
-      bassAt(nextTime, spb);
+      bassAt(nextTime, spb); prAt(nextTime, spb);
       nextTime += spb;
     }
   }
@@ -3902,7 +3956,7 @@ button { touch-action: manipulation; }
   function restart() {
     stop();
     stream = makeStream(1); stream2 = seq2On() ? makeStream(2) : null; stepCounts = { 1: 0, 2: 0 };
-    morphPos = 0; morphLast = null; beatPos = 0; beatHalf = 0; beatMarks.length = 0; bassReset();
+    morphPos = 0; morphLast = null; beatPos = 0; beatHalf = 0; beatMarks.length = 0; bassReset(); prPos = 0; prHalf = 0; prMarks.length = 0;
     history.length = 0; preview = false; lastTermShown = null;
     play();
   }
@@ -4043,7 +4097,7 @@ button { touch-action: manipulation; }
     syncFormula();
     syncText();
     if ($("skipStrip")) drawSkip();
-    drawBeat(); $("morphOpen").querySelector(".led").classList.toggle("on", morphCount() >= 2); showMorphKnobs(); drawPad(); drawBass();
+    drawBeat(); $("morphOpen").querySelector(".led").classList.toggle("on", morphCount() >= 2); showMorphKnobs(); drawPad(); drawBass(); drawPr();
     if ($("shiftStrip")) drawShift();
     if ($("swayStrip")) drawSway();
     if ($("cpFor")) drawCp();
@@ -4365,7 +4419,7 @@ button { touch-action: manipulation; }
       }
       if (changed) { showCurrent(current); draw(); }
     }
-    morphTick(); beatShow(); bassShow(); midiCcTick();
+    morphTick(); beatShow(); bassShow(); prShow(); midiCcTick();
     showMods();
     requestAnimationFrame(frame);
   }
@@ -4424,6 +4478,8 @@ button { touch-action: manipulation; }
       case "bassRate": bassHalf = 0; drawBass(); break;
       case "bassKick": case "bassPat": case "bassRoll": case "bassRollLen": drawBass(); break;
       case "bassVol": case "bassPan": case "bassSend": bassMix(); break;
+      case "pr1": case "pr2": case "pr3": case "prDrums": case "prGm": case "prLen": case "kit": drawPr(); break;
+      case "prRate": prHalf = 0; break;
       case "padX": case "padY": case "padMap": drawPad(); break;
       case "dlyType": buildFx("dly"); updateDelayTime(); syncAll(); break;
       case "dlyDiv": updateDelayTime(); break;
@@ -4500,7 +4556,7 @@ button { touch-action: manipulation; }
 
   // ---------- memory: sounds, patterns and patches (a patch is the whole board). Saved ones live in localStorage. ----------
   const PATTERN_KEYS = ["skipMode", "skipProb", "skipPat", "skipX", "skipY", "skipGold", "shiftProb", "shiftPat", "shiftX", "shiftY", "shiftGold", "shiftSize", "shiftUnit", "shiftDist", "shiftDir", "swayProb", "swayPat", "swayX", "swayY", "swayGold", "swayVol", "swayPan", "swayPanDir", "source", "text", "formula", "start", "transpose", "mode", "scale", "dir", "voices", "octaves", "tempo"];
-  const SOUND_KEYS = KEYS.filter(k => !PATTERN_KEYS.includes(k) && k !== "vol" && k !== "seq2" && !k.startsWith("s2") && !k.startsWith("cp") && !k.startsWith("morph") && !k.startsWith("beat") && !k.startsWith("pad") && !k.startsWith("bass"));
+  const SOUND_KEYS = KEYS.filter(k => !PATTERN_KEYS.includes(k) && k !== "vol" && k !== "seq2" && !k.startsWith("s2") && !k.startsWith("cp") && !k.startsWith("morph") && !k.startsWith("beat") && !k.startsWith("pad") && !k.startsWith("bass") && !/^pr[A-Z0-9]/.test(k));
   // Factory sounds and patterns list only what differs from DEFAULTS.
   const FACTORY_SOUNDS = {
     "Soft triangle":  {},
@@ -4902,7 +4958,7 @@ button { touch-action: manipulation; }
       vol: state.vol,
       pad: state.pad, padX: state.padX, padY: state.padY, padMap: state.padMap,
       morph: "off", morphTime: state.morphTime, morphGlide: state.morphGlide, morphCurve: state.morphCurve, morphA: state.morphA, morphB: state.morphB, morphC: state.morphC, morphD: state.morphD,
-      ...Object.fromEntries(KEYS.filter(k => k.startsWith("beat") || k.startsWith("bass")).map(k => [k, state[k]])), // the drum machine stays as it is
+      ...Object.fromEntries(KEYS.filter(k => k.startsWith("beat") || k.startsWith("bass") || /^pr[A-Z0-9]/.test(k)).map(k => [k, state[k]])), // the drum machine stays as it is
     });
     return v;
   }
@@ -5358,23 +5414,27 @@ button { touch-action: manipulation; }
   // from middle C), mono (one note per step), preview(p) (sounds a note as it is drawn).
   function rollEditor(el, opts) {
     let drag = null;
-    const notes = () => rollParse(state[opts.key], opts.cols(), opts.rows);
-    const save = list => { state[opts.key] = rollPack(list); $(opts.key).value = state[opts.key]; markEdited(opts.key); touched(); draw(); };
+    const key = () => (typeof opts.key === "function" ? opts.key() : opts.key);
+    const nrows = () => (typeof opts.rows === "function" ? opts.rows() : opts.rows);
+    const notes = () => rollParse(state[key()], opts.cols(), nrows());
+    const save = list => { const k = key(); state[k] = rollPack(list); $(k).value = state[k]; markEdited(k); touched(); draw(); };
     function draw() {
-      const cols = opts.cols(), rows = opts.rows, sc = SCALES[seqCfg(1).scale], low = opts.low();
+      const cols = opts.cols(), rows = nrows(), sc = SCALES[seqCfg(1).scale], low = opts.low();
       el.style.setProperty("--cols", cols); el.style.setProperty("--rows", rows);
       let keys = "", lanes = "";
       for (let r = rows - 1; r >= 0; r--) {
         const semi = low + r, pc = ((semi % 12) + 12) % 12, inScale = sc.includes(pc);
-        const name = NAMES[(((pc + state.transpose) % 12) + 12) % 12] + (pc === 0 ? Math.floor((semi + state.transpose) / 12 + 4) : "");
-        keys += `<span class="${inScale ? "in" : ""}">${name}</span>`;
-        lanes += `<div class="prow${inScale ? " in" : ""}${pc === 0 ? " c" : ""}" style="top:${((rows - 1 - r) / rows) * 100}%"></div>`;
+        const named = opts.label ? opts.label(r) : null;
+        const name = named ?? NAMES[(((pc + state.transpose) % 12) + 12) % 12] + (pc === 0 ? Math.floor((semi + state.transpose) / 12 + 4) : "");
+        const lit = named !== null ? true : inScale, cRow = named !== null ? r % 4 === 0 : pc === 0;
+        keys += `<span class="${lit ? "in" : ""}">${escapeHtml(name)}</span>`;
+        lanes += `<div class="prow${lit ? " in" : ""}${cRow ? " c" : ""}" style="top:${((rows - 1 - r) / rows) * 100}%"></div>`;
       }
       const ns = notes().map(n => `<div class="pn" style="left:${(n.s / cols) * 100}%;width:${(n.l / cols) * 100}%;top:${((rows - 1 - n.p) / rows) * 100}%"></div>`).join("");
       el.innerHTML = `<div class="pkeys">${keys}</div><div class="pgrid">${lanes}${ns}<div class="phead"></div></div>`;
     }
     const cell = e => {
-      const g = el.querySelector(".pgrid").getBoundingClientRect(), cols = opts.cols(), rows = opts.rows;
+      const g = el.querySelector(".pgrid").getBoundingClientRect(), cols = opts.cols(), rows = nrows();
       return { s: Math.min(cols - 1, Math.max(0, Math.floor(((e.clientX - g.left) / g.width) * cols))),
         p: Math.min(rows - 1, Math.max(0, rows - 1 - Math.floor(((e.clientY - g.top) / g.height) * rows))) };
     };
@@ -5404,6 +5464,71 @@ button { touch-action: manipulation; }
       draw,
       head(st) { const h = el.querySelector(".phead"); if (!h) return; h.style.display = st < 0 ? "none" : "block"; h.style.left = `${(st / opts.cols()) * 100}%`; },
     };
+  }
+
+  // ---------- piano roll for the channels ----------
+  const PR_CH = ["1", "2", "3", "Drums", "Gm"], PR_LOW = -12, PR_ROWS = 37; // C3 to C6
+  let prPos = 0, prHalf = 0, prTab = "1", prEd = null;
+  const prMarks = [];
+  const prRows = c => (c === "Drums" ? KITS[state.kit].keys.length : PR_ROWS);
+  function prPlay(c, n, t, dur) {
+    if (c === "Drums") {
+      const key = KITS[state.kit].keys[n.p];
+      if (!drumsOn() || !key || !GM[key]) return;
+      GM[key][2](t, 0.85); drumFiltHit(dFilt, t, Math.max(0.02, dur * GATE)); midiDrum(key, t, 0.85);
+      return;
+    }
+    if (c === "Gm") { if (gmOn()) playGm(60 + PR_LOW + n.p + state.transpose, t, Math.max(0.02, dur * GATE), 0.22); return; }
+    prNow = c;
+    try { playNote(PR_LOW + n.p, t, dur, false, 1, 0, 0, true, null); } finally { prNow = null; }
+  }
+  function prStep(pos, t, d) {
+    const len = +state.prLen || 32, st = pos % len;
+    prMarks.push([t, st]);
+    if (prMarks.length > 96) prMarks.splice(0, prMarks.length - 96);
+    PR_CH.forEach(c => {
+      if (state["pr" + c] !== "on") return;
+      rollParse(state["prPart" + c], len, prRows(c)).filter(n => n.s === st).forEach(n => prPlay(c, n, t, d * n.l));
+    });
+  }
+  function prAt(t, spb) {
+    if (!PR_CH.some(c => state["pr" + c] === "on") || !ctx) return;
+    const rate = +state.prRate || 2;
+    if (rate < 1) { if (prHalf++ % 2 === 0) prStep(prPos++, t, spb * 2); return; }
+    const d = spb / rate;
+    for (let k = 0; k < rate; k++) prStep(prPos++, t + k * d, d);
+  }
+  function prShow() {
+    if (!prEd || !$("prDrawer").open) return;
+    let st = -1;
+    if (ctx && playing && state["pr" + prTab] === "on") for (const [t, x] of prMarks) { if (t <= ctx.currentTime) st = x; else break; }
+    if (st === prShow.last) return;
+    prShow.last = st;
+    prEd.head(st);
+  }
+  function drawPr() {
+    if (!$("prOpen")) return;
+    const any = PR_CH.some(c => state["pr" + c] === "on");
+    $("prOpen").querySelector(".led").classList.toggle("on", any);
+    PR_CH.forEach(c => { const l = document.querySelector(`[data-prtab="${c}"] .led`); if (l) l.classList.toggle("on", state["pr" + c] === "on"); });
+    if (!$("prDrawer").open) return;
+    document.querySelectorAll("[data-prtab]").forEach(b => b.setAttribute("aria-selected", String(b.dataset.prtab === prTab)));
+    document.querySelectorAll("[data-prpanel]").forEach(el => { el.hidden = el.dataset.prpanel !== prTab; });
+    prEd.draw();
+    prShow.last = undefined;
+  }
+  function initPr() {
+    prEd = rollEditor($("prEd"), {
+      key: () => "prPart" + prTab, cols: () => +state.prLen || 32, rows: () => prRows(prTab), low: () => PR_LOW,
+      label: r => (prTab === "Drums" ? (GM[KITS[state.kit].keys[r]] || ["", "?"])[1] : null),
+      preview: p => { ensureAudio(); ctx.resume(); prPlay(prTab, { p }, ctx.currentTime + 0.02, 0.3); },
+    });
+    $("prOpen").addEventListener("click", () => { $("prDrawer").showModal(); drawPr(); });
+    $("prClose").addEventListener("click", () => $("prDrawer").close());
+    $("prMax").addEventListener("click", () => drawerFull($("prDrawer"), $("prMax"), !$("prDrawer").classList.contains("max")));
+    $("prDrawer").addEventListener("close", () => drawerFull($("prDrawer"), $("prMax"), false));
+    document.querySelector(".prtabs").addEventListener("click", e => { const b = e.target.closest("[data-prtab]"); if (b) { prTab = b.dataset.prtab; drawPr(); } });
+    $("prClear").addEventListener("click", () => { const k = "prPart" + prTab; state[k] = ""; $(k).value = ""; markEdited(k); touched(); drawPr(); });
   }
 
   // ---------- bass ----------
@@ -6734,7 +6859,7 @@ button { touch-action: manipulation; }
     if (st === 0xFA || st === 0xFB) { // start, continue
       if (!ctx) { syncSay("Live started, but click Play here once first (browsers only allow sound after a click)."); return; }
       ticks = 0;
-      if (st === 0xFA) { beatPos = 0; beatHalf = 0; bassReset(); stream = makeStream(1); stream2 = seq2On() ? makeStream(2) : null; stepCounts = { 1: 0, 2: 0 }; history.length = 0; lastTermShown = null; }
+      if (st === 0xFA) { beatPos = 0; beatHalf = 0; bassReset(); prPos = 0; prHalf = 0; stream = makeStream(1); stream2 = seq2On() ? makeStream(2) : null; stepCounts = { 1: 0, 2: 0 }; history.length = 0; lastTermShown = null; }
       play();
       return;
     }
@@ -6747,7 +6872,7 @@ button { touch-action: manipulation; }
       const late = Math.max(0, (performance.now() - e.timeStamp) / 1000);
       const at = ctx.currentTime + Math.max(0.01, 0.05 - late);
       beatAt(at, (tickMs * every) / 1000);
-      if (!playStepAt(at, (tickMs * every) / 1000)) stop(); else bassAt(at, (tickMs * every) / 1000);
+      if (!playStepAt(at, (tickMs * every) / 1000)) stop(); else { bassAt(at, (tickMs * every) / 1000); prAt(at, (tickMs * every) / 1000); }
     }
     if (ticks % 24 === 0 && tickMs) {
       const bpm = 60000 / (tickMs * 24);
@@ -6983,7 +7108,7 @@ button { touch-action: manipulation; }
   buildControls();
   initKnobs(); initSteppers(); initBanks(); initOutputs();
   $("oeisList").innerHTML = Object.values(OEIS).map(q => `<li><a href="https://oeis.org/${q.a}" target="_blank" rel="noopener">${q.a}</a> <b>${q.label}:</b> ${q.info}</li>`).join("");
-  wireSettings(); wireDialogs(); initFormula(); initText(); initTranspose(); initSettings(); initSeq(); initTargets(); ["skip", "shift", "sway"].forEach(initXY); initSkip(); initShift(); initSway(); initCp(); initFilt(); initMorph(); initPad(); initBeat(); initBass(); initMix(); initUndo(); initDock(); initView();
+  wireSettings(); wireDialogs(); initFormula(); initText(); initTranspose(); initSettings(); initSeq(); initTargets(); ["skip", "shift", "sway"].forEach(initXY); initSkip(); initShift(); initSway(); initCp(); initFilt(); initMorph(); initPad(); initBeat(); initBass(); initPr(); initMix(); initUndo(); initDock(); initView();
   initMemory();
   buildKeyboard();
   updateHint();
