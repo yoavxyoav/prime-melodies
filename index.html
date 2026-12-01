@@ -193,6 +193,14 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
 .knob.morphed .morpharc, .knob.morphed .morphdot { opacity: 1; }
 .knob.morphed .cap i { background: var(--morph-ink); }
 .knobs.tiny .morpharc, .knobs.tiny .morphdot { inset: -7px; }
+/* XY pad on a knob: the same kind of lane in cyan, a little further out, for the values the pad sweeps it through. */
+.knob { --pad-ink: var(--scr-cyan); }
+.padarc, .paddot { position: absolute; inset: -14px; border-radius: 50%; pointer-events: none; opacity: 0; transition: opacity 0.25s; }
+.padarc { -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 3px)); mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 3px)); }
+.paddot::after { content: ""; position: absolute; left: calc(50% - 3px); top: -2px; width: 6px; height: 6px; border-radius: 50%; background: var(--pad-ink); box-shadow: 0 0 6px var(--pad-ink); }
+.knob.padded .padarc, .knob.padded .paddot { opacity: 1; }
+.knob.padded .cap i { background: var(--pad-ink); }
+.knobs.tiny .padarc, .knobs.tiny .paddot { inset: -10px; }
 .kval { font-size: 0.64rem; padding: 1px 4px; min-width: 54px; text-align: center; white-space: nowrap; }
 .klabel { font: 700 0.62rem var(--display); letter-spacing: 0.14em; color: var(--silk); white-space: nowrap; }
 
@@ -304,6 +312,29 @@ dialog.drawer.beatdrawer.max { width: 100vw; max-width: 100vw; height: 100dvh; m
 .morphring .ctr { font: 600 11px var(--body); fill: var(--silk-dim); text-anchor: middle; dominant-baseline: central; }
 .morphring.off { opacity: 0.45; }
 .morphslots { display: grid; gap: 6px; }
+.padsurf { position: relative; width: 100%; aspect-ratio: 16 / 10; border-radius: 12px; cursor: crosshair; touch-action: none; outline-offset: 3px;
+  background: repeating-linear-gradient(90deg, var(--scr-line) 0 1px, transparent 1px 12.5%), repeating-linear-gradient(0deg, var(--scr-line) 0 1px, transparent 1px 20%), var(--scr-bg);
+  border: 1px solid #08090B; box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.7); overflow: hidden; }
+.padsurf.locked { cursor: none; box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.7), 0 0 0 2px var(--scr-cyan); }
+.padsurf.off { opacity: 0.5; }
+.padsurf .pdot { position: absolute; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; background: var(--scr-cyan); box-shadow: 0 0 12px var(--scr-cyan); pointer-events: none; }
+.padsurf .pcross { position: absolute; inset: 0; pointer-events: none; }
+.padsurf .pcross::before, .padsurf .pcross::after { content: ""; position: absolute; background: color-mix(in srgb, var(--scr-cyan) 35%, transparent); }
+.padsurf .pcross::before { left: var(--px); top: 0; bottom: 0; width: 1px; }
+.padsurf .pcross::after { top: var(--py); left: 0; right: 0; height: 1px; }
+.padsurf .pcorner { position: absolute; font: 700 0.8rem var(--display); color: var(--scr-dim); pointer-events: none; }
+.padsurf .pcorner.c1 { left: 8px; top: 6px; } .padsurf .pcorner.c2 { right: 8px; top: 6px; } .padsurf .pcorner.c3 { left: 8px; bottom: 6px; } .padsurf .pcorner.c4 { right: 8px; bottom: 6px; }
+.padsurf:not(.corners) .pcorner { display: none; }
+.padsurf .phint { position: absolute; left: 0; right: 0; bottom: 8px; text-align: center; font: 600 0.72rem var(--body); color: var(--scr-dim); pointer-events: none; }
+.padaxis { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 4px; }
+.padlist { display: grid; gap: 4px; }
+.padrow { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; align-items: center; gap: 6px; font: 500 0.8rem var(--body); color: var(--silk); }
+.padrow .pv { font: 500 0.75rem var(--mono); color: var(--scr-ink); white-space: nowrap; }
+.padrow .hw { padding: 4px 8px; font-size: 0.66rem; }
+.padempty { font: italic 0.8rem var(--body); color: var(--silk-dim); }
+.padlearn { position: fixed; z-index: 50; left: 50%; top: 12px; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; padding: 8px 10px 8px 14px; border-radius: 10px;
+  background: var(--module); border: 1px solid var(--scr-cyan); box-shadow: 0 6px 24px rgba(0, 0, 0, 0.5); font: 600 0.85rem var(--body); color: var(--silk); max-width: calc(100vw - 32px); }
+.padlearn[hidden] { display: none; }
 .mrow { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto auto auto minmax(0, 9rem); align-items: center; gap: 6px; }
 .mrow.unused { opacity: 0.45; }
 .mrow .mnum { font: 700 0.85rem var(--display); color: var(--scr-amber); text-align: center; }
@@ -803,6 +834,7 @@ button { touch-action: manipulation; }
           <button id="shiftOpen" class="hw skipbtn" type="button"><span class="led"></span>Shift beat…</button>
           <button id="swayOpen" class="hw skipbtn" type="button"><span class="led"></span>Sway beat…</button>
           <button id="morphOpen" class="hw skipbtn" type="button"><span class="led"></span>Sound morph…</button>
+          <button id="padOpen" class="hw skipbtn" type="button"><span class="led"></span>XY pad…</button>
           <button id="beatOpen" class="hw skipbtn" type="button"><span class="led"></span>Drum machine…</button>
           <div class="tpose" role="group" aria-label="Transpose">
             <span class="mini">Transpose</span>
@@ -1350,6 +1382,37 @@ button { touch-action: manipulation; }
       </div>
     </div>
   </dialog>
+  <dialog id="padDrawer" class="drawer" aria-labelledby="padTitle">
+    <div class="dlg">
+      <div class="dlg-head">
+        <h2 id="padTitle">XY pad</h2>
+        <div class="dlg-actions"><button id="padClose" class="hw" type="button">Close</button></div>
+      </div>
+      <p class="note-text">Click the pad and the trackpad moves the dot instead of the pointer, until you press Esc. On a touch screen, drag the dot. The dot stays where you leave it.</p>
+      <div class="bank grid3" data-for="pad" data-label="Pad"></div>
+      <div id="padSurf" class="padsurf" tabindex="0" role="slider" aria-label="XY pad: arrow keys move the dot">
+        <div class="pcross"></div><div class="pdot"></div>
+        <span class="pcorner c1">1</span><span class="pcorner c2">2</span><span class="pcorner c3">3</span><span class="pcorner c4">4</span>
+        <div class="phint"></div>
+      </div>
+      <p id="padNow" class="note-text"></p>
+      <div id="padMapBox">
+        <div class="padaxis"><h3>X · left to right</h3><button id="padLearnx" class="hw" type="button">Learn X</button></div>
+        <div id="padListx" class="padlist"></div>
+        <div class="padaxis"><h3>Y · bottom to top</h3><button id="padLearny" class="hw" type="button">Learn Y</button></div>
+        <div id="padListy" class="padlist"></div>
+        <p class="note-text">Learn: press Learn X, then turn any sound knobs on the board (filter, oscillators, envelopes, LFOs, effects) and press Done. Each knob you turned joins X: where it was sits at the left edge, where you turned it at the right edge. Same for Y, bottom to top. A knob belongs to one axis at a time.</p>
+      </div>
+      <p id="padCornerNote" class="note-text">Corners: the sounds stored in Sound morph sit at the corners (1 top left, 2 top right, 3 bottom left, 4 bottom right) and the dot blends between them. Knobs glide; switches such as waveforms take the nearest corner's setting. While the pad is on corners, the morph circle rests.</p>
+      <div hidden>
+        <select id="pad"><option value="off" data-short="OFF">Off</option><option value="map" data-short="LEARNED">Learned knobs</option><option value="corners" data-short="CORNERS">Morph corners</option></select>
+        <input id="padX" type="hidden" value="50"><input id="padY" type="hidden" value="50"><input id="padMap" type="hidden" value="">
+      </div>
+      <div class="dlg-actions"><button id="padClear" class="hw" type="button">Clear learned knobs</button></div>
+    </div>
+  </dialog>
+  <div id="padLearnBar" class="padlearn" role="status" hidden><span id="padLearnTxt"></span><button id="padLearnDone" class="hw" type="button">Done</button></div>
+
   <dialog id="morphDrawer" class="drawer" aria-labelledby="morphTitle">
     <div class="dlg">
       <div class="dlg-head">
@@ -1734,6 +1797,11 @@ button { touch-action: manipulation; }
   // from DEFAULTS }) that the board travels between, around a circle. morph is how many are in use ("off", "2", "3", "4"),
   // morphTime how long each move takes (sN = N steps, tN = N seconds), morphGlide how much of that time is spent moving.
   Object.assign(state, { morph: "off", morphTime: "s16", morphGlide: 100, morphCurve: "smooth", morphA: "", morphB: "", morphC: "", morphD: "" });
+  // XY pad: the trackpad (or a finger) moves a dot, and the dot sets knobs by hand. pad is "off", "map" (the learned
+  // knobs) or "corners" (blends the four morph sounds); padX/padY are where the dot is (0-100, left to right and bottom
+  // to top); padMap is a JSON list of [axis "x"|"y", knob, value at 0, value at 100].
+  Object.assign(state, { pad: "off", padX: 50, padY: 50, padMap: "" });
+  let padLearn = null, padLockEnd = 0, padFrame = 0, padMemo = ["", []];
   // ---------- drum machine: a TR-808-style step grid, its own drum track ----------
   // It runs on the sequencer's clock (beatAt is called once per sequencer step, here or from Live's clock),
   // but its hits come from the grid, not from the numbers. beatPat holds every row as 16 characters ("x" plays),
@@ -3672,7 +3740,7 @@ button { touch-action: manipulation; }
       const now = () => knobRange(input).v;
       const ticks = Array.from({ length: 11 }, (_, i) => `<b style="transform:rotate(${-135 + 27 * i}deg)"></b>`).join("");
       k.innerHTML = `<div class="dial" tabindex="0" role="slider" aria-label="${k.dataset.label}" aria-valuemin="${min}" aria-valuemax="${max}">` +
-        `<div class="ticks">${ticks}</div><div class="modarc"></div><div class="moddot"></div><div class="morpharc"></div><div class="morphdot"></div><div class="cap"><i></i></div></div><div class="kval"></div><div class="klabel">${k.dataset.label}</div>`;
+        `<div class="ticks">${ticks}</div><div class="modarc"></div><div class="moddot"></div><div class="morpharc"></div><div class="morphdot"></div><div class="padarc"></div><div class="paddot"></div><div class="cap"><i></i></div></div><div class="kval"></div><div class="klabel">${k.dataset.label}</div>`;
       const dial = k.querySelector(".dial");
       const set = v => {
         v = Math.min(max, Math.max(min, Math.round(v / step) * step));
@@ -3788,7 +3856,7 @@ button { touch-action: manipulation; }
     syncFormula();
     syncText();
     if ($("skipStrip")) drawSkip();
-    drawBeat(); $("morphOpen").querySelector(".led").classList.toggle("on", morphCount() >= 2); showMorphKnobs();
+    drawBeat(); $("morphOpen").querySelector(".led").classList.toggle("on", morphCount() >= 2); showMorphKnobs(); drawPad();
     if ($("shiftStrip")) drawShift();
     if ($("swayStrip")) drawSway();
     if ($("cpFor")) drawCp();
@@ -4161,7 +4229,9 @@ button { touch-action: manipulation; }
       case "beatRate": beatHalf = 0; drawBeat(); break;
       case "beatVol": case "beatSend": case "beatKit": updateBeatChain(); break;
       case "morphTime": case "morphGlide": case "morphCurve": drawMorph(); break;
-      case "morphA": case "morphB": case "morphC": case "morphD": morphCache.clear(); drawMorph(); break;
+      case "morphA": case "morphB": case "morphC": case "morphD": morphCache.clear(); drawMorph(); drawPad(); break;
+      case "pad": drawPad(); if (state.pad !== "off") padApply(); break;
+      case "padX": case "padY": case "padMap": drawPad(); break;
       case "dlyType": buildFx("dly"); updateDelayTime(); syncAll(); break;
       case "dlyDiv": updateDelayTime(); break;
       case "revType": buildFx("rev"); break;
@@ -4237,7 +4307,7 @@ button { touch-action: manipulation; }
 
   // ---------- memory: sounds, patterns and patches (a patch is the whole board). Saved ones live in localStorage. ----------
   const PATTERN_KEYS = ["skipMode", "skipProb", "skipPat", "skipX", "skipY", "skipGold", "shiftProb", "shiftPat", "shiftX", "shiftY", "shiftGold", "shiftSize", "shiftUnit", "shiftDist", "shiftDir", "swayProb", "swayPat", "swayX", "swayY", "swayGold", "swayVol", "swayPan", "swayPanDir", "source", "text", "formula", "start", "transpose", "mode", "scale", "dir", "voices", "octaves", "tempo"];
-  const SOUND_KEYS = KEYS.filter(k => !PATTERN_KEYS.includes(k) && k !== "vol" && k !== "seq2" && !k.startsWith("s2") && !k.startsWith("cp") && !k.startsWith("morph") && !k.startsWith("beat"));
+  const SOUND_KEYS = KEYS.filter(k => !PATTERN_KEYS.includes(k) && k !== "vol" && k !== "seq2" && !k.startsWith("s2") && !k.startsWith("cp") && !k.startsWith("morph") && !k.startsWith("beat") && !k.startsWith("pad"));
   // Factory sounds and patterns list only what differs from DEFAULTS.
   const FACTORY_SOUNDS = {
     "Soft triangle":  {},
@@ -4637,6 +4707,7 @@ button { touch-action: manipulation; }
       // the rhythm tricks: skip, shift and sway beats, each now and then
       ...(chance(0.35) ? skipVals() : {}), ...(chance(0.3) ? shiftVals() : {}), ...(chance(0.3) ? swayVals() : {}),
       vol: state.vol,
+      pad: state.pad, padX: state.padX, padY: state.padY, padMap: state.padMap,
       morph: "off", morphTime: state.morphTime, morphGlide: state.morphGlide, morphCurve: state.morphCurve, morphA: state.morphA, morphB: state.morphB, morphC: state.morphC, morphD: state.morphD,
       ...Object.fromEntries(KEYS.filter(k => k.startsWith("beat")).map(k => [k, state[k]])), // the drum machine stays as it is
     });
@@ -4911,7 +4982,8 @@ button { touch-action: manipulation; }
   let morphBlend = {}; // waveform key -> { a, b, e } while a move is between two waveforms
   function morphApply() {
     morphBlend = {};
-    const n = morphCount(), moving = morphMoving(n);
+    if (state.pad === "corners") return; // the pad has the morph sounds in hand
+    const n = morphCount(), moving = morphMoving(n).filter(k => !padOwns(k));
     if (!moving.length) return;
     const { i, j, e } = morphPlace(), a = morphSlot(i).vals, b = morphSlot(j).vals;
     const pick = {}, lvl = {};
@@ -5076,6 +5148,189 @@ button { touch-action: manipulation; }
       if (item) setSlot(+sel.dataset.mpick, packSound(sel.value.slice(2), Object.fromEntries(SOUND_KEYS.map(k => [k, soundVal(item, k)]))));
     });
     drawMorph();
+  }
+
+  // ---------- XY pad ----------
+  function padList() { // the learned knobs, as [axis, key, at 0, at 100], only ones that still make sense
+    if (padMemo[0] === state.padMap) return padMemo[1];
+    let list = [];
+    try { const a = JSON.parse(state.padMap || "[]"); if (Array.isArray(a)) list = a; } catch { list = []; }
+    list = list.filter(m => Array.isArray(m) && (m[0] === "x" || m[0] === "y") && SOUND_KEYS.includes(m[1]) && typeof DEFAULTS[m[1]] === "number" && $(m[1])
+      && Number.isFinite(m[2]) && Number.isFinite(m[3]));
+    padMemo = [state.padMap, list];
+    return list;
+  }
+  function padSetList(list) {
+    state.padMap = list.length ? JSON.stringify(list) : "";
+    $("padMap").value = state.padMap;
+    markEdited("padMap"); touched();
+  }
+  const padOwns = k => state.pad === "map" && padList().some(m => m[1] === k);
+  const padStep = (k, v) => { const el = $(k), step = el && +el.step > 0 ? +el.step : 1; let x = Math.round(v / step) * step;
+    if (el && el.min !== "") x = Math.max(+el.min, x); if (el && el.max !== "") x = Math.min(+el.max, x); return +x.toFixed(6); };
+  // What the pad sets right now, for where the dot is.
+  function padValues() {
+    const px = state.padX / 100, py = state.padY / 100, out = {};
+    if (state.pad === "map") padList().forEach(([axis, k, a, b]) => { out[k] = padStep(k, a + (b - a) * (axis === "x" ? px : py)); });
+    if (state.pad === "corners") {
+      const slots = [0, 1, 2, 3].map(i => morphSlot(i)), first = slots.find(Boolean);
+      if (!first) return out;
+      const c = slots.map(x => (x || first).vals);
+      const w = [(1 - px) * py, px * py, (1 - px) * (1 - py), px * (1 - py)]; // 1 top left, 2 top right, 3 bottom left, 4 bottom right
+      const near = w.indexOf(Math.max(...w));
+      SOUND_KEYS.forEach(k => {
+        if (c.every(v => v[k] === c[0][k])) return;
+        out[k] = typeof DEFAULTS[k] === "number" ? padStep(k, c.reduce((t, v, i) => t + v[k] * w[i], 0)) : c[near][k];
+      });
+    }
+    return out;
+  }
+  // The pad's lanes on the knobs: from the lowest to the highest value it can give each one.
+  function padRanges() {
+    const out = {};
+    if (state.pad === "map") padList().forEach(([, k, a, b]) => { out[k] = [Math.min(a, b), Math.max(a, b)]; });
+    if (state.pad === "corners") {
+      const slots = [0, 1, 2, 3].map(i => morphSlot(i)), first = slots.find(Boolean);
+      if (first) SOUND_KEYS.forEach(k => {
+        if (typeof DEFAULTS[k] !== "number") return;
+        const vals = slots.map(x => (x || first).vals[k]);
+        if (vals.some(v => v !== vals[0])) out[k] = [Math.min(...vals), Math.max(...vals)];
+      });
+    }
+    return out;
+  }
+  function padApply() {
+    padFrame = 0;
+    const vals = padValues(), knobs = [];
+    let flipped = false;
+    Object.entries(vals).forEach(([k, v]) => {
+      if (state[k] === v) return;
+      state[k] = v;
+      if ($(k)) $(k).value = v;
+      onSetting(k); markEdited(k);
+      if (typeof v === "number") knobs.push(k); else flipped = true;
+    });
+    if (flipped) { syncAll(); drawEnvelope(); }
+    else { knobs.forEach(k => document.querySelectorAll(`.knob[data-for="${k}"]`).forEach(syncKnob)); showPadKnobs(); }
+  }
+  function padMove(x, y) {
+    x = Math.round(Math.min(100, Math.max(0, x)) * 10) / 10; y = Math.round(Math.min(100, Math.max(0, y)) * 10) / 10;
+    if (x === state.padX && y === state.padY) return;
+    state.padX = x; state.padY = y; $("padX").value = x; $("padY").value = y;
+    markEdited("padX"); touched(); drawPadDot();
+    if (state.pad !== "off" && !padFrame) padFrame = requestAnimationFrame(padApply); // once a frame, however fast the trackpad reports
+  }
+  function showPadKnobs() {
+    const ranges = padRanges();
+    document.querySelectorAll(".knob").forEach(k => {
+      const id = k.dataset.for, r = ranges[id], on = !!r && !!k.querySelector(".padarc");
+      k.classList.toggle("padded", on);
+      if (!on) return;
+      const input = $(id), min = +input.min, max = +input.max;
+      const ang = x => -135 + 270 * Math.min(1, Math.max(0, (x - min) / (max - min)));
+      const a0 = ang(r[0]), span = Math.max(3, ang(r[1]) - a0);
+      k.querySelector(".padarc").style.background = `conic-gradient(from ${a0}deg, var(--pad-ink) 0deg ${span}deg, transparent ${span}deg)`;
+      k.querySelector(".paddot").style.transform = `rotate(${ang(+input.value)}deg)`;
+    });
+  }
+  function drawPadDot() {
+    const surf = $("padSurf");
+    if (!surf) return;
+    surf.style.setProperty("--px", `${state.padX}%`); surf.style.setProperty("--py", `${100 - state.padY}%`);
+    const dot = surf.querySelector(".pdot");
+    dot.style.left = `${state.padX}%`; dot.style.top = `${100 - state.padY}%`;
+    surf.setAttribute("aria-valuetext", `X ${Math.round(state.padX)}%, Y ${Math.round(state.padY)}%`);
+    $("padNow").textContent = `X ${Math.round(state.padX)}% · Y ${Math.round(state.padY)}%`;
+  }
+  const padName = k => MORPH_NAMES[k] || k;
+  const padFmt = (k, v) => (FMT[k] ? FMT[k](v) : String(v));
+  function drawPad() {
+    if (!$("padOpen")) return;
+    $("padOpen").querySelector(".led").classList.toggle("on", state.pad !== "off");
+    showPadKnobs();
+    if (!$("padDrawer").open) return;
+    const surf = $("padSurf"), locked = document.pointerLockElement === surf;
+    surf.classList.toggle("off", state.pad === "off");
+    surf.classList.toggle("corners", state.pad === "corners");
+    surf.classList.toggle("locked", locked);
+    surf.querySelector(".phint").textContent = state.pad === "off" ? "Pick Learned knobs or Morph corners to use the pad"
+      : locked ? "The trackpad moves the dot · Esc to let go" : "Click to take over the trackpad";
+    $("padMapBox").hidden = state.pad === "corners";
+    $("padCornerNote").hidden = state.pad !== "corners";
+    const list = padList();
+    ["x", "y"].forEach(axis => {
+      const rows = list.filter(m => m[0] === axis);
+      $(`padList${axis}`).innerHTML = rows.length ? rows.map(([, k, a, b]) =>
+        `<div class="padrow"><span>${escapeHtml(padName(k))}</span><span class="pv">${escapeHtml(padFmt(k, a))} → ${escapeHtml(padFmt(k, b))}</span>` +
+        `<button type="button" class="hw" data-pflip="${k}" title="Swap the two ends">Flip</button><button type="button" class="hw" data-pdel="${k}" title="Take ${escapeHtml(padName(k))} off the pad">×</button></div>`).join("")
+        : `<div class="padempty">Nothing yet. Press Learn ${axis.toUpperCase()}.</div>`;
+    });
+    drawPadDot();
+  }
+  // Learning: the drawer steps aside so the board can be reached, and every sound knob turned by hand joins the axis.
+  function padLearnStart(axis) {
+    padLearn = { axis, start: Object.fromEntries(SOUND_KEYS.filter(k => typeof DEFAULTS[k] === "number").map(k => [k, state[k]])) };
+    if (state.pad !== "map") { state.pad = "map"; $("pad").value = "map"; markEdited("pad"); touched(); syncAll(); }
+    $("padDrawer").close();
+    $("padLearnTxt").textContent = `Learning ${axis.toUpperCase()}: turn the knobs it should move.`;
+    $("padLearnBar").hidden = false;
+  }
+  function padLearnEnd() {
+    padLearn = null;
+    $("padLearnBar").hidden = true;
+    $("padDrawer").showModal(); drawPad();
+  }
+  function padHeard(e) {
+    if (!padLearn) return;
+    const el = e.target, k = el && el.id;
+    if (!k || !(k in padLearn.start)) return;
+    const v = +el.value, from = padLearn.start[k];
+    if (!Number.isFinite(v)) return;
+    const list = padList().filter(m => m[1] !== k);
+    if (v !== from) list.push([padLearn.axis, k, from, v]);
+    padSetList(list);
+    showPadKnobs();
+  }
+  function initPad() {
+    const surf = $("padSurf");
+    $("padOpen").addEventListener("click", () => { $("padDrawer").showModal(); drawPad(); });
+    $("padClose").addEventListener("click", () => $("padDrawer").close());
+    $("padLearnx").addEventListener("click", () => padLearnStart("x"));
+    $("padLearny").addEventListener("click", () => padLearnStart("y"));
+    $("padLearnDone").addEventListener("click", padLearnEnd);
+    $("padClear").addEventListener("click", () => { padSetList([]); drawPad(); });
+    document.addEventListener("input", padHeard, true); // capture: hears the knob before the board does, but changes nothing
+    document.addEventListener("change", padHeard, true);
+    $("padMapBox").addEventListener("click", e => {
+      const fl = e.target.closest("[data-pflip]"), dl = e.target.closest("[data-pdel]");
+      if (fl) padSetList(padList().map(m => (m[1] === fl.dataset.pflip ? [m[0], m[1], m[3], m[2]] : m)));
+      if (dl) padSetList(padList().filter(m => m[1] !== dl.dataset.pdel));
+      if (fl || dl) { drawPad(); if (fl) padApply(); }
+    });
+    // The trackpad: a click locks the pointer to the pad and its moves drive the dot, the way they'd move the pointer.
+    surf.addEventListener("click", () => {
+      if (state.pad === "off" || document.pointerLockElement === surf || !surf.requestPointerLock) return;
+      try { const r = surf.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch { /* no pointer lock here: dragging still works */ }
+    });
+    document.addEventListener("pointerlockchange", () => { if (document.pointerLockElement !== surf) padLockEnd = performance.now(); drawPad(); });
+    document.addEventListener("mousemove", e => {
+      if (document.pointerLockElement !== surf) return;
+      const r = surf.getBoundingClientRect();
+      padMove(state.padX + (e.movementX / r.width) * 100, state.padY - (e.movementY / r.height) * 100);
+    });
+    // Esc ends the lock; it shouldn't also close the drawer.
+    $("padDrawer").addEventListener("cancel", e => { if (document.pointerLockElement === surf || performance.now() - padLockEnd < 400) e.preventDefault(); });
+    $("padDrawer").addEventListener("close", () => { if (document.pointerLockElement === surf) document.exitPointerLock(); });
+    // Touch and pen: the dot goes where the finger is.
+    const at = e => { const r = surf.getBoundingClientRect(); padMove(((e.clientX - r.left) / r.width) * 100, 100 - ((e.clientY - r.top) / r.height) * 100); };
+    surf.addEventListener("pointerdown", e => { if (e.pointerType === "mouse" || state.pad === "off") return; surf.setPointerCapture(e.pointerId); at(e); });
+    surf.addEventListener("pointermove", e => { if (e.pointerType !== "mouse" && surf.hasPointerCapture(e.pointerId)) at(e); });
+    surf.addEventListener("keydown", e => {
+      const d = e.shiftKey ? 10 : 2, mv = { ArrowLeft: [-d, 0], ArrowRight: [d, 0], ArrowUp: [0, d], ArrowDown: [0, -d] }[e.key];
+      if (!mv || state.pad === "off") return;
+      e.preventDefault(); padMove(state.padX + mv[0], state.padY + mv[1]);
+    });
+    drawPad();
   }
 
   function beatRows() { // always BEAT_ROWS.length rows of BEAT_N steps, whatever the saved string looks like
@@ -6210,7 +6465,7 @@ button { touch-action: manipulation; }
   buildControls();
   initKnobs(); initSteppers(); initBanks(); initOutputs();
   $("oeisList").innerHTML = Object.values(OEIS).map(q => `<li><a href="https://oeis.org/${q.a}" target="_blank" rel="noopener">${q.a}</a> <b>${q.label}:</b> ${q.info}</li>`).join("");
-  wireSettings(); wireDialogs(); initFormula(); initText(); initTranspose(); initSettings(); initSeq(); initTargets(); ["skip", "shift", "sway"].forEach(initXY); initSkip(); initShift(); initSway(); initCp(); initFilt(); initMorph(); initBeat(); initUndo(); initDock(); initView();
+  wireSettings(); wireDialogs(); initFormula(); initText(); initTranspose(); initSettings(); initSeq(); initTargets(); ["skip", "shift", "sway"].forEach(initXY); initSkip(); initShift(); initSway(); initCp(); initFilt(); initMorph(); initPad(); initBeat(); initUndo(); initDock(); initView();
   initMemory();
   buildKeyboard();
   updateHint();
