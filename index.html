@@ -304,14 +304,14 @@ dialog.drawer.beatdrawer.max { width: 100vw; max-width: 100vw; height: 100dvh; m
 .morphring .ctr { font: 600 11px var(--body); fill: var(--silk-dim); text-anchor: middle; dominant-baseline: central; }
 .morphring.off { opacity: 0.45; }
 .morphslots { display: grid; gap: 6px; }
-.mrow { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto auto minmax(0, 9rem); align-items: center; gap: 6px; }
+.mrow { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto auto auto minmax(0, 9rem); align-items: center; gap: 6px; }
 .mrow.unused { opacity: 0.45; }
 .mrow .mnum { font: 700 0.85rem var(--display); color: var(--scr-amber); text-align: center; }
 .mrow .mname { font: 500 0.82rem var(--body); color: var(--silk); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mrow .mname.empty { color: var(--silk-dim); font-style: italic; }
 .mrow select { font-size: 0.78rem; padding: 4px 6px; min-width: 0; width: 100%; }
 .mrow .hw { padding: 5px 8px; font-size: 0.66rem; }
-@media (max-width: 480px) { .mrow { grid-template-columns: 22px minmax(0, 1fr) auto auto; } .mrow select { grid-column: 2 / -1; } }
+@media (max-width: 480px) { .mrow { grid-template-columns: 22px minmax(0, 1fr) auto auto auto; } .mrow select { grid-column: 2 / -1; } }
 .skiphead { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .skipfor { font: 500 0.8rem var(--body); color: var(--silk-dim); }
 .skipstrip { display: grid; gap: 6px; }
@@ -1365,7 +1365,7 @@ button { touch-action: manipulation; }
 
       <h3>Sounds</h3>
       <div id="morphSlots" class="morphslots"></div>
-      <p class="note-text">Store puts the board's sound in that slot. Load puts a slot's sound back on the board, to change it and store it again (turn the circle off first, or it keeps moving).</p>
+      <p class="note-text">Random fills that slot with the board's sound with a few tone settings moved. Store puts the board's sound in that slot. Load puts a slot's sound back on the board, to change it and store it again (turn the circle off first, or it keeps moving).</p>
 
       <h3>Timing</h3>
       <div class="stepper" data-for="morphTime" data-label="Each move takes"></div>
@@ -5022,6 +5022,7 @@ button { touch-action: manipulation; }
       const s = morphSlot(i);
       return `<div class="mrow${n && i >= n ? " unused" : ""}"><span class="mnum">${i + 1}</span>` +
         `<span class="mname${s ? "" : " empty"}">${s ? escapeHtml(s.name) : "Empty"}</span>` +
+        `<button type="button" class="hw" data-mrand="${i}" title="Fill slot ${i + 1} with a random variation of the board's sound">Random</button>` +
         `<button type="button" class="hw" data-mstore="${i}" title="Put the board's sound in slot ${i + 1}">Store</button>` +
         `<button type="button" class="hw" data-mload="${i}" title="Put slot ${i + 1}'s sound on the board"${s ? "" : " disabled"}>Load</button>` +
         `<select data-mpick="${i}" aria-label="Fill slot ${i + 1} with a sound">${opts}</select></div>`;
@@ -5033,17 +5034,19 @@ button { touch-action: manipulation; }
   }
   // Random: slot 1 is the board as it is, the others are the board with a handful of tone settings moved,
   // so the circle travels between relatives rather than strangers.
-  function randomMorph() {
+  // A variation: the given sound with 4 to 7 of these tone settings moved.
+  function morphVary(base) {
     const r = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
     const pool = { cutoff: () => r(30, 100), res: () => r(0, 55), famt: () => r(0, 70), atk: () => pick([0, 5, 30, 120, 300]), dec: () => r(80, 1200), sus: () => r(0, 80),
       rel: () => r(80, 1500), dlyAmt: () => r(0, 45), revAmt: () => r(0, 55), choAmt: () => r(0, 60), mfxAmt: () => r(0, 60), drvAmt: () => r(0, 40),
       pan1: () => r(-50, 50), pan2: () => r(-60, 60), fine2: () => r(-20, 20), vol2: () => r(20, 90), l1rate: () => r(10, 80), l1depth: () => r(0, 60) };
+    const vals = { ...base };
+    Object.keys(pool).sort(() => Math.random() - 0.5).slice(0, r(4, 7)).forEach(k => { vals[k] = pool[k](); });
+    return vals;
+  }
+  function randomMorph() {
     const n = morphCount() || 4, base = boardSound();
-    for (let i = 0; i < 4; i++) {
-      const vals = { ...base };
-      if (i > 0) Object.keys(pool).sort(() => Math.random() - 0.5).slice(0, r(4, 7)).forEach(k => { vals[k] = pool[k](); });
-      state[MORPH_SLOTS[i]] = packSound(i ? `Variation ${i + 1}` : "Board", vals);
-    }
+    for (let i = 0; i < 4; i++) state[MORPH_SLOTS[i]] = packSound(i ? `Variation ${i + 1}` : "Board", i ? morphVary(base) : base);
     if (!morphCount()) state.morph = String(n);
     refreshControls(); morphCache.clear(); markEdited("morph"); touched();
     morphStart(); syncAll(); drawMorph();
@@ -5058,7 +5061,8 @@ button { touch-action: manipulation; }
       morphCache.clear(); morphBlend = {}; markEdited("morph"); touched(); syncAll(); drawMorph();
     });
     $("morphSlots").addEventListener("click", e => {
-      const st = e.target.closest("[data-mstore]"), ld = e.target.closest("[data-mload]");
+      const st = e.target.closest("[data-mstore]"), ld = e.target.closest("[data-mload]"), rd = e.target.closest("[data-mrand]");
+      if (rd) setSlot(+rd.dataset.mrand, packSound(`Random ${+rd.dataset.mrand + 1}`, morphVary(boardSound())));
       if (st) setSlot(+st.dataset.mstore, packSound(MEM.sound.loaded && !MEM.sound.edited ? MEM.sound.loaded.slice(2) : "Board", boardSound()));
       if (ld) {
         const s = morphSlot(+ld.dataset.mload);
