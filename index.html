@@ -455,10 +455,11 @@ body.simple .scope { border-color: var(--s-line); box-shadow: none; --scope-ink:
 .osccol.stack { grid-template-columns: minmax(0, 1fr); }
 /* Knob rows sit on one 3-column grid, so PITCH/FINE line up over VOL/PAN and the row fills its column. */
 .oscside .knobs.tiny, .osccol.stack .knobs.tiny { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); justify-items: center; gap: 2px; }
-.msrow { display: flex; gap: 4px; min-width: 0; }
-.osccol.full > .msrow { grid-column: 1; }
-.msrow .ms { flex: 1; }
-.msrow .ms { padding: 4px 0; justify-content: center; font: 700 0.62rem var(--display); letter-spacing: 0; }
+/* M and S sit in a knob row's third place, right above FX, stacked. */
+.msrow { display: flex; flex-direction: column; justify-content: center; gap: 3px; min-width: 0; width: 100%; max-width: 40px; justify-self: center; align-self: center; }
+.osccol.half { display: flex; flex-direction: column; align-items: stretch; gap: 6px; }
+.osccol.half > .chanmix { margin-top: auto; display: grid; gap: 4px; } /* the mix knobs line up along the bottom of every channel */
+.msrow .ms { padding: 3px 0; justify-content: center; font: 700 0.62rem var(--display); letter-spacing: 0; }
 .msrow .ms[data-mute][aria-pressed="true"] { color: #FF4A3D; box-shadow: inset 0 0 0 1px #FF4A3D; }
 .msrow .ms[data-solo][aria-pressed="true"] { color: var(--scr-amber); box-shadow: inset 0 0 0 1px var(--scr-amber); }
 .osccol.silenced > :not(.msrow) { opacity: 0.4; }
@@ -668,9 +669,6 @@ body.simple .dlg .msg { color: var(--s-accent2); }
   .oscgrid { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px 18px; }
   .oscgrid > .osccol.full { grid-column: span 2; } /* the three oscillators on one row, the six half-width channels under them */
   .osccol.stack > .oscside { grid-column: 1; padding-top: 0; }
-  .osccol.full > .bank.vstack { grid-row: 2; }
-  .osccol.full > .msrow { grid-row: 3; }
-  .osccol.full > .oscside { grid-row: 2 / span 2; }
   /* Each oscillator: a narrow column of waveform buttons, its knobs beside it. */
   .osccol { grid-template-columns: max-content minmax(0, 1fr); column-gap: 8px; align-items: start; }
   .osccol > .bank.vstack { grid-column: 1; min-width: 64px; }
@@ -678,12 +676,14 @@ body.simple .dlg .msg { color: var(--s-accent2); }
   .oscside .knobs.tiny { justify-content: flex-start; gap: 4px; }
 }
 @media (max-width: 1350px) { .model, .power { display: none; } }
-/* From 900px: one row of twelve tracks, each oscillator two of them and each of the six channels one. */
+/* From 900px: one row of eleven tracks, each oscillator two of them and each of the five channels one. */
 @media (min-width: 900px) {
-  .oscgrid { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+  .oscgrid { grid-template-columns: repeat(11, minmax(0, 1fr)); }
   .oscgrid > .osccol.half { grid-column: span 1; }
-  .osccol.half .knobs.tiny { grid-template-columns: repeat(auto-fit, minmax(34px, 1fr)); row-gap: 4px; }
-  .osccol.half .knobs.tiny .knob { width: 34px; }
+  .osccol.half .knobs.tiny { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; }
+  .osccol.half .knobs.tiny .knob { width: 100%; min-width: 0; --d: 22px; }
+  .osccol.half .knobs.tiny .kval { min-width: 0; width: 100%; font-size: 0.46rem; letter-spacing: 0; padding-inline: 0; overflow: hidden; }
+  .osccol.half .knobs.tiny .klabel { font-size: 0.5rem; }
   .osccol.half .bank .brow .hw { min-height: 24px; padding: 4px 3px; gap: 3px; font-size: 0.56rem; letter-spacing: 0.03em; min-width: 0; overflow: hidden; }
   .osccol.half .stepper .lcd, .osccol.half .stepper output { font-size: 0.56rem; letter-spacing: 0.02em; }
   .osccol.half .skipbtn { font-size: 0.56rem; letter-spacing: 0.03em; padding: 5px 3px; gap: 3px; overflow: hidden; white-space: nowrap; }
@@ -948,11 +948,11 @@ button { touch-action: manipulation; }
             <div class="osccol full">
               <div class="oscscope"><canvas id="scopeOsc1" role="img" aria-label="Osc 1 waveform"></canvas></div>
               <div class="bank vstack" data-for="wave" data-label="Osc 1"></div>
-              <div class="msrow" data-mix="osc1"><button type="button" class="hw ms" data-mute="osc1" aria-pressed="false" title="Mute Osc 1">M</button><button type="button" class="hw ms" data-solo="osc1" aria-pressed="false" title="Solo Osc 1: hear only the soloed channels">S</button></div>
               <div class="oscside osc1dim">
                 <div class="knobs tiny">
                   <div class="knob" data-for="pitch1" data-label="PITCH"></div>
                   <div class="knob" data-for="fine1" data-label="FINE"></div>
+                  <div class="msrow" data-mix="osc1"><button type="button" class="hw ms" data-mute="osc1" aria-pressed="false" title="Mute Osc 1">M</button><button type="button" class="hw ms" data-solo="osc1" aria-pressed="false" title="Solo Osc 1: hear only the soloed channels">S</button></div>
                 </div>
                 <div class="knobs tiny">
                   <div class="knob" data-for="vol1" data-label="VOL"></div>
@@ -964,11 +964,11 @@ button { touch-action: manipulation; }
             <div class="osccol full">
               <div class="oscscope"><canvas id="scopeOsc2" role="img" aria-label="Osc 2 waveform"></canvas></div>
               <div class="bank vstack" data-for="wave2" data-label="Osc 2"></div>
-              <div class="msrow" data-mix="osc2"><button type="button" class="hw ms" data-mute="osc2" aria-pressed="false" title="Mute Osc 2">M</button><button type="button" class="hw ms" data-solo="osc2" aria-pressed="false" title="Solo Osc 2: hear only the soloed channels">S</button></div>
               <div class="oscside osc2dim">
                 <div class="knobs tiny">
                   <div class="knob" data-for="pitch2" data-label="PITCH"></div>
                   <div class="knob" data-for="fine2" data-label="FINE"></div>
+                  <div class="msrow" data-mix="osc2"><button type="button" class="hw ms" data-mute="osc2" aria-pressed="false" title="Mute Osc 2">M</button><button type="button" class="hw ms" data-solo="osc2" aria-pressed="false" title="Solo Osc 2: hear only the soloed channels">S</button></div>
                 </div>
                 <div class="knobs tiny">
                   <div class="knob" data-for="vol2" data-label="VOL"></div>
@@ -980,11 +980,11 @@ button { touch-action: manipulation; }
             <div class="osccol full">
               <div class="oscscope"><canvas id="scopeOsc3" role="img" aria-label="Osc 3 waveform"></canvas></div>
               <div class="bank vstack" data-for="wave3" data-label="Osc 3"></div>
-              <div class="msrow" data-mix="osc3"><button type="button" class="hw ms" data-mute="osc3" aria-pressed="false" title="Mute Osc 3">M</button><button type="button" class="hw ms" data-solo="osc3" aria-pressed="false" title="Solo Osc 3: hear only the soloed channels">S</button></div>
               <div class="oscside">
                 <div class="knobs tiny osc3dim">
                   <div class="knob" data-for="pitch3" data-label="PITCH"></div>
                   <div class="knob" data-for="fine3" data-label="FINE"></div>
+                  <div class="msrow" data-mix="osc3"><button type="button" class="hw ms" data-mute="osc3" aria-pressed="false" title="Mute Osc 3">M</button><button type="button" class="hw ms" data-solo="osc3" aria-pressed="false" title="Solo Osc 3: hear only the soloed channels">S</button></div>
                 </div>
                 <div class="knobs tiny osc3dim">
                   <div class="knob" data-for="vol3" data-label="VOL"></div>
@@ -997,23 +997,33 @@ button { touch-action: manipulation; }
             <div class="osccol stack half">
               <div class="oscscope"><canvas id="scopeSub" role="img" aria-label="Sub waveform"></canvas></div>
               <div class="bank vstack" data-for="sub" data-label="Sub"></div>
-              <div class="msrow" data-mix="sub"><button type="button" class="hw ms" data-mute="sub" aria-pressed="false" title="Mute the sub">M</button><button type="button" class="hw ms" data-solo="sub" aria-pressed="false" title="Solo the sub: hear only the soloed channels">S</button></div>
               <div class="bank grid3 subdim subwave" data-for="subWave" data-label="Sub wave"></div>
-              <div class="knobs tiny one"><div class="knob subdim" data-for="subVol" data-label="SUB"></div></div>
+              <div class="chanmix">
+                <div class="knobs tiny"><span class="kgap"></span><span class="kgap"></span><div class="msrow" data-mix="sub"><button type="button" class="hw ms" data-mute="sub" aria-pressed="false" title="Mute the sub">M</button><button type="button" class="hw ms" data-solo="sub" aria-pressed="false" title="Solo the sub: hear only the soloed channels">S</button></div></div>
+                <div class="knobs tiny">
+                  <div class="knob subdim" data-for="subVol" data-label="SUB"></div>
+                  <span class="kgap"></span><span class="kgap"></span>
+                </div>
+              </div>
             </div>
             <div class="osccol stack half">
               <div class="oscscope"><canvas id="scopeNoise" role="img" aria-label="Noise waveform"></canvas></div>
               <div class="bank vstack" data-for="noise" data-label="Noise"></div>
-              <div class="msrow" data-mix="noise"><button type="button" class="hw ms" data-mute="noise" aria-pressed="false" title="Mute the noise">M</button><button type="button" class="hw ms" data-solo="noise" aria-pressed="false" title="Solo the noise: hear only the soloed channels">S</button></div>
-              <div class="knobs tiny one"><div class="knob noisedim" data-for="noiseVol" data-label="NOISE"></div></div>
+              <div class="chanmix">
+                <div class="knobs tiny"><span class="kgap"></span><span class="kgap"></span><div class="msrow" data-mix="noise"><button type="button" class="hw ms" data-mute="noise" aria-pressed="false" title="Mute the noise">M</button><button type="button" class="hw ms" data-solo="noise" aria-pressed="false" title="Solo the noise: hear only the soloed channels">S</button></div></div>
+                <div class="knobs tiny">
+                  <div class="knob noisedim" data-for="noiseVol" data-label="NOISE"></div>
+                  <span class="kgap"></span><span class="kgap"></span>
+                </div>
+              </div>
             </div>
             <div class="osccol stack half">
               <div class="oscscope"><canvas id="scopeDrums" role="img" aria-label="Drums waveform"></canvas></div>
               <div class="bank vstack" data-for="drums" data-label="Drums"></div>
-              <div class="msrow" data-mix="drums"><button type="button" class="hw ms" data-mute="drums" aria-pressed="false" title="Mute the drums">M</button><button type="button" class="hw ms" data-solo="drums" aria-pressed="false" title="Solo the drums: hear only the soloed channels">S</button></div>
-              <div class="oscside drumdim">
-                <div class="stepper kitsel" data-for="kit" data-label="Drum kit"></div>
-                <div class="knobs tiny">
+              <div class="stepper kitsel drumdim" data-for="kit" data-label="Drum kit"></div>
+              <div class="chanmix">
+                <div class="knobs tiny"><span class="kgap"></span><span class="kgap"></span><div class="msrow" data-mix="drums"><button type="button" class="hw ms" data-mute="drums" aria-pressed="false" title="Mute the drums">M</button><button type="button" class="hw ms" data-solo="drums" aria-pressed="false" title="Solo the drums: hear only the soloed channels">S</button></div></div>
+                <div class="knobs tiny drumdim">
                   <div class="knob" data-for="drumVol" data-label="VOL"></div>
                   <div class="knob" data-for="drumPan" data-label="PAN"></div>
                   <div class="knob" data-for="drumSend" data-label="FX"></div>
@@ -1023,25 +1033,29 @@ button { touch-action: manipulation; }
             <div class="osccol stack half">
               <div class="oscscope"><canvas id="scopeBass" role="img" aria-label="Bass waveform"></canvas></div>
               <div class="bank grid2" data-for="bass" data-label="Bass"></div>
-              <div class="msrow" data-mix="bass"><button type="button" class="hw ms" data-mute="bass" aria-pressed="false" title="Mute the bass">M</button><button type="button" class="hw ms" data-solo="bass" aria-pressed="false" title="Solo the bass: hear only the soloed channels">S</button></div>
               <div class="stepper kitsel bassdim" data-for="bassMode" data-label="Notes from"></div>
               <button id="bassOpen" class="hw skipbtn" type="button"><span class="led"></span>Bass…</button>
-              <div class="knobs tiny bassdim">
-                <div class="knob" data-for="bassVol" data-label="VOL"></div>
-                <div class="knob" data-for="bassPan" data-label="PAN"></div>
-                <div class="knob" data-for="bassSend" data-label="FX"></div>
+              <div class="chanmix">
+                <div class="knobs tiny"><span class="kgap"></span><span class="kgap"></span><div class="msrow" data-mix="bass"><button type="button" class="hw ms" data-mute="bass" aria-pressed="false" title="Mute the bass">M</button><button type="button" class="hw ms" data-solo="bass" aria-pressed="false" title="Solo the bass: hear only the soloed channels">S</button></div></div>
+                <div class="knobs tiny bassdim">
+                  <div class="knob" data-for="bassVol" data-label="VOL"></div>
+                  <div class="knob" data-for="bassPan" data-label="PAN"></div>
+                  <div class="knob" data-for="bassSend" data-label="FX"></div>
+                </div>
               </div>
             </div>
             <div class="osccol stack half">
               <div class="oscscope"><canvas id="scopeGm" role="img" aria-label="General MIDI instrument waveform"></canvas></div>
-              <div class="bank grid2" data-for="gm" data-label="GM instrument"></div>
-              <div class="msrow" data-mix="gm"><button type="button" class="hw ms" data-mute="gm" aria-pressed="false" title="Mute the GM instrument">M</button><button type="button" class="hw ms" data-solo="gm" aria-pressed="false" title="Solo the GM instrument: hear only the soloed channels">S</button></div>
-              <div class="stepper kitsel gmdim" data-for="gmInst" data-label="Instrument"></div>
+              <div class="bank grid2" data-for="gm" data-label="Instrument"></div>
+              <div class="stepper kitsel gmdim" data-for="gmInst" data-label="Program"></div>
               <div id="gmStat" class="gmstat gmdim" aria-live="polite"></div>
-              <div class="knobs tiny gmdim">
-                <div class="knob" data-for="gmVol" data-label="VOL"></div>
-                <div class="knob" data-for="gmPan" data-label="PAN"></div>
-                <div class="knob" data-for="gmSend" data-label="FX"></div>
+              <div class="chanmix">
+                <div class="knobs tiny"><span class="kgap"></span><span class="kgap"></span><div class="msrow" data-mix="gm"><button type="button" class="hw ms" data-mute="gm" aria-pressed="false" title="Mute the GM instrument">M</button><button type="button" class="hw ms" data-solo="gm" aria-pressed="false" title="Solo the GM instrument: hear only the soloed channels">S</button></div></div>
+                <div class="knobs tiny gmdim">
+                  <div class="knob" data-for="gmVol" data-label="VOL"></div>
+                  <div class="knob" data-for="gmPan" data-label="PAN"></div>
+                  <div class="knob" data-for="gmSend" data-label="FX"></div>
+                </div>
               </div>
             </div>
           </div>
