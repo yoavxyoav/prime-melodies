@@ -226,6 +226,32 @@ dialog.drawer[open] { animation: slidein 0.18s ease-out; }
 #fdPrev { font-size: 0.82rem; padding: 6px 10px; white-space: normal; text-align: left; word-spacing: 0.35em; overflow-wrap: anywhere; min-height: 2.1em; }
 .fdex { display: flex; flex-wrap: wrap; gap: 6px; }
 .skipbtn { width: 100%; }
+.beattop { display: grid; grid-template-columns: minmax(0, 9rem) minmax(0, 1fr); gap: 10px; align-items: end; }
+.beatgrid { display: grid; grid-template-columns: 1.9rem repeat(16, minmax(0, 1fr)) 1.7rem; gap: 3px; align-items: center; }
+.beatgrid .blab { font: 700 0.66rem var(--display); letter-spacing: 0.06em; color: var(--silk); }
+.beatgrid .blab.ac { color: var(--scr-amber); }
+.beatgrid .bnum { font: 600 0.55rem var(--mono); color: var(--silk-dim); text-align: center; }
+.beatgrid .bnum.out { opacity: 0.3; }
+.beatgrid .st { height: 24px; min-width: 0; padding: 0; border-radius: 3px; cursor: pointer; position: relative; border: 1px solid #08090B;
+  background: var(--g); box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.25); filter: brightness(0.4) saturate(0.7); }
+.beatgrid .st.g0 { --g: #D2452F; } .beatgrid .st.g1 { --g: #E8812D; } .beatgrid .st.g2 { --g: #EBC548; } .beatgrid .st.g3 { --g: #E6E1D3; }
+.beatgrid .st i { position: absolute; left: 50%; top: 4px; width: 6px; height: 6px; margin-left: -3px; border-radius: 50%; background: #3A1410; box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.6); }
+.beatgrid .st.on { filter: none; }
+.beatgrid .st.on i { background: #FF3B24; box-shadow: 0 0 6px 2px rgba(255, 59, 36, 0.75); }
+.beatgrid .st.out { opacity: 0.18; cursor: default; }
+.beatgrid .st.now { outline: 2px solid var(--scr-cyan); outline-offset: 0; }
+.beatgrid .bnum.now { color: var(--scr-cyan); }
+.beatgrid .dice { padding: 0; height: 24px; font-size: 0.95rem; line-height: 1; }
+.beatpages { display: none; gap: 6px; }
+.beatpages .hw.on { color: var(--scr-amber); }
+@media (max-width: 520px) {
+  .beatpages { display: flex; }
+  .beatgrid { grid-template-columns: 1.9rem repeat(8, minmax(0, 1fr)) 1.9rem; }
+  .beatgrid:not(.p2) .h2, .beatgrid.p2 .h1 { display: none; }
+  .beatgrid .st { height: 30px; }
+  .beattop { grid-template-columns: minmax(0, 1fr); }
+}
+body.simple .beatgrid .blab { color: var(--s-text, inherit); }
 .morphwrap { display: grid; justify-items: center; gap: 4px; }
 .morphring { width: min(220px, 70vw); height: auto; display: block; }
 .morphring .track { fill: none; stroke: var(--seam); stroke-width: 6; }
@@ -728,6 +754,7 @@ button { touch-action: manipulation; }
           <button id="shiftOpen" class="hw skipbtn" type="button"><span class="led"></span>Shift beat…</button>
           <button id="swayOpen" class="hw skipbtn" type="button"><span class="led"></span>Sway beat…</button>
           <button id="morphOpen" class="hw skipbtn" type="button"><span class="led"></span>Sound morph…</button>
+          <button id="beatOpen" class="hw skipbtn" type="button"><span class="led"></span>Drum machine…</button>
           <div class="tpose" role="group" aria-label="Transpose">
             <span class="mini">Transpose</span>
             <button type="button" class="hw" data-tp="-12" title="Down an octave">Oct −</button>
@@ -1175,6 +1202,48 @@ button { touch-action: manipulation; }
       <p class="note-text">Osc 3 keeps its own waveform, level and pan, and its PITCH knob still moves the whole line.</p>
     </div>
   </dialog>
+  <dialog id="beatDrawer" class="drawer beatdrawer" aria-labelledby="beatTitle">
+    <div class="dlg">
+      <div class="dlg-head">
+        <h2 id="beatTitle">Drum machine</h2>
+        <div class="dlg-actions"><button id="beatRandom" class="hw" type="button" title="A new random part for every drum">Random</button><button id="beatClose" class="hw" type="button">Close</button></div>
+      </div>
+      <p class="note-text">A drum track of its own, in time with the sequencer but not played by the numbers. Tap a step to switch it on. ⚄ at the end of a row makes a new part for that drum only.</p>
+      <div class="beattop">
+        <div class="bank grid2" data-for="beat" data-label="Drum machine"></div>
+        <div class="stepper" data-for="beatPre" data-label="Pattern"></div>
+      </div>
+      <p id="beatFor" class="note-text"></p>
+      <div class="beatpages" role="group" aria-label="Which steps to show"><button type="button" class="hw on" data-bpage="1">Steps 1–8</button><button type="button" class="hw" data-bpage="2">Steps 9–16</button></div>
+      <div id="beatGrid" class="beatgrid" role="group" aria-label="Drum steps"></div>
+      <div class="patctl">
+        <span class="mini">Steps</span>
+        <button type="button" class="hw" data-blen="-1" aria-label="Fewer steps">−</button>
+        <output id="beatLenOut" class="lcd"></output>
+        <button type="button" class="hw" data-blen="1" aria-label="More steps">+</button>
+        <span class="grow"></span>
+        <button id="beatClear" class="hw" type="button">Clear</button>
+      </div>
+
+      <h3>Timing</h3>
+      <div class="stepper" data-for="beatRate" data-label="Drum steps per note"></div>
+      <p id="beatRateNote" class="note-text"></p>
+      <label class="lcdfield skipchance" for="beatSwing"><span class="mini">Swing <output data-for="beatSwing"></output></span>
+        <input id="beatSwing" type="range" min="0" max="100" step="1" value="0"></label>
+
+      <h3>Mix</h3>
+      <label class="lcdfield skipchance" for="beatVol"><span class="mini">Level <output data-for="beatVol"></output></span>
+        <input id="beatVol" type="range" min="0" max="100" step="1" value="80"></label>
+      <label class="lcdfield skipchance" for="beatSend"><span class="mini">Effects send <output data-for="beatSend"></output></span>
+        <input id="beatSend" type="range" min="0" max="100" step="1" value="30"></label>
+
+      <div hidden>
+        <select id="beat"><option value="off" data-short="OFF">Off</option><option value="on" data-short="ON">On</option></select>
+        <select id="beatPre"></select>
+        <select id="beatRate"><option value="0.5" data-short="½ (EVERY OTHER NOTE)">One every other note</option><option value="1" data-short="1 PER NOTE">One per note</option><option value="2" data-short="2 PER NOTE">Two per note</option><option value="4" data-short="4 PER NOTE">Four per note</option></select>
+      </div>
+    </div>
+  </dialog>
   <dialog id="morphDrawer" class="drawer" aria-labelledby="morphTitle">
     <div class="dlg">
       <div class="dlg-head">
@@ -1550,6 +1619,49 @@ button { touch-action: manipulation; }
   // from DEFAULTS }) that the board travels between, around a circle. morph is how many are in use ("off", "2", "3", "4"),
   // morphTime how long each move takes (sN = N steps, tN = N seconds), morphGlide how much of that time is spent moving.
   Object.assign(state, { morph: "off", morphTime: "s16", morphGlide: 100, morphA: "", morphB: "", morphC: "", morphD: "" });
+  // ---------- drum machine: a TR-808-style step grid, its own drum track ----------
+  // It runs on the sequencer's clock (beatAt is called once per sequencer step, here or from Live's clock),
+  // but its hits come from the grid, not from the numbers. beatPat holds every row as 16 characters ("x" plays),
+  // rows separated by "|", in BEAT_ROWS order; beatLen says how many of the 16 steps loop.
+  const BEAT_ROWS = [
+    ["AC", "Accent: steps lit here hit harder", null], ["BD", "Bass drum", 36], ["SD", "Snare drum", 38], ["LT", "Low tom", 45],
+    ["MT", "Mid tom", 47], ["HT", "High tom", 50], ["RS", "Rim shot", 37], ["CP", "Hand clap", 39], ["CL", "Claves", 75],
+    ["MA", "Maracas", 70], ["CB", "Cowbell", 56], ["CY", "Cymbal", 49], ["OH", "Open hi-hat", 46], ["CH", "Closed hi-hat", 42],
+  ];
+  const BEAT_N = 16;
+  // [label, short label, steps (12 or 16), rows]. Rows left out are empty.
+  const BEAT_PRESETS = {
+    four:    ["Four on the floor", "FOUR ON THE FLOOR", 16, { AC: "x...x...x...x...", BD: "x...x...x...x...", CP: "....x.......x...", OH: "..x...x...x...x." }],
+    rock:    ["Rock", "ROCK", 16, { AC: "....x.......x...", BD: "x.......x.x.....", SD: "....x.......x...", CH: "x.x.x.x.x.x.x.x.", CY: "x..............." }],
+    half:    ["Half-time", "HALF-TIME", 16, { BD: "x.....x...x.....", SD: "........x.......", CH: "x.x.x.x.x.x.x.x." }],
+    disco:   ["Disco", "DISCO", 16, { BD: "x...x...x...x...", SD: "....x.......x...", CH: "x...x...x...x...", OH: "..x...x...x...x." }],
+    boombap: ["Boom bap", "BOOM BAP", 16, { AC: "....x.......x...", BD: "x.........x..x..", SD: "....x.......x...", CH: "x.x.x.x.x.x.x.x." }],
+    funk:    ["Funk", "FUNK", 16, { AC: "....x.......x...", BD: "x.x....x..x.....", SD: "....x..x.x..x..x", CH: "x.x.x.x.x.x.x.x." }],
+    electro: ["Electro", "ELECTRO", 16, { BD: "x.....x...x..x..", CP: "....x.......x...", CH: "x.x.x.x.x.x.x.x.", CB: "......x.......x." }],
+    trap:    ["Trap", "TRAP", 16, { BD: "x......x..x.....", SD: "........x.......", CP: "........x.......", CH: "x.x.x.x.xxx.x.xx" }],
+    dembow:  ["Dembow", "DEMBOW", 16, { BD: "x...x...x...x...", SD: "...x..x....x..x.", CH: "x.x.x.x.x.x.x.x." }],
+    bossa:   ["Bossa nova", "BOSSA NOVA", 16, { BD: "x..xx..xx..xx..x", RS: "x..x..x...x..x..", CH: "x.x.x.x.x.x.x.x." }],
+    breaks:  ["Breakbeat", "BREAKBEAT", 16, { AC: "....x.......x...", BD: "x.x.......xx....", SD: "....x..x.x..x..x", CH: "x.x.x.x.x.x.x.x." }],
+    dnb:     ["Drum and bass", "DRUM + BASS", 16, { BD: "x.........x.....", SD: "....x.......x...", CH: "x.x.x.x.x.x.x...", OH: "..............x." }],
+    shuffle: ["Shuffle (12 steps)", "SHUFFLE · 12", 12, { BD: "x.....x.....", SD: "...x.....x..", CH: "x.xx.xx.xx.x" }],
+    bell:    ["12/8 bell (12 steps)", "12/8 BELL · 12", 12, { BD: "x.....x.....", CB: "x.x.xx.x.x.x", MA: "x..x..x..x..", LT: "....x.....x." }],
+    waltz:   ["Waltz (12 steps)", "WALTZ · 12", 12, { BD: "x...........", SD: "....x...x...", CH: "x.x.x.x.x.x." }],
+    chacha:  ["Cha-cha", "CHA-CHA", 16, { BD: "x.......x.......", CB: "x...x...x...x...", LT: "............x.x.", CH: "x.x.x.x.x.x.x.x." }],
+    son:     ["Son clave", "SON CLAVE", 16, { CL: "x..x..x...x.x...", BD: "x.......x.......", CH: "..x...x...x...x." }],
+    rumba:   ["Rumba clave", "RUMBA CLAVE", 16, { CL: "x..x...x..x.x...", BD: "x.......x.......", MA: "x.x.x.x.x.x.x.x." }],
+    garage:  ["Garage", "GARAGE", 16, { BD: "x......x..x.....", SD: "....x.......x...", CH: "..x...x...x...x.", RS: "...........x...." }],
+    techno:  ["Techno", "TECHNO", 16, { AC: "x...x...x...x...", BD: "x...x...x...x...", CP: "....x.......x...", OH: "..x...x...x...x.", RS: ".......x......x." }],
+    miami:   ["Miami bass", "MIAMI BASS", 16, { BD: "x..x......x..x..", CP: "....x.......x...", CH: "xxxxxxxxxxxxxxxx" }],
+  };
+  const beatPack = rows => BEAT_ROWS.map(([id]) => (rows[id] || "").padEnd(BEAT_N, ".").slice(0, BEAT_N)).join("|");
+  { // the pattern list is built from BEAT_PRESETS, before the panel's steppers copy it
+    const sel = document.getElementById("beatPre");
+    if (sel) sel.innerHTML = Object.entries(BEAT_PRESETS).map(([k, [name, short]]) => `<option value="${k}" data-short="${short}">${name}</option>`).join("") +
+      `<option value="custom" data-short="YOUR OWN">Your own</option>`;
+  }
+  // Drum machine: beat on/off, the pattern it came from (or "custom"), the grid, how many steps loop, drum steps per
+  // sequencer step, swing (0-100: how late the off steps come), and its own level and effects send.
+  Object.assign(state, { beat: "off", beatPre: "rock", beatPat: beatPack(BEAT_PRESETS.rock[3]), beatLen: 16, beatRate: "2", beatSwing: 0, beatVol: 80, beatSend: 30 });
   const DEFAULTS = Object.freeze({ ...state }); // a patch only needs the keys it changes
   const KEYS = Object.keys(state);
 
@@ -1571,7 +1683,7 @@ button { touch-action: manipulation; }
     pitch2: v => `${v > 0 ? "+" : ""}${v} ST`, fine2: v => `${v > 0 ? "+" : ""}${v} CT`,
     pitch1: v => `${v > 0 ? "+" : ""}${v} ST`, fine1: v => `${v > 0 ? "+" : ""}${v} CT`,
     drumVol: v => `${v}%`, drumSend: v => `${v}%`, gmVol: v => `${v}%`, gmSend: v => `${v}%`, gmPan: v => (v === 0 ? "C" : v < 0 ? `L${-v}` : `R${v}`), drumPan: v => (v === 0 ? "C" : v < 0 ? `L${-v}` : `R${v}`),
-    vol3: pct, send3: pct, subVol: pct, noiseVol: pct, morphGlide: pct, pan3: v => (v === 0 ? "C" : v < 0 ? `L${-v}` : `R${v}`),
+    vol3: pct, send3: pct, subVol: pct, noiseVol: pct, morphGlide: pct, beatSwing: pct, beatVol: pct, beatSend: pct, pan3: v => (v === 0 ? "C" : v < 0 ? `L${-v}` : `R${v}`),
     pitch3: v => `${v > 0 ? "+" : ""}${v} ST`, fine3: v => `${v > 0 ? "+" : ""}${v} CT`,
   };
 
@@ -2659,7 +2771,7 @@ button { touch-action: manipulation; }
   }
   function applyAudioState() {
     if (!ctx) return;
-    updateDrumChain(); updateGmChain();
+    updateDrumChain(); updateGmChain(); updateBeatChain();
     master.gain.setTargetAtTime(volGain(), ctx.currentTime, 0.02);
     FX_KEYS.forEach(buildFx);
     [0, 1].forEach(i => { lfos[i].osc.type = lfoKey(i, "shape"); lfos[i].osc.frequency.value = lfoHz(lfoKey(i, "rate")); anchorLfo(i); routeLfo(i); });
@@ -2694,6 +2806,8 @@ button { touch-action: manipulation; }
     const gmTap = ctx.createAnalyser(); gmTap.fftSize = 1024; gmBus.connect(gmTap); addScope($("scopeGm"), gmTap);
     if (gmOn()) loadGm(state.gmInst);
     const drumTap = ctx.createAnalyser(); drumTap.fftSize = 1024; drumBus.connect(drumTap); addScope($("scopeDrums"), drumTap);
+    beatBus = ctx.createGain(); beatFx = ctx.createGain(); beatDry = ctx.createGain(); // the drum machine: level, then effects or dry
+    beatBus.connect(beatFx).connect(fxIn); beatBus.connect(beatDry).connect(dryIn); beatBus.connect(drumTap);
     if (sync.out) applyOutput();
     [0, 1].forEach(i => {
       const osc = ctx.createOscillator(), g = {};
@@ -2741,7 +2855,7 @@ button { touch-action: manipulation; }
       f.type = filter[0]; f.frequency.value = filter[1]; f.Q.value = filter[2] || 0.7;
       node.connect(f); node = f;
     }
-    node.connect(g).connect(drumBus);
+    node.connect(g).connect(drumOut || drumBus); // the drum machine borrows these voices with its own bus (see beatHit)
   }
   function tone(t, f0, f1, sweep, dur, gain, type = "sine", filter) {
     const o = ctx.createOscillator();
@@ -3171,6 +3285,7 @@ button { touch-action: manipulation; }
   function schedule() {
     while (nextTime < ctx.currentTime + 0.12) {
       const spb = 60 / state.tempo / (1 + 0.5 * modAt("tempo", nextTime)); // a tempo mod swings between half and 1.5× speed
+      beatAt(nextTime, spb);
       if (!playStepAt(nextTime, spb)) { stop(); return; }
       nextTime += spb;
     }
@@ -3323,7 +3438,7 @@ button { touch-action: manipulation; }
   function restart() {
     stop();
     stream = makeStream(1); stream2 = seq2On() ? makeStream(2) : null; stepCounts = { 1: 0, 2: 0 };
-    morphPos = 0; morphLast = null;
+    morphPos = 0; morphLast = null; beatPos = 0; beatHalf = 0; beatMarks.length = 0;
     history.length = 0; preview = false; lastTermShown = null;
     play();
   }
@@ -3459,6 +3574,7 @@ button { touch-action: manipulation; }
     syncFormula();
     syncText();
     if ($("skipStrip")) drawSkip();
+    drawBeat(); $("morphOpen").querySelector(".led").classList.toggle("on", morphCount() >= 2);
     if ($("shiftStrip")) drawShift();
     if ($("swayStrip")) drawSway();
     if ($("cpFor")) drawCp();
@@ -3772,7 +3888,7 @@ button { touch-action: manipulation; }
       }
       if (changed) { showCurrent(current); draw(); }
     }
-    morphTick();
+    morphTick(); beatShow();
     showMods();
     requestAnimationFrame(frame);
   }
@@ -3815,6 +3931,10 @@ button { touch-action: manipulation; }
         break;
       case "cpMode": case "cpSide": case "cpInt": case "cpEvery": case "cpLag": drawCp(); if (!playing) loadPreview(); break;
       case "morph": morphStart(); drawMorph(); break;
+      case "beat": drawBeat(); break;
+      case "beatPre": if (state.beatPre !== "custom") loadBeatPreset(state.beatPre); break;
+      case "beatRate": beatHalf = 0; drawBeat(); break;
+      case "beatVol": case "beatSend": updateBeatChain(); break;
       case "morphTime": case "morphGlide": drawMorph(); break;
       case "morphA": case "morphB": case "morphC": case "morphD": morphCache.clear(); drawMorph(); break;
       case "dlyType": buildFx("dly"); updateDelayTime(); syncAll(); break;
@@ -3890,7 +4010,7 @@ button { touch-action: manipulation; }
 
   // ---------- memory: sounds, patterns and patches (a patch is the whole board). Saved ones live in localStorage. ----------
   const PATTERN_KEYS = ["skipMode", "skipProb", "skipPat", "skipX", "skipY", "skipGold", "shiftProb", "shiftPat", "shiftX", "shiftY", "shiftGold", "shiftSize", "shiftUnit", "shiftDist", "shiftDir", "swayProb", "swayPat", "swayX", "swayY", "swayGold", "swayVol", "swayPan", "swayPanDir", "source", "text", "formula", "start", "transpose", "mode", "scale", "dir", "voices", "octaves", "tempo"];
-  const SOUND_KEYS = KEYS.filter(k => !PATTERN_KEYS.includes(k) && k !== "vol" && k !== "seq2" && !k.startsWith("s2") && !k.startsWith("cp") && !k.startsWith("morph"));
+  const SOUND_KEYS = KEYS.filter(k => !PATTERN_KEYS.includes(k) && k !== "vol" && k !== "seq2" && !k.startsWith("s2") && !k.startsWith("cp") && !k.startsWith("morph") && !k.startsWith("beat"));
   // Factory sounds and patterns list only what differs from DEFAULTS.
   const FACTORY_SOUNDS = {
     "Soft triangle":  {},
@@ -4152,7 +4272,7 @@ button { touch-action: manipulation; }
     showMem(kind);
   }
   function markEdited(k) {
-    const kinds = k === "vol" || k === "seq2" || k.startsWith("cp") || k.startsWith("morph") ? ["patch"] : PATTERN_KEYS.includes(k) ? ["pattern", "patch"] : ["sound", "patch"];
+    const kinds = k === "vol" || k === "seq2" || k.startsWith("cp") || k.startsWith("morph") || k.startsWith("beat") ? ["patch"] : PATTERN_KEYS.includes(k) ? ["pattern", "patch"] : ["sound", "patch"];
     kinds.forEach(kind => { const m = MEM[kind]; if (m.loaded && !m.edited) { m.edited = true; showMem(kind); } });
   }
 
@@ -4289,6 +4409,7 @@ button { touch-action: manipulation; }
       ...(chance(0.35) ? skipVals() : {}), ...(chance(0.3) ? shiftVals() : {}), ...(chance(0.3) ? swayVals() : {}),
       vol: state.vol,
       morph: "off", morphTime: state.morphTime, morphGlide: state.morphGlide, morphA: state.morphA, morphB: state.morphB, morphC: state.morphC, morphD: state.morphD,
+      ...Object.fromEntries(KEYS.filter(k => k.startsWith("beat")).map(k => [k, state[k]])), // the drum machine stays as it is
     });
     return v;
   }
@@ -4650,6 +4771,161 @@ button { touch-action: manipulation; }
       if (item) setSlot(+sel.dataset.mpick, packSound(sel.value.slice(2), Object.fromEntries(SOUND_KEYS.map(k => [k, soundVal(item, k)]))));
     });
     drawMorph();
+  }
+
+  function beatRows() { // always BEAT_ROWS.length rows of BEAT_N steps, whatever the saved string looks like
+    const parts = String(state.beatPat || "").split("|");
+    return BEAT_ROWS.map((_, r) => (parts[r] || "").replace(/[^x.]/g, ".").padEnd(BEAT_N, ".").slice(0, BEAT_N));
+  }
+  const beatLenNow = () => Math.min(BEAT_N, Math.max(2, Math.round(state.beatLen) || BEAT_N));
+  const beatOn = () => state.beat === "on";
+
+  // ----- playing -----
+  let beatPos = 0, beatHalf = 0, beatBus = null, beatFx = null, beatDry = null, drumOut = null;
+  const beatMarks = []; // [audio time, step] for the playhead in the drawer
+  function updateBeatChain() {
+    if (!ctx || !beatBus) return;
+    const t = ctx.currentTime, send = state.beatSend / 100;
+    beatBus.gain.setTargetAtTime(0.9 * state.beatVol / 100, t, 0.02);
+    beatFx.gain.setTargetAtTime(send, t, 0.02); beatDry.gain.setTargetAtTime(1 - send, t, 0.02);
+  }
+  function beatHit(pos, t) {
+    const rows = beatRows(), s = pos % beatLenNow(), v = rows[0][s] === "x" ? 1 : 0.72;
+    drumOut = beatBus;
+    try { BEAT_ROWS.forEach(([, , key], r) => { if (key && rows[r][s] === "x") GM[key][2](t, v); }); }
+    finally { drumOut = null; }
+    beatMarks.push([t, s]);
+    if (beatMarks.length > 64) beatMarks.splice(0, beatMarks.length - 64);
+  }
+  // One sequencer step, starting at t and lasting spb seconds: ½, 1, 2 or 4 drum steps, the odd ones late by the swing.
+  function beatAt(t, spb) {
+    if (!beatOn() || !beatBus) return;
+    const rate = +state.beatRate || 2;
+    if (rate < 1) { if (beatHalf++ % 2 === 0) beatHit(beatPos++, t); return; }
+    const d = spb / rate;
+    for (let k = 0; k < rate; k++) {
+      const late = beatPos % 2 ? d * 0.5 * state.beatSwing / 100 : 0;
+      beatHit(beatPos++, t + k * d + late);
+    }
+  }
+  function beatShow() {
+    if (!$("beatDrawer").open) return;
+    let s = -1;
+    if (ctx && playing && beatOn()) for (const [t, st] of beatMarks) { if (t <= ctx.currentTime) s = st; else break; }
+    if (s === beatShow.last) return;
+    beatShow.last = s;
+    $("beatGrid").querySelectorAll(".now").forEach(b => b.classList.remove("now"));
+    if (s >= 0) $("beatGrid").querySelectorAll(`[data-s="${s}"]`).forEach(b => b.classList.add("now"));
+  }
+
+  // ----- random parts: each drum has its own habits, so a random kit still grooves -----
+  function beatRandomRow(r, len) {
+    const id = BEAT_ROWS[r][0], ch = p => (Math.random() < p ? "x" : ".");
+    const at = s => (s % 4 === 0 ? 0 : s % 2 === 0 ? 1 : 2); // 0 on the beat, 1 on the "and", 2 in between
+    const row = Array.from({ length: len }, (_, s) => {
+      const k = at(s), back = len === 12 ? s % 6 === 3 : s % 8 === 4;
+      switch (id) {
+        case "AC": return ch(k === 0 ? 0.35 : 0.05);
+        case "BD": return s === 0 ? "x" : ch([0.45, 0.25, 0.12][k]);
+        case "SD": return back ? ch(0.9) : ch(k === 2 ? 0.08 : 0.05);
+        case "CP": return back ? ch(0.5) : ".";
+        case "LT": case "MT": case "HT": return ch(s >= len - 4 ? 0.22 : 0.04);
+        case "RS": case "CL": return ch([0.15, 0.2, 0.1][k]);
+        case "MA": return ch(0.35);
+        case "CB": return ch([0.25, 0.2, 0.05][k]);
+        case "CY": return s === 0 ? ch(0.35) : ".";
+        case "OH": return ch(k === 1 ? 0.3 : 0.02);
+        default: return "."; // CH: drawn below from a feel
+      }
+    });
+    if (id === "CH") {
+      const feel = Math.floor(Math.random() * 3); // 8ths, 16ths or off-beats
+      for (let s = 0; s < len; s++) row[s] = (feel === 0 ? s % 2 === 0 : feel === 1 ? true : at(s) === 1) && Math.random() > 0.1 ? "x" : ".";
+    }
+    if (["CB", "CL", "MA", "RS"].includes(id) && Math.random() < 0.55) row.fill("."); // the colours sit out about half the time
+    if (["LT", "MT", "HT"].includes(id) && Math.random() < 0.4) row.fill(".");
+    if (["CP", "CY", "OH"].includes(id) && Math.random() < 0.35) row.fill(".");
+    return row.join("").padEnd(BEAT_N, ".");
+  }
+  function setBeat(vals) {
+    Object.entries(vals).forEach(([k, v]) => { state[k] = v; if ($(k)) $(k).value = v; });
+    markEdited("beat"); touched(); drawBeat();
+  }
+  // The hi-hats share a pedal: a closed hat on a step silences the open one, as on the real machine.
+  const chokeHats = rows => { const oh = BEAT_ROWS.findIndex(r => r[0] === "OH"), chh = BEAT_ROWS.findIndex(r => r[0] === "CH");
+    rows[oh] = [...rows[oh]].map((c, s) => (rows[chh][s] === "x" ? "." : c)).join(""); return rows; };
+  function beatRandomAll() {
+    const len = beatLenNow();
+    let rows;
+    do rows = BEAT_ROWS.map((_, r) => beatRandomRow(r, len)); while (rows.slice(1).every(x => !x.includes("x")));
+    setBeat({ beatPat: chokeHats(rows).join("|"), beatPre: "custom", ...(beatOn() ? {} : { beat: "on" }) });
+    syncAll();
+  }
+  function beatRandomOne(r) {
+    const rows = beatRows();
+    rows[r] = beatRandomRow(r, beatLenNow());
+    setBeat({ beatPat: rows.join("|"), beatPre: "custom" });
+  }
+  function loadBeatPreset(k) {
+    const p = BEAT_PRESETS[k];
+    if (!p) return;
+    state.beatPat = beatPack(p[3]); state.beatLen = p[2];
+    beatPos = 0; beatHalf = 0;
+    drawBeat();
+  }
+
+  // ----- the drawer -----
+  function buildBeatGrid() {
+    const half = s => (s < 8 ? "h1" : "h2");
+    let h = `<span class="blab"></span>` + Array.from({ length: BEAT_N }, (_, s) => `<span class="bnum ${half(s)}" data-s="${s}">${s + 1}</span>`).join("") + `<span></span>`;
+    BEAT_ROWS.forEach(([id, name], r) => {
+      h += `<span class="blab${r ? "" : " ac"}" title="${name}">${id}</span>` +
+        Array.from({ length: BEAT_N }, (_, s) => `<button type="button" class="st g${Math.floor(s / 4)} ${half(s)}" data-r="${r}" data-s="${s}" aria-label="${name}, step ${s + 1}"><i></i></button>`).join("") +
+        `<button type="button" class="hw dice" data-dice="${r}" title="A new random part for the ${name.split(":")[0].toLowerCase()} only" aria-label="Random ${name.split(":")[0]}">⚄</button>`;
+    });
+    $("beatGrid").innerHTML = h;
+  }
+  function drawBeat() {
+    $("beatOpen").querySelector(".led").classList.toggle("on", beatOn());
+    if (!$("beatGrid").firstChild) return;
+    const rows = beatRows(), len = beatLenNow();
+    $("beatGrid").querySelectorAll("button.st").forEach(b => {
+      const r = +b.dataset.r, s = +b.dataset.s, on = rows[r][s] === "x";
+      b.classList.toggle("on", on); b.classList.toggle("out", s >= len);
+      b.setAttribute("aria-pressed", String(on));
+    });
+    $("beatGrid").querySelectorAll(".bnum").forEach(n => n.classList.toggle("out", +n.dataset.s >= len));
+    $("beatLenOut").textContent = len;
+    const rate = +state.beatRate || 2, bar = len / rate * 60 / state.tempo;
+    $("beatRateNote").textContent = `At ${state.tempo} notes a minute, one time round the ${len} steps takes ${bar.toFixed(1)} s` +
+      (len === 16 && rate >= 1 ? ` (${Math.round(60 / (bar / 4))} BPM in 4/4).` : ".");
+    $("beatFor").textContent = beatOn() ? "" : "Off: switch it on to hear it.";
+    beatShow.last = undefined;
+  }
+  function initBeat() {
+    buildBeatGrid();
+    $("beatOpen").addEventListener("click", () => { $("beatDrawer").showModal(); drawBeat(); });
+    $("beatClose").addEventListener("click", () => $("beatDrawer").close());
+    $("beatRandom").addEventListener("click", beatRandomAll);
+    $("beatGrid").addEventListener("click", e => {
+      const b = e.target.closest("button.st"), d = e.target.closest("button[data-dice]");
+      if (d) { beatRandomOne(+d.dataset.dice); return; }
+      if (!b || b.classList.contains("out")) return;
+      const rows = beatRows(), r = +b.dataset.r, s = +b.dataset.s;
+      rows[r] = rows[r].slice(0, s) + (rows[r][s] === "x" ? "." : "x") + rows[r].slice(s + 1);
+      setBeat({ beatPat: rows.join("|"), beatPre: "custom" });
+      $("beatPre").dispatchEvent(new Event("change")); // the pattern list now reads "your own"
+    });
+    document.querySelectorAll("[data-blen]").forEach(b => b.addEventListener("click", () => {
+      const n = Math.min(BEAT_N, Math.max(2, beatLenNow() + +b.dataset.blen));
+      if (n !== beatLenNow()) setBeat({ beatLen: n });
+    }));
+    $("beatClear").addEventListener("click", () => { setBeat({ beatPat: beatPack({}), beatPre: "custom" }); syncAll(); });
+    document.querySelectorAll("[data-bpage]").forEach(b => b.addEventListener("click", () => {
+      $("beatGrid").classList.toggle("p2", b.dataset.bpage === "2");
+      document.querySelectorAll("[data-bpage]").forEach(x => x.classList.toggle("on", x === b));
+    }));
+    drawBeat();
   }
 
   // ---------- every X / every Y as one 10 × 10 grid: a column picks X, a row picks Y, one tap sets both ----------
@@ -5253,7 +5529,7 @@ button { touch-action: manipulation; }
     if (st === 0xFA || st === 0xFB) { // start, continue
       if (!ctx) { syncSay("Live started, but click Play here once first (browsers only allow sound after a click)."); return; }
       ticks = 0;
-      if (st === 0xFA) { stream = makeStream(1); stream2 = seq2On() ? makeStream(2) : null; stepCounts = { 1: 0, 2: 0 }; history.length = 0; lastTermShown = null; }
+      if (st === 0xFA) { beatPos = 0; beatHalf = 0; stream = makeStream(1); stream2 = seq2On() ? makeStream(2) : null; stepCounts = { 1: 0, 2: 0 }; history.length = 0; lastTermShown = null; }
       play();
       return;
     }
@@ -5264,7 +5540,9 @@ button { touch-action: manipulation; }
     const every = 24 / sync.spb;
     if (ticks % every === 0 && playing && ctx && stream && tickMs) {
       const late = Math.max(0, (performance.now() - e.timeStamp) / 1000);
-      if (!playStepAt(ctx.currentTime + Math.max(0.01, 0.05 - late), (tickMs * every) / 1000)) stop();
+      const at = ctx.currentTime + Math.max(0.01, 0.05 - late);
+      beatAt(at, (tickMs * every) / 1000);
+      if (!playStepAt(at, (tickMs * every) / 1000)) stop();
     }
     if (ticks % 24 === 0 && tickMs) {
       const bpm = 60000 / (tickMs * 24);
@@ -5394,7 +5672,7 @@ button { touch-action: manipulation; }
   buildControls();
   initKnobs(); initSteppers(); initBanks(); initOutputs();
   $("oeisList").innerHTML = Object.values(OEIS).map(q => `<li><a href="https://oeis.org/${q.a}" target="_blank" rel="noopener">${q.a}</a> <b>${q.label}:</b> ${q.info}</li>`).join("");
-  wireSettings(); wireDialogs(); initFormula(); initText(); initTranspose(); initSettings(); initSeq(); initTargets(); ["skip", "shift", "sway"].forEach(initXY); initSkip(); initShift(); initSway(); initCp(); initMorph(); initUndo(); initDock(); initView();
+  wireSettings(); wireDialogs(); initFormula(); initText(); initTranspose(); initSettings(); initSeq(); initTargets(); ["skip", "shift", "sway"].forEach(initXY); initSkip(); initShift(); initSway(); initCp(); initMorph(); initBeat(); initUndo(); initDock(); initView();
   initMemory();
   buildKeyboard();
   updateHint();
