@@ -276,6 +276,8 @@ dialog.drawer[open] { animation: slidein 0.18s ease-out; }
 .bfxtabs.prtabs { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .prtabs .hw { font-size: 0.62rem; padding: 5px 3px; }
 .prpanel { display: grid; gap: 6px; }
+.prrec.on { color: #FF4A3D; box-shadow: inset 0 0 0 1px #FF4A3D; }
+.prrec.on .led { background: #FF3B24; box-shadow: 0 0 6px 2px rgba(255, 59, 36, 0.75); }
 .prpanel[hidden] { display: none; }
 .prdrawer .beattop { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); }
 #prEd { --rh: 11px; }
@@ -1231,6 +1233,13 @@ button { touch-action: manipulation; }
         <label class="lcdfield" for="midiCc2"><span class="mini">Mod 2 sends CC</span><select id="midiCc2" data-cc="cc2"></select></label>
       </div>
       <div id="midiMsg" class="msg" role="status"></div>
+      <h3>MIDI in</h3>
+      <p>Play Prime Melodies from a MIDI keyboard or controller (Chrome, Edge or Firefox). Each key plays the board the way the on-screen keyboard does, and holds for as long as you hold it. To record, open the piano roll, pick a channel and press Record.</p>
+      <div class="dlg-actions start"><button id="midiInFind" class="hw" type="button">Find MIDI devices</button></div>
+      <div class="setgrid">
+        <label class="lcdfield" for="midiIn"><span class="mini">Keyboard</span><select id="midiIn"><option value="">Off</option></select></label>
+      </div>
+      <div id="midiInMsg" class="msg" role="status"></div>
       <h3>Your saved sounds, patterns and patches</h3>
       <p>Save all of them to a file, to back them up or to move them to another browser or computer. Importing adds the file's items to yours; one with the same name as yours replaces it.</p>
       <div class="dlg-actions start">
@@ -1373,7 +1382,8 @@ button { touch-action: manipulation; }
       </div>
       <div id="prEd" class="proll" role="group" aria-label="Piano roll"></div>
       <p class="note-text">Click to add a note and drag right to make it longer. Click a note to take it out. Lighter rows are in the scale.</p>
-      <div class="patctl"><span class="grow"></span><button id="prClear" class="hw" type="button">Clear this part</button></div>
+      <div class="patctl"><button id="prRec" class="hw prrec" type="button" aria-pressed="false" title="Record notes from a MIDI keyboard or the on-screen keys into this part"><span class="led"></span>Record</button><span class="grow"></span><button id="prClear" class="hw" type="button">Clear this part</button></div>
+      <p id="prRecMsg" class="note-text" role="status"></p>
       <div class="beattop prtop"><div class="bank grid3" data-for="prLen" data-label="Length"></div><div class="stepper" data-for="prRate" data-label="Steps per note"></div></div>
       <div hidden>
         <select id="pr1"><option value="off" data-short="SEQUENCER">The sequencer</option><option value="on" data-short="PIANO ROLL">The piano roll</option></select><input id="prPart1" type="hidden" value=""><select id="pr2"><option value="off" data-short="SEQUENCER">The sequencer</option><option value="on" data-short="PIANO ROLL">The piano roll</option></select><input id="prPart2" type="hidden" value=""><select id="pr3"><option value="off" data-short="SEQUENCER">The sequencer</option><option value="on" data-short="PIANO ROLL">The piano roll</option></select><input id="prPart3" type="hidden" value=""><select id="prDrums"><option value="off" data-short="SEQUENCER">The sequencer</option><option value="on" data-short="PIANO ROLL">The piano roll</option></select><input id="prPartDrums" type="hidden" value=""><select id="prGm"><option value="off" data-short="SEQUENCER">The sequencer</option><option value="on" data-short="PIANO ROLL">The piano roll</option></select><input id="prPartGm" type="hidden" value="">
@@ -3160,6 +3170,7 @@ button { touch-action: manipulation; }
     g.gain.exponentialRampToValueAtTime(0.0001, t + gate + rel);
     src.connect(g).connect(gmBus);
     src.start(t); src.stop(t + gate + rel + 0.02);
+    if (liveVoices) liveVoices.push({ o: src, g, R: rel });
   }
   function updateGmChain() {
     if (!ctx || !gmBus) return;
@@ -3530,6 +3541,7 @@ button { touch-action: manipulation; }
     o.onended = () => links.forEach(([node, param]) => { try { node.disconnect(param); } catch { /* already disconnected */ } });
     if (noise) o.start(t, Math.random() * 1.5); else o.start(t);
     o.stop(t + gate + R + 0.03);
+    if (liveVoices) liveVoices.push({ o, g, R }); // a held key lets go of it on note off
   }
   const quietFor = w => {
     if (w.startsWith("mix:")) { const [, a, b, e] = w.split(":"); return quietFor(a) + (quietFor(b) - quietFor(a)) * +e; }
@@ -3570,8 +3582,9 @@ button { touch-action: manipulation; }
   // sub: whether this note also gets the sub oscillator and the noise (only the lowest note of a chord does).
   // sw: the step's sway ({ g, pan }), or nothing.
   // A channel set to the piano roll hears only its part: prNow names the channel a part is playing right now.
-  let prNow = null;
-  const hears = ch => (prNow ? prNow === ch : state["pr" + ch] !== "on");
+  // "live" (a key held on a MIDI keyboard) plays every channel.
+  let prNow = null, liveVoices = null;
+  const hears = ch => (prNow === "live" ? true : prNow ? prNow === ch : state["pr" + ch] !== "on");
   function playNote(semi, t, stepDur, accent, voiceScale, base = baseShift(), which = 0, sub = true, sw = null) {
     const vel = (accent ? 0.32 : 0.2) * voiceScale * (1 + 0.8 * modAt("velocity", t)) * (sw ? sw.g : 1);
     const gate = Math.max(0.02, stepDur * GATE * Math.pow(2, 1.5 * modAt("gate", t)));
@@ -3946,6 +3959,7 @@ button { touch-action: manipulation; }
   function stop() {
     clearInterval(timer); timer = null;
     bassLetGo();
+    if (prRecording && $("prRec")) setRecording(false);
     midiPanic();
     queue.length = 0;
     if (playing && sync.mode === "lead") sendMidi([0xFC]); // stop
@@ -4533,6 +4547,8 @@ button { touch-action: manipulation; }
       if (!key) return;
       ensureAudio(); ctx.resume();
       playNote(+key.dataset.semi, ctx.currentTime + 0.01, 0.45, false, 1, baseShift(), seq2On() ? 1 : 0);
+      const n = 60 + +key.dataset.semi + baseShift() + state.transpose;
+      prRecOn(n, ctx.currentTime + 0.01); prRecOff(n, ctx.currentTime + 0.01);
       key.classList.add("on");
       setTimeout(() => key.classList.remove("on"), 260);
     };
@@ -5492,7 +5508,7 @@ button { touch-action: manipulation; }
     });
   }
   function prAt(t, spb) {
-    if (!PR_CH.some(c => state["pr" + c] === "on") || !ctx) return;
+    if ((!PR_CH.some(c => state["pr" + c] === "on") && !prRecording) || !ctx) return;
     const rate = +state.prRate || 2;
     if (rate < 1) { if (prHalf++ % 2 === 0) prStep(prPos++, t, spb * 2); return; }
     const d = spb / rate;
@@ -5527,8 +5543,82 @@ button { touch-action: manipulation; }
     $("prClose").addEventListener("click", () => $("prDrawer").close());
     $("prMax").addEventListener("click", () => drawerFull($("prDrawer"), $("prMax"), !$("prDrawer").classList.contains("max")));
     $("prDrawer").addEventListener("close", () => drawerFull($("prDrawer"), $("prMax"), false));
-    document.querySelector(".prtabs").addEventListener("click", e => { const b = e.target.closest("[data-prtab]"); if (b) { prTab = b.dataset.prtab; drawPr(); } });
+    document.querySelector(".prtabs").addEventListener("click", e => { const b = e.target.closest("[data-prtab]"); if (b) { prTab = b.dataset.prtab; drawPr(); if (prRecording) setRecording(true); } });
+    $("prRec").addEventListener("click", () => setRecording(!prRecording));
+    $("prDrawer").addEventListener("close", () => { if (prRecording) setRecording(false); });
     $("prClear").addEventListener("click", () => { const k = "prPart" + prTab; state[k] = ""; $(k).value = ""; markEdited(k); touched(); drawPr(); });
+  }
+
+  // ---------- live notes from a MIDI keyboard, and recording them into the piano roll ----------
+  const liveHeld = new Map(); // MIDI note -> { voices, t }
+  function liveOn(note, vel) {
+    ensureAudio(); ctx.resume();
+    if (liveHeld.has(note)) liveOff(note);
+    const t = ctx.currentTime + 0.005;
+    liveVoices = []; prNow = "live";
+    try { playNote(note - 60 - state.transpose, t, 30, vel >= 100, 1, 0, seq2On() ? 1 : 0); }
+    finally { prNow = null; }
+    liveHeld.set(note, { voices: liveVoices, t });
+    liveVoices = null;
+    prRecOn(note, t);
+  }
+  function liveOff(note) {
+    const h = liveHeld.get(note);
+    if (!h || !ctx) return;
+    liveHeld.delete(note);
+    const t = Math.max(ctx.currentTime, h.t + 0.02);
+    h.voices.forEach(({ o, g, R }) => {
+      const p = g.gain;
+      if (p.cancelAndHoldAtTime) p.cancelAndHoldAtTime(t); else p.cancelScheduledValues(t);
+      p.setTargetAtTime(0, t, Math.max(0.005, R / 4));
+      try { o.stop(t + R * 1.5 + 0.05); } catch { /* already stopping */ }
+    });
+    prRecOff(note, t);
+  }
+  function liveAllOff() { [...liveHeld.keys()].forEach(liveOff); }
+  // Recording: a note goes into the open channel's part at the piano roll step nearest to when it was played.
+  let prRecording = false;
+  const recHeld = new Map(); // MIDI note -> { tab, s, p }
+  function prStepAt(t) {
+    let a = null, b = null;
+    for (const m of prMarks) { if (m[0] <= t + 0.001) a = m; else { b = m; break; } }
+    if (!a) return b ? b[1] : -1;
+    return b && b[0] - t < t - a[0] ? b[1] : a[1];
+  }
+  function prRecRow(tab, note) {
+    if (tab === "Drums") return KITS[state.kit].keys.indexOf(note);
+    const p = note - 60 - state.transpose - PR_LOW;
+    return p >= 0 && p < PR_ROWS ? p : -1;
+  }
+  function prRecSave(tab, fn) {
+    const k = "prPart" + tab, len = +state.prLen || 32, list = fn(rollParse(state[k], len, prRows(tab)));
+    state[k] = rollPack(list); $(k).value = state[k]; markEdited(k); touched();
+    if ($("prDrawer").open && tab === prTab) prEd.draw();
+  }
+  function prRecOn(note, t) {
+    if (!prRecording || !playing) return;
+    const tab = prTab, s0 = prStepAt(t), p = prRecRow(tab, note);
+    if (s0 < 0 || p < 0) return;
+    recHeld.set(note, { tab, s: s0, p });
+    prRecSave(tab, list => list.filter(n => !(n.s === s0 && n.p === p)).concat({ s: s0, p, l: 1 }));
+  }
+  function prRecOff(note, t) {
+    const r = recHeld.get(note);
+    if (!r) return;
+    recHeld.delete(note);
+    const len = +state.prLen || 32, e = prStepAt(t);
+    const l = e < 0 ? 1 : Math.max(1, Math.min(len - r.s, ((e - r.s + len) % len) || 1));
+    prRecSave(r.tab, list => list.map(n => (n.s === r.s && n.p === r.p ? { ...n, l } : n)));
+  }
+  function setRecording(on) {
+    prRecording = on;
+    $("prRec").setAttribute("aria-pressed", String(on));
+    $("prRec").classList.toggle("on", on);
+    if (on) {
+      if (state["pr" + prTab] !== "on") setCtl("pr" + prTab, "on"); // what is recorded plays back on the next time round
+      if (!playing) play();
+    }
+    $("prRecMsg").textContent = on ? `Recording into ${document.querySelector(`[data-prtab="${prTab}"]`).textContent.trim()}: play a MIDI keyboard or the keys below. Notes land on the nearest step.` : "";
   }
 
   // ---------- bass ----------
@@ -6791,6 +6881,7 @@ button { touch-action: manipulation; }
   ["ch_mel", "ch_seq2", "ch_cp", "ch_drum"].forEach((k, i) => { if (!Number.isInteger(sync[k]) || sync[k] < 0 || sync[k] > 16) sync[k] = [1, 2, 3, 10][i]; });
   ["cc1", "cc2"].forEach(k => { if (!Number.isInteger(sync[k]) || sync[k] < -1 || sync[k] > 127) sync[k] = -1; });
   if (typeof sync.noteOut !== "string") sync.noteOut = "";
+  if (typeof sync.noteIn !== "string") sync.noteIn = "";
   sync.local = sync.local !== false;
   const saveSettings = () => { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(sync)); } catch { /* not remembered */ } };
   const syncSay = msg => { $("syncMsg").textContent = msg; };
@@ -6827,13 +6918,40 @@ button { touch-action: manipulation; }
     listOutputs();
   }
 
+  // ----- MIDI in: a keyboard plays the board, held notes and all; with Record on, the notes go into the piano roll -----
+  let noteIn = null;
+  const midiInSay = msg => { $("midiInMsg").textContent = msg; };
+  function onNoteMsg(e) {
+    const [st, a, b] = e.data, type = st & 0xf0;
+    if (type === 0x90 && b > 0) liveOn(a, b);
+    else if (type === 0x80 || (type === 0x90 && b === 0)) liveOff(a);
+  }
+  function listMidiIn() {
+    const sel = $("midiIn");
+    sel.innerHTML = "";
+    sel.append(new Option("Off", ""));
+    if (midi) [...midi.inputs.values()].forEach(p => sel.append(new Option(p.name, p.name)));
+    sel.value = [...sel.options].some(o => o.value === sync.noteIn) ? sync.noteIn : "";
+    connectNoteIn();
+  }
+  function connectNoteIn() {
+    if (noteIn) { noteIn.removeEventListener("midimessage", onNoteMsg); noteIn = null; }
+    if (midi && sync.noteIn) noteIn = [...midi.inputs.values()].find(p => p.name === sync.noteIn) || null;
+    if (noteIn) { noteIn.addEventListener("midimessage", onNoteMsg); if (noteIn.open) noteIn.open().catch(() => {}); }
+    midiInSay(noteIn ? `Listening to ${noteIn.name}.` : sync.noteIn ? "That keyboard isn't connected." : "");
+  }
+  async function findMidiIn() {
+    try { await ensureMidi(); listMidiIn(); if (midi && !midi.inputs.size) midiInSay("No MIDI inputs found."); }
+    catch (e) { midiInSay(e.message); }
+  }
+
   // ----- MIDI clock -----
   async function ensureMidi() {
     if (midi) return midi;
     if (!navigator.requestMIDIAccess) throw new Error("This browser has no Web MIDI. Use Chrome, Edge or Firefox.");
     try { midi = await navigator.requestMIDIAccess(); }
     catch { throw new Error("MIDI isn't allowed on this page. Open the public site (yoavxyoav.github.io/prime-melodies) to use it."); }
-    midi.onstatechange = () => { listPorts(); listMidiOut(); };
+    midi.onstatechange = () => { listPorts(); listMidiOut(); listMidiIn(); };
     return midi;
   }
   const ports = () => (midi ? [...(sync.mode === "follow" ? midi.inputs : midi.outputs).values()] : []);
@@ -6996,6 +7114,9 @@ button { touch-action: manipulation; }
     $("midiOut").addEventListener("change", () => { midiPanic(); sync.noteOut = $("midiOut").value; midiPort = null; saveSettings(); midiStatus(); });
     $("midiFind").addEventListener("click", findMidi);
     if (sync.noteOut) findMidi(); // reconnect last time's output (the browser may ask for MIDI again)
+    $("midiIn").addEventListener("change", () => { liveAllOff(); sync.noteIn = $("midiIn").value; saveSettings(); connectNoteIn(); });
+    $("midiInFind").addEventListener("click", findMidiIn);
+    if (sync.noteIn) findMidiIn();
     else listMidiOut();
   }
   async function setSyncMode(mode) {
