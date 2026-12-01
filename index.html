@@ -313,6 +313,11 @@ dialog.drawer.paddrawer.max .padsurf { aspect-ratio: auto; height: min(68dvh, ca
 .morphring .ctr { font: 600 11px var(--body); fill: var(--silk-dim); text-anchor: middle; dominant-baseline: central; }
 .morphring.off { opacity: 0.45; }
 .morphslots { display: grid; gap: 6px; }
+.bfxtabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.bfxtabs [aria-selected="true"] { color: var(--scr-amber); box-shadow: inset 0 0 0 1px var(--scr-amber); }
+.bpanel { display: grid; gap: inherit; align-content: start; }
+.bpanel[hidden] { display: none; }
+#bfxDrawer .dlg-actions [hidden] { display: none; }
 .padsurf { position: relative; width: 100%; aspect-ratio: 16 / 10; border-radius: 12px; cursor: crosshair; touch-action: none; outline-offset: 3px;
   background: repeating-linear-gradient(90deg, var(--scr-line) 0 1px, transparent 1px 12.5%), repeating-linear-gradient(0deg, var(--scr-line) 0 1px, transparent 1px 20%), var(--scr-bg);
   border: 1px solid #08090B; box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.7); overflow: hidden; }
@@ -831,9 +836,7 @@ button { touch-action: manipulation; }
           <label class="lcdfield" for="start"><span id="startLabel" class="mini">Start at</span>
             <input id="start" type="number" min="1" max="2000000" value="2">
           </label>
-          <button id="skipOpen" class="hw skipbtn" type="button"><span class="led"></span>Skip beat…</button>
-          <button id="shiftOpen" class="hw skipbtn" type="button"><span class="led"></span>Shift beat…</button>
-          <button id="swayOpen" class="hw skipbtn" type="button"><span class="led"></span>Sway beat…</button>
+          <button id="bfxOpen" class="hw skipbtn" type="button"><span class="led"></span>Beat manipulation…</button>
           <button id="morphOpen" class="hw skipbtn" type="button"><span class="led"></span>Sound morph…</button>
           <button id="padOpen" class="hw skipbtn" type="button"><span class="led"></span>XY pad…</button>
           <button id="beatOpen" class="hw skipbtn" type="button"><span class="led"></span>Drum machine…</button>
@@ -1175,129 +1178,6 @@ button { touch-action: manipulation; }
   </dialog>
 
   <div id="tgtMenu" class="tgtmenu" role="menu" hidden></div>
-  <dialog id="swayDrawer" class="drawer" aria-labelledby="swayTitle">
-    <div class="dlg">
-      <div class="dlg-head">
-        <h2 id="swayTitle">Sway beat</h2>
-        <div class="dlg-actions"><button id="swayRandom" class="hw" type="button">Random</button><button id="swayClose" class="hw" type="button">Close</button></div>
-      </div>
-      <div class="skiphead">
-        <div class="seqtabs" role="group" aria-label="Which sequencer's sways to edit">
-          <button type="button" class="hw" data-seq="1"><span class="led"></span>Seq 1</button>
-          <button type="button" class="hw" data-seq="2"><span class="led"></span>Seq 2</button>
-        </div>
-        <span id="swayFor" class="skipfor"></span>
-      </div>
-      <p class="note-text">Like Skip beat, but a chosen step gets louder or quieter and moves left or right.</p>
-      <div id="swayStrip" class="skipstrip swaystrip" aria-label="Which of the next 32 steps sway"></div>
-      <p id="swayStripNote" class="note-text"></p>
-
-      <h3>How much</h3>
-      <label class="lcdfield skipchance" for="swayVol"><span class="mini">Volume <output data-for="swayVol"></output></span>
-        <input id="swayVol" type="range" min="-30" max="6" step="1" value="-9"></label>
-      <p class="note-text">Below 0 makes quiet ghost notes; above 0 makes accents.</p>
-      <label class="lcdfield skipchance" for="swayPan"><span class="mini">Pan <output data-for="swayPan"></output></span>
-        <input id="swayPan" type="range" min="0" max="100" step="1" value="0"></label>
-      <div class="bank grid4" data-for="swayPanDir" data-label="Pan to"></div>
-      <p id="swayDirNote" class="note-text"></p>
-
-      <h3>Rhythm</h3>
-      <p class="note-text">Tap a step to sway it. The rhythm repeats over and over.</p>
-      <div id="swayPatGrid" class="patgrid swaygrid" role="group" aria-label="Rhythm steps"></div>
-      <div class="patctl">
-        <span class="mini">Steps</span>
-        <button type="button" class="hw" data-wlen="-1" aria-label="Fewer steps">−</button>
-        <output id="swayPatLen" class="lcd"></output>
-        <button type="button" class="hw" data-wlen="1" aria-label="More steps">+</button>
-        <span class="grow"></span>
-        <button id="swayReroll" class="hw" type="button">New rhythm</button>
-        <button id="swayPatClear" class="hw" type="button">Clear</button>
-      </div>
-
-      <h3>Every</h3>
-      <div class="xygrid" id="swayXY" data-x="swayX" data-y="swayY" data-verb="Sway"></div>
-      <p id="swayXYNote" class="note-text"></p>
-
-      <h3>Golden rhythm</h3>
-      <div class="bank grid3" data-for="swayGold" data-label="Sway steps picked by the golden ratio"></div>
-      <p class="note-text">Multiply the step number by 1.618 and drop the decimals: 38% picks the steps where that number went up by 1, not 2. The gaps run 2, 3, 2, 3, 3, 2…: evenly spread, never the same bar twice. 62% picks the other steps.</p>
-
-      <h3>Chance</h3>
-      <label class="lcdfield skipchance" for="swayProb"><span class="mini">Sway any step with a chance of <output data-for="swayProb"></output></span>
-        <input id="swayProb" type="range" min="0" max="100" step="1" value="0"></label>
-
-      <div hidden>
-        <select id="swayPanDir"><option value="alt" data-short="PING-PONG">Ping-pong (left, then right)</option><option value="left" data-short="LEFT">Left</option><option value="right" data-short="RIGHT">Right</option><option value="random" data-short="RANDOM">Random</option></select>
-        <select id="swayX"><option value="0" data-short="OFF">Off</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option></select>
-<select id="swayGold"><option value="off" data-short="OFF">Off</option><option value="38" data-short="38% OF STEPS">Golden, about 38% of steps</option><option value="62" data-short="62% OF STEPS">Golden, about 62% of steps</option></select>
-        <select id="swayY"><option value="0" data-short="OFF">Off</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option></select>
-        <input id="swayPat" type="hidden" value="........">
-      </div>
-      <div class="dlg-actions"><button id="swayClear" class="hw" type="button">Clear all</button></div>
-    </div>
-  </dialog>
-  <dialog id="shiftDrawer" class="drawer" aria-labelledby="shiftTitle">
-    <div class="dlg">
-      <div class="dlg-head">
-        <h2 id="shiftTitle">Shift beat</h2>
-        <div class="dlg-actions"><button id="shiftRandom" class="hw" type="button">Random</button><button id="shiftClose" class="hw" type="button">Close</button></div>
-      </div>
-      <div class="skiphead">
-        <div class="seqtabs" role="group" aria-label="Which sequencer's shifts to edit">
-          <button type="button" class="hw" data-seq="1"><span class="led"></span>Seq 1</button>
-          <button type="button" class="hw" data-seq="2"><span class="led"></span>Seq 2</button>
-        </div>
-        <span id="shiftFor" class="skipfor"></span>
-      </div>
-      <p class="note-text">Like Skip beat, but a chosen step moves in pitch instead of going quiet.</p>
-      <div id="shiftStrip" class="skipstrip shiftstrip" aria-label="Which of the next 32 steps shift"></div>
-      <p id="shiftStripNote" class="note-text"></p>
-
-      <h3>How far</h3>
-      <div class="bank grid3" data-for="shiftUnit" data-label="Move by"></div>
-      <label class="lcdfield skipchance" for="shiftSize"><span class="mini">Size <output data-for="shiftSize"></output></span>
-        <input id="shiftSize" type="range" min="1" max="12" step="1" value="2"></label>
-      <div class="bank grid4" data-for="shiftDist" data-label="Distribution"></div>
-      <p id="shiftDistNote" class="note-text"></p>
-      <div class="bank grid4" data-for="shiftDir" data-label="Direction"></div>
-
-      <h3>Rhythm</h3>
-      <p class="note-text">Tap a step to shift it. The rhythm repeats over and over.</p>
-      <div id="shiftPatGrid" class="patgrid shiftgrid" role="group" aria-label="Rhythm steps"></div>
-      <div class="patctl">
-        <span class="mini">Steps</span>
-        <button type="button" class="hw" data-slen="-1" aria-label="Fewer steps">−</button>
-        <output id="shiftPatLen" class="lcd"></output>
-        <button type="button" class="hw" data-slen="1" aria-label="More steps">+</button>
-        <span class="grow"></span>
-        <button id="shiftReroll" class="hw" type="button">New rhythm</button>
-        <button id="shiftPatClear" class="hw" type="button">Clear</button>
-      </div>
-
-      <h3>Every</h3>
-      <div class="xygrid" id="shiftXY" data-x="shiftX" data-y="shiftY" data-verb="Shift"></div>
-      <p id="shiftXYNote" class="note-text"></p>
-
-      <h3>Golden rhythm</h3>
-      <div class="bank grid3" data-for="shiftGold" data-label="Shift steps picked by the golden ratio"></div>
-      <p class="note-text">Multiply the step number by 1.618 and drop the decimals: 38% picks the steps where that number went up by 1, not 2. The gaps run 2, 3, 2, 3, 3, 2…: evenly spread, never the same bar twice. 62% picks the other steps.</p>
-
-      <h3>Chance</h3>
-      <label class="lcdfield skipchance" for="shiftProb"><span class="mini">Shift any step with a chance of <output data-for="shiftProb"></output></span>
-        <input id="shiftProb" type="range" min="0" max="100" step="1" value="0"></label>
-
-      <div hidden>
-        <select id="shiftUnit"><option value="scale" data-short="IN KEY">In key (scale steps)</option><option value="semi" data-short="SEMITONES">Semitones</option><option value="oct" data-short="OCTAVES">Octaves</option></select>
-        <select id="shiftDist"><option value="fixed" data-short="FIXED">Fixed</option><option value="even" data-short="EVEN">Even</option><option value="bell" data-short="BELL">Bell (normal)</option><option value="small" data-short="MOSTLY SMALL">Mostly small</option></select>
-        <select id="shiftDir"><option value="up" data-short="UP">Up</option><option value="down" data-short="DOWN">Down</option><option value="both" data-short="EITHER">Either way</option><option value="alt" data-short="ALTERNATE">Alternate</option></select>
-        <select id="shiftX"><option value="0" data-short="OFF">Off</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option></select>
-<select id="shiftGold"><option value="off" data-short="OFF">Off</option><option value="38" data-short="38% OF STEPS">Golden, about 38% of steps</option><option value="62" data-short="62% OF STEPS">Golden, about 62% of steps</option></select>
-        <select id="shiftY"><option value="0" data-short="OFF">Off</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option></select>
-        <input id="shiftPat" type="hidden" value="........">
-      </div>
-      <div class="dlg-actions"><button id="shiftClear" class="hw" type="button">Clear all</button></div>
-    </div>
-  </dialog>
   <dialog id="cpDrawer" class="drawer" aria-labelledby="cpTitle">
     <div class="dlg">
       <div class="dlg-head">
@@ -1383,6 +1263,174 @@ button { touch-action: manipulation; }
       </div>
     </div>
   </dialog>
+  <dialog id="bfxDrawer" class="drawer" aria-labelledby="bfxTitle">
+    <div class="dlg">
+      <div class="dlg-head">
+        <h2 id="bfxTitle">Beat manipulation</h2>
+        <div class="dlg-actions"><button id="skipRandom" class="hw" type="button" data-bpanel="skip">Random</button><button id="shiftRandom" class="hw" type="button" data-bpanel="shift">Random</button><button id="swayRandom" class="hw" type="button" data-bpanel="sway">Random</button><button id="bfxClose" class="hw" type="button">Close</button></div>
+      </div>
+      <div class="bfxtabs" role="tablist" aria-label="Beat manipulation"><button type="button" class="hw" role="tab" data-btab="skip" aria-selected="false"><span class="led"></span>Skip beat</button><button type="button" class="hw" role="tab" data-btab="shift" aria-selected="false"><span class="led"></span>Shift beat</button><button type="button" class="hw" role="tab" data-btab="sway" aria-selected="false"><span class="led"></span>Sway beat</button></div>
+      <div class="bpanel" data-bpanel="skip" role="tabpanel" hidden>
+      <div class="skiphead">
+        <div class="seqtabs" role="group" aria-label="Which sequencer's skips to edit">
+          <button type="button" class="hw" data-seq="1"><span class="led"></span>Seq 1</button>
+          <button type="button" class="hw" data-seq="2"><span class="led"></span>Seq 2</button>
+        </div>
+        <span id="skipFor" class="skipfor"></span>
+      </div>
+      <div id="skipStrip" class="skipstrip" aria-label="Which of the next 32 steps play"></div>
+      <p id="skipStripNote" class="note-text"></p>
+
+      <div class="bank grid2" data-for="skipMode" data-label="A skipped step is"></div>
+      <p id="skipModeNote" class="note-text"></p>
+
+      <h3>Rhythm</h3>
+      <p class="note-text">Tap a step to skip it. The rhythm repeats over and over.</p>
+      <div id="skipPatGrid" class="patgrid" role="group" aria-label="Rhythm steps"></div>
+      <div class="patctl">
+        <span class="mini">Steps</span>
+        <button type="button" class="hw" data-plen="-1" aria-label="Fewer steps">−</button>
+        <output id="skipPatLen" class="lcd"></output>
+        <button type="button" class="hw" data-plen="1" aria-label="More steps">+</button>
+        <span class="grow"></span>
+        <button id="skipReroll" class="hw" type="button">New rhythm</button>
+        <button id="skipPatClear" class="hw" type="button">Clear</button>
+      </div>
+
+      <h3>Every</h3>
+      <div class="xygrid" id="skipXY" data-x="skipX" data-y="skipY" data-verb="Skip"></div>
+      <p id="skipXYNote" class="note-text"></p>
+
+      <h3>Golden rhythm</h3>
+      <div class="bank grid3" data-for="skipGold" data-label="Skip steps picked by the golden ratio"></div>
+      <p class="note-text">Multiply the step number by 1.618 and drop the decimals: 38% picks the steps where that number went up by 1, not 2. The gaps run 2, 3, 2, 3, 3, 2…: evenly spread, never the same bar twice. 62% picks the other steps.</p>
+
+      <h3>Chance</h3>
+      <label class="lcdfield skipchance" for="skipProb"><span class="mini">Skip any step with a chance of <output data-for="skipProb"></output></span>
+        <input id="skipProb" type="range" min="0" max="100" step="1" value="0"></label>
+
+      <div hidden>
+        <select id="skipMode"><option value="silent" data-short="SILENT">Silent</option><option value="cut" data-short="CUT">Cut</option></select>
+        <select id="skipX"><option value="0" data-short="OFF">Off</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option></select>
+<select id="skipGold"><option value="off" data-short="OFF">Off</option><option value="38" data-short="38% OF STEPS">Golden, about 38% of steps</option><option value="62" data-short="62% OF STEPS">Golden, about 62% of steps</option></select>
+        <select id="skipY"><option value="0" data-short="OFF">Off</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option></select>
+        <input id="skipPat" type="hidden" value="........">
+      </div>
+      <div class="dlg-actions"><button id="skipClear" class="hw" type="button">Clear all</button></div>
+      </div>
+      <div class="bpanel" data-bpanel="shift" role="tabpanel" hidden>
+      <div class="skiphead">
+        <div class="seqtabs" role="group" aria-label="Which sequencer's shifts to edit">
+          <button type="button" class="hw" data-seq="1"><span class="led"></span>Seq 1</button>
+          <button type="button" class="hw" data-seq="2"><span class="led"></span>Seq 2</button>
+        </div>
+        <span id="shiftFor" class="skipfor"></span>
+      </div>
+      <p class="note-text">Like Skip beat, but a chosen step moves in pitch instead of going quiet.</p>
+      <div id="shiftStrip" class="skipstrip shiftstrip" aria-label="Which of the next 32 steps shift"></div>
+      <p id="shiftStripNote" class="note-text"></p>
+
+      <h3>How far</h3>
+      <div class="bank grid3" data-for="shiftUnit" data-label="Move by"></div>
+      <label class="lcdfield skipchance" for="shiftSize"><span class="mini">Size <output data-for="shiftSize"></output></span>
+        <input id="shiftSize" type="range" min="1" max="12" step="1" value="2"></label>
+      <div class="bank grid4" data-for="shiftDist" data-label="Distribution"></div>
+      <p id="shiftDistNote" class="note-text"></p>
+      <div class="bank grid4" data-for="shiftDir" data-label="Direction"></div>
+
+      <h3>Rhythm</h3>
+      <p class="note-text">Tap a step to shift it. The rhythm repeats over and over.</p>
+      <div id="shiftPatGrid" class="patgrid shiftgrid" role="group" aria-label="Rhythm steps"></div>
+      <div class="patctl">
+        <span class="mini">Steps</span>
+        <button type="button" class="hw" data-slen="-1" aria-label="Fewer steps">−</button>
+        <output id="shiftPatLen" class="lcd"></output>
+        <button type="button" class="hw" data-slen="1" aria-label="More steps">+</button>
+        <span class="grow"></span>
+        <button id="shiftReroll" class="hw" type="button">New rhythm</button>
+        <button id="shiftPatClear" class="hw" type="button">Clear</button>
+      </div>
+
+      <h3>Every</h3>
+      <div class="xygrid" id="shiftXY" data-x="shiftX" data-y="shiftY" data-verb="Shift"></div>
+      <p id="shiftXYNote" class="note-text"></p>
+
+      <h3>Golden rhythm</h3>
+      <div class="bank grid3" data-for="shiftGold" data-label="Shift steps picked by the golden ratio"></div>
+      <p class="note-text">Multiply the step number by 1.618 and drop the decimals: 38% picks the steps where that number went up by 1, not 2. The gaps run 2, 3, 2, 3, 3, 2…: evenly spread, never the same bar twice. 62% picks the other steps.</p>
+
+      <h3>Chance</h3>
+      <label class="lcdfield skipchance" for="shiftProb"><span class="mini">Shift any step with a chance of <output data-for="shiftProb"></output></span>
+        <input id="shiftProb" type="range" min="0" max="100" step="1" value="0"></label>
+
+      <div hidden>
+        <select id="shiftUnit"><option value="scale" data-short="IN KEY">In key (scale steps)</option><option value="semi" data-short="SEMITONES">Semitones</option><option value="oct" data-short="OCTAVES">Octaves</option></select>
+        <select id="shiftDist"><option value="fixed" data-short="FIXED">Fixed</option><option value="even" data-short="EVEN">Even</option><option value="bell" data-short="BELL">Bell (normal)</option><option value="small" data-short="MOSTLY SMALL">Mostly small</option></select>
+        <select id="shiftDir"><option value="up" data-short="UP">Up</option><option value="down" data-short="DOWN">Down</option><option value="both" data-short="EITHER">Either way</option><option value="alt" data-short="ALTERNATE">Alternate</option></select>
+        <select id="shiftX"><option value="0" data-short="OFF">Off</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option></select>
+<select id="shiftGold"><option value="off" data-short="OFF">Off</option><option value="38" data-short="38% OF STEPS">Golden, about 38% of steps</option><option value="62" data-short="62% OF STEPS">Golden, about 62% of steps</option></select>
+        <select id="shiftY"><option value="0" data-short="OFF">Off</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option></select>
+        <input id="shiftPat" type="hidden" value="........">
+      </div>
+      <div class="dlg-actions"><button id="shiftClear" class="hw" type="button">Clear all</button></div>
+      </div>
+      <div class="bpanel" data-bpanel="sway" role="tabpanel" hidden>
+      <div class="skiphead">
+        <div class="seqtabs" role="group" aria-label="Which sequencer's sways to edit">
+          <button type="button" class="hw" data-seq="1"><span class="led"></span>Seq 1</button>
+          <button type="button" class="hw" data-seq="2"><span class="led"></span>Seq 2</button>
+        </div>
+        <span id="swayFor" class="skipfor"></span>
+      </div>
+      <p class="note-text">Like Skip beat, but a chosen step gets louder or quieter and moves left or right.</p>
+      <div id="swayStrip" class="skipstrip swaystrip" aria-label="Which of the next 32 steps sway"></div>
+      <p id="swayStripNote" class="note-text"></p>
+
+      <h3>How much</h3>
+      <label class="lcdfield skipchance" for="swayVol"><span class="mini">Volume <output data-for="swayVol"></output></span>
+        <input id="swayVol" type="range" min="-30" max="6" step="1" value="-9"></label>
+      <p class="note-text">Below 0 makes quiet ghost notes; above 0 makes accents.</p>
+      <label class="lcdfield skipchance" for="swayPan"><span class="mini">Pan <output data-for="swayPan"></output></span>
+        <input id="swayPan" type="range" min="0" max="100" step="1" value="0"></label>
+      <div class="bank grid4" data-for="swayPanDir" data-label="Pan to"></div>
+      <p id="swayDirNote" class="note-text"></p>
+
+      <h3>Rhythm</h3>
+      <p class="note-text">Tap a step to sway it. The rhythm repeats over and over.</p>
+      <div id="swayPatGrid" class="patgrid swaygrid" role="group" aria-label="Rhythm steps"></div>
+      <div class="patctl">
+        <span class="mini">Steps</span>
+        <button type="button" class="hw" data-wlen="-1" aria-label="Fewer steps">−</button>
+        <output id="swayPatLen" class="lcd"></output>
+        <button type="button" class="hw" data-wlen="1" aria-label="More steps">+</button>
+        <span class="grow"></span>
+        <button id="swayReroll" class="hw" type="button">New rhythm</button>
+        <button id="swayPatClear" class="hw" type="button">Clear</button>
+      </div>
+
+      <h3>Every</h3>
+      <div class="xygrid" id="swayXY" data-x="swayX" data-y="swayY" data-verb="Sway"></div>
+      <p id="swayXYNote" class="note-text"></p>
+
+      <h3>Golden rhythm</h3>
+      <div class="bank grid3" data-for="swayGold" data-label="Sway steps picked by the golden ratio"></div>
+      <p class="note-text">Multiply the step number by 1.618 and drop the decimals: 38% picks the steps where that number went up by 1, not 2. The gaps run 2, 3, 2, 3, 3, 2…: evenly spread, never the same bar twice. 62% picks the other steps.</p>
+
+      <h3>Chance</h3>
+      <label class="lcdfield skipchance" for="swayProb"><span class="mini">Sway any step with a chance of <output data-for="swayProb"></output></span>
+        <input id="swayProb" type="range" min="0" max="100" step="1" value="0"></label>
+
+      <div hidden>
+        <select id="swayPanDir"><option value="alt" data-short="PING-PONG">Ping-pong (left, then right)</option><option value="left" data-short="LEFT">Left</option><option value="right" data-short="RIGHT">Right</option><option value="random" data-short="RANDOM">Random</option></select>
+        <select id="swayX"><option value="0" data-short="OFF">Off</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option></select>
+<select id="swayGold"><option value="off" data-short="OFF">Off</option><option value="38" data-short="38% OF STEPS">Golden, about 38% of steps</option><option value="62" data-short="62% OF STEPS">Golden, about 62% of steps</option></select>
+        <select id="swayY"><option value="0" data-short="OFF">Off</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option></select>
+        <input id="swayPat" type="hidden" value="........">
+      </div>
+      <div class="dlg-actions"><button id="swayClear" class="hw" type="button">Clear all</button></div>
+      </div>
+    </div>
+  </dialog>
   <dialog id="padDrawer" class="drawer paddrawer" aria-labelledby="padTitle">
     <div class="dlg">
       <div class="dlg-head">
@@ -1447,60 +1495,6 @@ button { touch-action: manipulation; }
         <input id="morphA" type="hidden" value=""><input id="morphB" type="hidden" value=""><input id="morphC" type="hidden" value=""><input id="morphD" type="hidden" value="">
       </div>
       <div class="dlg-actions"><button id="morphClear" class="hw" type="button">Clear all</button></div>
-    </div>
-  </dialog>
-  <dialog id="skipDrawer" class="drawer" aria-labelledby="skipTitle">
-    <div class="dlg">
-      <div class="dlg-head">
-        <h2 id="skipTitle">Skip beat</h2>
-        <div class="dlg-actions"><button id="skipRandom" class="hw" type="button">Random</button><button id="skipClose" class="hw" type="button">Close</button></div>
-      </div>
-      <div class="skiphead">
-        <div class="seqtabs" role="group" aria-label="Which sequencer's skips to edit">
-          <button type="button" class="hw" data-seq="1"><span class="led"></span>Seq 1</button>
-          <button type="button" class="hw" data-seq="2"><span class="led"></span>Seq 2</button>
-        </div>
-        <span id="skipFor" class="skipfor"></span>
-      </div>
-      <div id="skipStrip" class="skipstrip" aria-label="Which of the next 32 steps play"></div>
-      <p id="skipStripNote" class="note-text"></p>
-
-      <div class="bank grid2" data-for="skipMode" data-label="A skipped step is"></div>
-      <p id="skipModeNote" class="note-text"></p>
-
-      <h3>Rhythm</h3>
-      <p class="note-text">Tap a step to skip it. The rhythm repeats over and over.</p>
-      <div id="skipPatGrid" class="patgrid" role="group" aria-label="Rhythm steps"></div>
-      <div class="patctl">
-        <span class="mini">Steps</span>
-        <button type="button" class="hw" data-plen="-1" aria-label="Fewer steps">−</button>
-        <output id="skipPatLen" class="lcd"></output>
-        <button type="button" class="hw" data-plen="1" aria-label="More steps">+</button>
-        <span class="grow"></span>
-        <button id="skipReroll" class="hw" type="button">New rhythm</button>
-        <button id="skipPatClear" class="hw" type="button">Clear</button>
-      </div>
-
-      <h3>Every</h3>
-      <div class="xygrid" id="skipXY" data-x="skipX" data-y="skipY" data-verb="Skip"></div>
-      <p id="skipXYNote" class="note-text"></p>
-
-      <h3>Golden rhythm</h3>
-      <div class="bank grid3" data-for="skipGold" data-label="Skip steps picked by the golden ratio"></div>
-      <p class="note-text">Multiply the step number by 1.618 and drop the decimals: 38% picks the steps where that number went up by 1, not 2. The gaps run 2, 3, 2, 3, 3, 2…: evenly spread, never the same bar twice. 62% picks the other steps.</p>
-
-      <h3>Chance</h3>
-      <label class="lcdfield skipchance" for="skipProb"><span class="mini">Skip any step with a chance of <output data-for="skipProb"></output></span>
-        <input id="skipProb" type="range" min="0" max="100" step="1" value="0"></label>
-
-      <div hidden>
-        <select id="skipMode"><option value="silent" data-short="SILENT">Silent</option><option value="cut" data-short="CUT">Cut</option></select>
-        <select id="skipX"><option value="0" data-short="OFF">Off</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option></select>
-<select id="skipGold"><option value="off" data-short="OFF">Off</option><option value="38" data-short="38% OF STEPS">Golden, about 38% of steps</option><option value="62" data-short="62% OF STEPS">Golden, about 62% of steps</option></select>
-        <select id="skipY"><option value="0" data-short="OFF">Off</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option></select>
-        <input id="skipPat" type="hidden" value="........">
-      </div>
-      <div class="dlg-actions"><button id="skipClear" class="hw" type="button">Clear all</button></div>
     </div>
   </dialog>
 
@@ -5160,6 +5154,25 @@ button { touch-action: manipulation; }
     drawMorph();
   }
 
+  // ---------- beat manipulation: skip, shift and sway beats, one drawer with a tab each ----------
+  let bfxNow = "skip";
+  function bfxLed(tab, on) {
+    const t = document.querySelector(`[data-btab="${tab}"] .led`);
+    if (t) t.classList.toggle("on", on);
+    $("bfxOpen").querySelector(".led").classList.toggle("on", !!document.querySelector(".bfxtabs .led.on"));
+  }
+  function bfxTab(tab) {
+    bfxNow = tab;
+    document.querySelectorAll("[data-btab]").forEach(b => b.setAttribute("aria-selected", String(b.dataset.btab === tab)));
+    document.querySelectorAll("#bfxDrawer [data-bpanel]").forEach(el => { el.hidden = el.dataset.bpanel !== tab; });
+    ({ skip: drawSkip, shift: drawShift, sway: drawSway })[tab]();
+  }
+  function initBfx() {
+    $("bfxOpen").addEventListener("click", () => { bfxTab(bfxNow); $("bfxDrawer").showModal(); });
+    $("bfxClose").addEventListener("click", () => $("bfxDrawer").close());
+    document.querySelector(".bfxtabs").addEventListener("click", e => { const b = e.target.closest("[data-btab]"); if (b) bfxTab(b.dataset.btab); });
+  }
+
   // ---------- XY pad ----------
   function padList() { // the learned knobs, as [axis, key, at 0, at 100], only ones that still make sense
     if (padMemo[0] === state.padMap) return padMemo[1];
@@ -5669,7 +5682,7 @@ button { touch-action: manipulation; }
       `<button type="button" class="${ch === "x" ? "x" : ""}" data-k="${k}" aria-pressed="${ch === "x"}" title="Step ${k + 1}: ${ch === "x" ? "skipped" : "plays"}">${k + 1}</button>`).join("");
     $("skipPatLen").textContent = pat.length;
     const any = skipActive(seqCfg(1)) || (two && skipActive(seqCfg(2)));
-    $("skipOpen").querySelector(".led").classList.toggle("on", any);
+    bfxLed("skip", any);
     drawXY("skip");
   }
   // A random rhythm: mostly plays, never skips the first step, so it keeps a pulse.
@@ -5697,8 +5710,7 @@ button { touch-action: manipulation; }
     return null;
   }
   function initSkip() {
-    $("skipOpen").addEventListener("click", () => { drawSkip(); $("skipDrawer").showModal(); });
-    $("skipClose").addEventListener("click", () => $("skipDrawer").close());
+    initBfx();
     $("skipRandom").addEventListener("click", randomSkip);
     $("skipPatGrid").addEventListener("click", e => {
       const b = e.target.closest("button[data-k]");
@@ -5746,7 +5758,7 @@ button { touch-action: manipulation; }
       `<button type="button" class="${ch === "x" ? "x" : ""}" data-k="${k}" aria-pressed="${ch === "x"}" title="Step ${k + 1}: ${ch === "x" ? "shifts" : "stays"}">${k + 1}</button>`).join("");
     $("shiftPatLen").textContent = pat.length;
     const any = shiftActive(seqCfg(1)) || (two && shiftActive(seqCfg(2)));
-    $("shiftOpen").querySelector(".led").classList.toggle("on", any);
+    bfxLed("shift", any);
     drawXY("shift");
   }
   // Random: a fresh set of shift rules and a musical amount for the edited sequencer.
@@ -5794,7 +5806,7 @@ button { touch-action: manipulation; }
       `<button type="button" class="${ch === "x" ? "x" : ""}" data-k="${k}" aria-pressed="${ch === "x"}" title="Step ${k + 1}: ${ch === "x" ? "sways" : "stays"}">${k + 1}</button>`).join("");
     $("swayPatLen").textContent = pat.length;
     const live = c2 => swayActive(c2) && (c2.swayVol !== 0 || c2.swayPan !== 0);
-    $("swayOpen").querySelector(".led").classList.toggle("on", live(seqCfg(1)) || (two && live(seqCfg(2))));
+    bfxLed("sway", live(seqCfg(1)) || (two && live(seqCfg(2))));
     drawXY("sway");
   }
   // Random: fresh sway rules for the edited sequencer, either ghost notes, accents, or a stereo bounce.
@@ -5814,8 +5826,7 @@ button { touch-action: manipulation; }
     return v;
   }
   function initSway() {
-    $("swayOpen").addEventListener("click", () => { drawSway(); $("swayDrawer").showModal(); });
-    $("swayClose").addEventListener("click", () => $("swayDrawer").close());
+
     $("swayRandom").addEventListener("click", randomSway);
     $("swayPatGrid").addEventListener("click", e => {
       const b = e.target.closest("button[data-k]");
@@ -5899,8 +5910,7 @@ button { touch-action: manipulation; }
     $("cpRandom").addEventListener("click", randomCp);
   }
   function initShift() {
-    $("shiftOpen").addEventListener("click", () => { drawShift(); $("shiftDrawer").showModal(); });
-    $("shiftClose").addEventListener("click", () => $("shiftDrawer").close());
+
     $("shiftRandom").addEventListener("click", randomShift);
     $("shiftPatGrid").addEventListener("click", e => {
       const b = e.target.closest("button[data-k]");
