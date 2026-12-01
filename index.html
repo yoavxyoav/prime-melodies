@@ -820,9 +820,9 @@ button { touch-action: manipulation; }
         <section class="module fx">
           <h2 class="mlabel">Effects</h2>
           <div class="fxgrid">
-            <div class="fxcol"><div class="stepper" data-for="dlyType" data-label="Delay"></div><div class="knob" data-for="dlyAmt" data-label="AMOUNT"></div><div class="stepper dlytdim" data-for="dlyDiv" data-label="Time"></div></div>
-            <div class="fxcol"><div class="stepper" data-for="revType" data-label="Reverb"></div><div class="knob" data-for="revAmt" data-label="AMOUNT"></div></div>
-            <div class="fxcol"><div class="stepper" data-for="choType" data-label="Chorus"></div><div class="knob" data-for="choAmt" data-label="AMOUNT"></div></div>
+            <div class="fxcol"><div class="stepper" data-for="dlyType" data-label="Delay"></div><div class="knob" data-for="dlyAmt" data-label="AMOUNT"></div><div class="knob dlytdim" data-for="dlyDiv" data-label="TIME"></div></div>
+            <div class="fxcol"><div class="stepper" data-for="revType" data-label="Reverb"></div><div class="knob" data-for="revAmt" data-label="AMOUNT"></div><div class="knob" data-for="revPre" data-label="PRE-DELAY"></div></div>
+            <div class="fxcol"><div class="stepper" data-for="choType" data-label="Chorus"></div><div class="knob" data-for="choAmt" data-label="AMOUNT"></div><div class="knob" data-for="choRate" data-label="SPEED"></div></div>
             <div class="fxcol"><div class="stepper" data-for="drvType" data-label="Drive"></div><div class="knob" data-for="drvAmt" data-label="AMOUNT"></div></div>
             <div class="fxcol"><div class="stepper" data-for="mfxType" data-label="Mod FX"></div><div class="knob" data-for="mfxAmt" data-label="AMOUNT"></div></div>
             <div class="fxcol"><div class="stepper" data-for="enhType" data-label="Enhance"></div><div class="knob" data-for="enhAmt" data-label="AMOUNT"></div></div>
@@ -1500,7 +1500,7 @@ button { touch-action: manipulation; }
       <p><b>Filter:</b> every note runs through its own low-pass, high-pass or band-pass filter. Cutoff runs from 40 Hz to 18 kHz, Reso boosts the frequencies right at the cutoff, and Env amount sweeps the cutoff up by as much as 6 octaves, following the filter envelope. With the <b>lock</b> on, filter 1 shapes all three oscillators. Unlock it and osc 2 and osc 3 get filters 2 and 3 (they start as copies of filter 1); <b>1 2 3</b> picks which one the knobs edit. The sub and the noise always use filter 1, and the filter envelope is shared. The <b>drum</b> button sends the drums (the drum voice and the drum machine) through filter 1 too, its envelope restarting on every hit.</p>
       <p><b>Mod 1 and Mod 2</b> are low-frequency oscillators (0.1 to 20 Hz). Point each at pitch (vibrato), filter cutoff (wah and wobble), volume (tremolo) or pan (left-right movement), and set how fast and how deep.</p>
       <p><b>Transpose</b> (in Transport) moves every pitched note up or down: ±1 for a semitone, Oct for twelve. Double-click the number to reset it. Drums don't move.</p>
-      <p><b>Effects</b> run on everything sent to them, in the order drive, mod, chorus, delay, reverb, enhance. <b>Drive:</b> overdrive (warm and smooth, in the spirit of the classic green overdrive pedal), fuzz (thick and buzzy, with the scooped mids of a big fuzz box), octave fuzz (folds the wave over so the octave above rings out), tape saturation (gentle squash and warmth) or bitcrusher (the sound cut into a few coarse steps, like an old sampler). The more drive, the harder it clips; the level stays about the same. <b>Mod FX:</b> phaser (sweeping notches), ring modulator (multiplies the sound by a tone an octave above the key, for bells and metal), robot (the same at 30 Hz, the old TV-robot voice), rotary speaker (the spinning organ cabinet: lows and highs swirl separately) or auto-wah (a filter that snaps open on every step and closes over it). <b>Chorus:</b> chorus, ensemble (three voices, wider) or flanger (a sweeping jet sound). <b>Delay:</b> slapback (one quick echo), echo, ping-pong (echoes bounce left and right) or tape (echoes get darker and wobble). Its <b>Time</b> is a number of steps, so it follows the tempo (1½ steps, a dotted feel, unless you change it), or a fixed number of milliseconds that ignores the tempo; slapback is always 90 ms. <b>Reverb:</b> room, plate, hall or space, from shortest to longest. <b>Enhance:</b> exciter (adds new harmonics to the highs, for sparkle), bass warmth (adds harmonics above the bass, so it is heard even on small speakers), stereo widener (spreads the mids and highs; the bass stays in the middle) or glue (a gentle bus compressor that pulls the notes together). Amount sets how much of each you hear; 0 turns it off.</p>
+      <p><b>Effects</b> run on everything sent to them, in the order drive, mod, chorus, delay, reverb, enhance. <b>Drive:</b> overdrive (warm and smooth, in the spirit of the classic green overdrive pedal), fuzz (thick and buzzy, with the scooped mids of a big fuzz box), octave fuzz (folds the wave over so the octave above rings out), tape saturation (gentle squash and warmth) or bitcrusher (the sound cut into a few coarse steps, like an old sampler). The more drive, the harder it clips; the level stays about the same. <b>Mod FX:</b> phaser (sweeping notches), ring modulator (multiplies the sound by a tone an octave above the key, for bells and metal), robot (the same at 30 Hz, the old TV-robot voice), rotary speaker (the spinning organ cabinet: lows and highs swirl separately) or auto-wah (a filter that snaps open on every step and closes over it). <b>Chorus:</b> chorus, ensemble (three voices, wider) or flanger (a sweeping jet sound); <b>speed</b> sweeps it from a quarter to four times its usual rate. <b>Delay:</b> slapback (one quick echo), echo, ping-pong (echoes bounce left and right) or tape (echoes get darker and wobble). Its <b>Time</b> is a number of steps, so it follows the tempo (1½ steps, a dotted feel, unless you change it), or a fixed number of milliseconds that ignores the tempo; slapback is always 90 ms. <b>Reverb:</b> room, plate, hall or space, from shortest to longest; <b>pre-delay</b> waits up to 250 ms before the reverb starts, so the note stays clear in front of it. <b>Enhance:</b> exciter (adds new harmonics to the highs, for sparkle), bass warmth (adds harmonics above the bass, so it is heard even on small speakers), stereo widener (spreads the mids and highs; the bass stays in the middle) or glue (a gentle bus compressor that pulls the notes together). Amount sets how much of each you hear; 0 turns it off.</p>
       <h3>Sounds, patterns and patches</h3>
       <p>A <b>sound</b> is how it sounds: oscillator, envelopes, filter, modulators and effects. A <b>pattern</b> is the maths: source (and your formula), start, scale, mapping, arpeggio, octaves, notes at once, tempo and transpose. A <b>patch</b> is the whole board, sound and pattern together (and volume). Mix any sound with any pattern. Pick from a list or step with ◀ ▶; + saves what you have now under a name, and ✕ deletes one of yours (click it twice). <b>Randomize</b>, next to Patch, rolls a whole new board (it keeps your volume); it is not the same as Random f(n), which only invents a formula. <b>Undo</b> (or ⌘Z / Ctrl+Z) steps back through your changes, a knob drag counting as one. <b>Skip beat</b> (in Transport) drops steps by chance, by a repeating random rhythm, or every Xth and Yth step, either leaving a gap or cutting them out. <b>Settings</b> picks the audio output, syncs with Ableton Live over MIDI clock, and exports or imports your saved sounds, patterns and patches as a file. <b>Share</b> makes a link that carries the whole board, so whoever opens it hears exactly what you hear. Change a knob after loading and the name shows "edited". Saved items live in this browser only.</p>
       <h3>Controls</h3>
@@ -1705,7 +1705,7 @@ button { touch-action: manipulation; }
     ftype: "lowpass", cutoff: 100, res: 0, famt: 0, fatk: 0, fdec: 300, fsus: 100, frel: 300,
     l1dest: "off", l1shape: "sine", l1rate: 50, l1depth: 30,
     l2dest: "off", l2shape: "triangle", l2rate: 30, l2depth: 30,
-    dlyType: "echo", dlyAmt: 0, dlyDiv: "s1.5", revType: "hall", revAmt: 0, choType: "chorus", choAmt: 0,
+    dlyType: "echo", dlyAmt: 0, dlyDiv: "s1.5", revType: "hall", revAmt: 0, revPre: 0, choType: "chorus", choAmt: 0, choRate: 50,
     drvType: "overdrive", drvAmt: 0, mfxType: "phaser", mfxAmt: 0, enhType: "exciter", enhAmt: 0,
   };
   // Skip beat: which steps to drop, and whether a dropped step leaves a gap (silent) or is cut from the reel.
@@ -1782,6 +1782,7 @@ button { touch-action: manipulation; }
 
   // Knob/slider values are 0-100 where the real quantity is logarithmic.
   const cutoffHz = v => 40 * Math.pow(450, v / 100);  // 40 Hz .. 18 kHz
+  const choSpeed = v => Math.pow(4, (v - 50) / 50);    // a quarter to four times each chorus type's own sweep rate
   const lfoHz = v => 0.1 * Math.pow(200, v / 100);    // 0.1 .. 20 Hz
   const resQ = v => 0.7 + (v / 100) ** 2 * 24;
   const ms = v => `${v} MS`, pct = v => `${v}%`;
@@ -1790,6 +1791,7 @@ button { touch-action: manipulation; }
     tempo: v => `${v}/MIN`, vol: pct, transpose: v => (v ? `${v > 0 ? "+" : ""}${v} ST` : "0 ST"), atk: ms, dec: ms, sus: pct, rel: ms,
     cutoff: v => hzText(cutoffHz(v)), res: pct, famt: v => `${(v * 0.06).toFixed(1)} OCT`, fatk: ms, fdec: ms, fsus: pct, frel: ms,
     l1rate: v => hzText(lfoHz(v)), l1depth: pct, l2rate: v => hzText(lfoHz(v)), l2depth: pct,
+    revPre: ms, choRate: v => `${choSpeed(v).toFixed(choSpeed(v) < 1 ? 2 : 1)}×`,
     dlyAmt: pct, revAmt: pct, choAmt: pct, drvAmt: pct, mfxAmt: pct, enhAmt: pct, skipProb: pct, shiftProb: pct, swayProb: pct, swayPan: pct,
     swayVol: v => `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v)} dB`,
     shiftSize: v => { const u = state[sk("shiftUnit")]; return `${v} ${u === "oct" ? "OCT" : u === "semi" ? "ST" : v === 1 ? "STEP" : "STEPS"}`; },
@@ -1950,8 +1952,10 @@ button { touch-action: manipulation; }
     { id: "dlyDiv", label: "Delay time: in steps (follows the tempo) or in milliseconds", options: [["s0.5", "Half a step", "\u00bd STEP"], ["s1", "1 step", "1 STEP"], ["s1.5", "1\u00bd steps (dotted)", "1\u00bd STEPS"], ["s2", "2 steps", "2 STEPS"], ["s3", "3 steps", "3 STEPS"], ["s4", "4 steps", "4 STEPS"], ["m80", "80 ms", "80 MS"], ["m150", "150 ms", "150 MS"], ["m250", "250 ms", "250 MS"], ["m400", "400 ms", "400 MS"], ["m600", "600 ms", "600 MS"], ["m900", "900 ms", "900 MS"]] },
     { id: "revType", label: "Reverb type", options: [["room", "Room", "ROOM"], ["plate", "Plate", "PLATE"], ["hall", "Hall", "HALL"], ["space", "Space", "SPACE"]] },
     { id: "revAmt", label: "Reverb amount", range: [0, 100, 1] },
+    { id: "revPre", label: "Reverb pre-delay", range: [0, 250, 5] },
     { id: "choType", label: "Chorus type", options: [["chorus", "Chorus", "CHORUS"], ["ensemble", "Ensemble", "ENSEMBLE"], ["flanger", "Flanger", "FLANGER"]] },
     { id: "choAmt", label: "Chorus amount", range: [0, 100, 1] },
+    { id: "choRate", label: "Chorus speed", range: [0, 100, 1] },
     { id: "drvType", label: "Drive type", options: [["overdrive", "Overdrive (warm, like a green pedal)", "OVERDRIVE"], ["fuzz", "Fuzz (thick and buzzy)", "FUZZ"], ["octave", "Octave fuzz (adds the octave up)", "OCTA-FUZZ"], ["tape", "Tape saturation", "TAPE SAT"], ["crush", "Bitcrusher (lo-fi steps)", "BITCRUSH"]] },
     { id: "drvAmt", label: "Drive amount", range: [0, 100, 1] },
     { id: "mfxType", label: "Mod effect", options: [["phaser", "Phaser", "PHASER"], ["ring", "Ring modulator (bells and metal)", "RING MOD"], ["robot", "Robot (slow ring mod)", "ROBOT"], ["rotary", "Rotary speaker", "ROTARY"], ["wah", "Auto-wah (opens on every step)", "AUTO-WAH"]] },
@@ -2649,6 +2653,7 @@ button { touch-action: manipulation; }
   function lfoInto(param, hz, depth, s, add, scaled) {
     const o = add(ctx.createOscillator()), g = add(ctx.createGain());
     o.frequency.value = hz; g.gain.value = depth;
+    o.baseHz = hz; // the chorus speed scales it (see updateFxExtras)
     o.connect(g).connect(param); o.start();
     s.oscs.push(o);
     if (scaled) s.mods.push([g, depth]);
@@ -2658,7 +2663,7 @@ button { touch-action: manipulation; }
       const V = CHORUS[type];
       V.voices.forEach(([d, depth, hz, pan]) => {
         const dl = add(ctx.createDelay(0.1)); dl.delayTime.value = d;
-        lfoInto(dl.delayTime, hz, depth, s, add, true);
+        lfoInto(dl.delayTime, hz * choSpeed(state.choRate), depth, s, add, true);
         s.send.connect(dl);
         if (V.fb) { const fb = add(ctx.createGain()); dl.connect(fb).connect(dl); s.fbs.push([fb, ...V.fb]); }
         panned(dl, pan, add).connect(s.ret);
@@ -2688,9 +2693,9 @@ button { touch-action: manipulation; }
       tap.connect(fb).connect(d); tap.connect(s.ret);
     },
     rev(s, type, add) {
-      const c = add(ctx.createConvolver());
-      c.buffer = impulse(type);
-      s.send.connect(c); c.connect(s.ret);
+      const c = add(ctx.createConvolver()), pre = add(ctx.createDelay(0.5));
+      c.buffer = impulse(type); pre.delayTime.value = state.revPre / 1000; s.pre = pre;
+      s.send.connect(pre).connect(c); c.connect(s.ret);
     },
     // Drive: input gain -> a clipping curve -> tone -> output gain matched to a typical note's level.
     // Above a quarter of the way it is all wet; below, it fades in from the clean sound.
@@ -2829,11 +2834,18 @@ button { touch-action: manipulation; }
       s.send.disconnect();
       s.oscs.forEach(o => o.stop());
       s.nodes.forEach(n => n.disconnect());
-      Object.assign(s, { type, nodes: [], oscs: [], mods: [], fbs: [], delays: [], set: null, retune: null, hit: null });
+      Object.assign(s, { type, nodes: [], oscs: [], mods: [], fbs: [], delays: [], set: null, retune: null, hit: null, pre: null });
       BUILD[k](s, type, n => (s.nodes.push(n), n));
       if (k === "dly") [0, 1].forEach(i => { if (aims(i, "dlyTime")) routeLfo(i); }); // the delay lines are new
     }
     setFxAmt(k);
+  }
+  // Reverb pre-delay and chorus speed move live, without rebuilding the effect.
+  function updateFxExtras(k) {
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    if (k === "rev" && fx.rev.pre) fx.rev.pre.delayTime.setTargetAtTime(state.revPre / 1000, t, 0.05);
+    if (k === "cho") fx.cho.oscs.forEach(o => o.frequency.setTargetAtTime(o.baseHz * choSpeed(state.choRate), t, 0.05));
   }
   function updateDelayTime() {
     if (ctx) fx.dly.delays.forEach(d => d.delayTime.setTargetAtTime(delaySecs(), ctx.currentTime, 0.05));
@@ -3643,27 +3655,32 @@ button { touch-action: manipulation; }
   // ---------- panel controls (knobs, steppers with dropdowns, switch banks) ----------
   const fire = (el, type) => el.dispatchEvent(new Event(type, { bubbles: true }));
 
+  // A knob drives a range input, or a list (select): then it steps through the options and shows their short names.
+  const knobRange = input => (input.tagName === "SELECT" ? { min: 0, max: Math.max(1, input.options.length - 1), step: 1, v: input.selectedIndex }
+    : { min: +input.min, max: +input.max, step: +input.step || 1, v: +input.value });
   function syncKnob(k) {
-    const input = $(k.dataset.for), min = +input.min, max = +input.max, v = +input.value;
+    const input = $(k.dataset.for), { min, max, v } = knobRange(input);
     k.querySelector(".cap").style.transform = `rotate(${-135 + 270 * (v - min) / (max - min)}deg)`;
-    const text = FMT[k.dataset.for](v);
+    const text = input.tagName === "SELECT" ? shortText(input.options[v] || input.options[0]) : FMT[k.dataset.for](v);
     k.querySelector(".kval").textContent = text;
     const dial = k.querySelector(".dial");
     dial.setAttribute("aria-valuenow", v); dial.setAttribute("aria-valuetext", text);
   }
   function initKnobs() {
     document.querySelectorAll(".knob").forEach(k => {
-      const input = $(k.dataset.for), min = +input.min, max = +input.max, step = +input.step || 1;
+      const input = $(k.dataset.for), list = input.tagName === "SELECT", { min, max, step } = knobRange(input);
+      const now = () => knobRange(input).v;
       const ticks = Array.from({ length: 11 }, (_, i) => `<b style="transform:rotate(${-135 + 27 * i}deg)"></b>`).join("");
       k.innerHTML = `<div class="dial" tabindex="0" role="slider" aria-label="${k.dataset.label}" aria-valuemin="${min}" aria-valuemax="${max}">` +
         `<div class="ticks">${ticks}</div><div class="modarc"></div><div class="moddot"></div><div class="morpharc"></div><div class="morphdot"></div><div class="cap"><i></i></div></div><div class="kval"></div><div class="klabel">${k.dataset.label}</div>`;
       const dial = k.querySelector(".dial");
       const set = v => {
         v = Math.min(max, Math.max(min, Math.round(v / step) * step));
-        if (v !== +input.value) { input.value = v; fire(input, "input"); }
+        if (v === now()) return;
+        if (list) { input.selectedIndex = v; fire(input, "change"); } else { input.value = v; fire(input, "input"); }
       };
       let drag = null;
-      dial.addEventListener("pointerdown", e => { dial.setPointerCapture(e.pointerId); drag = { y: e.clientY, acc: +input.value }; dial.focus(); e.preventDefault(); });
+      dial.addEventListener("pointerdown", e => { dial.setPointerCapture(e.pointerId); drag = { y: e.clientY, acc: now() }; dial.focus(); e.preventDefault(); });
       dial.addEventListener("pointermove", e => {
         if (!drag) return;
         drag.acc = Math.min(max, Math.max(min, drag.acc + (drag.y - e.clientY) * (max - min) * (e.shiftKey ? 0.001 : 0.006)));
@@ -3675,17 +3692,17 @@ button { touch-action: manipulation; }
       dial.addEventListener("wheel", e => {
         e.preventDefault();
         const notch = e.shiftKey ? step : Math.max(step, Math.round((max - min) / 60 / step) * step);
-        set(+input.value + (e.deltaY < 0 ? notch : -notch));
+        set(now() + (e.deltaY < 0 ? notch : -notch));
       }, { passive: false });
       dial.addEventListener("keydown", e => {
         const big = Math.max(step, Math.round((max - min) / 20 / step) * step);
         const moves = { ArrowUp: step, ArrowRight: step, ArrowDown: -step, ArrowLeft: -step, PageUp: big, PageDown: -big };
-        if (e.key in moves) { e.preventDefault(); set(+input.value + moves[e.key] * (e.shiftKey ? 10 : 1)); }
+        if (e.key in moves) { e.preventDefault(); set(now() + moves[e.key] * (e.shiftKey ? 10 : 1)); }
         else if (e.key === "Home") { e.preventDefault(); set(min); }
         else if (e.key === "End") { e.preventDefault(); set(max); }
       });
-      dial.addEventListener("dblclick", () => set(+input.defaultValue));
-      input.addEventListener("input", () => syncKnob(k));
+      dial.addEventListener("dblclick", () => set(list ? Math.max(0, [...input.options].findIndex(o => o.defaultSelected)) : +input.defaultValue));
+      input.addEventListener(list ? "change" : "input", () => syncKnob(k));
     });
   }
 
@@ -4152,6 +4169,8 @@ button { touch-action: manipulation; }
       case "dlyAmt": setFxAmt("dly"); break;
       case "revAmt": setFxAmt("rev"); break;
       case "choAmt": setFxAmt("cho"); break;
+      case "revPre": updateFxExtras("rev"); break;
+      case "choRate": updateFxExtras("cho"); break;
       case "drvType": buildFx("drv"); break;
       case "mfxType": buildFx("mfx"); break;
       case "enhType": buildFx("enh"); break;
@@ -4608,7 +4627,7 @@ button { touch-action: manipulation; }
     });
     Object.assign(v, {
       dlyType: pick(opts("dlyType")), dlyAmt: chance(0.5) ? r(10, 45) : 0, dlyDiv: pick(["s0.5", "s1", "s1.5", "s1.5", "s2", "s3", "m250", "m400"]),
-      revType: pick(opts("revType")), revAmt: chance(0.7) ? r(10, 50) : 0,
+      revType: pick(opts("revType")), revAmt: chance(0.7) ? r(10, 50) : 0, revPre: chance(0.6) ? 0 : pick([10, 20, 40, 60, 100]), choRate: chance(0.6) ? 50 : r(20, 85),
       choType: pick(opts("choType")), choAmt: chance(0.3) ? r(20, 60) : 0,
       drvType: pick(opts("drvType")), drvAmt: chance(0.15) ? r(10, 60) : 0,
       mfxType: pick(opts("mfxType")), mfxAmt: chance(0.2) ? r(20, 70) : 0,
@@ -4934,7 +4953,7 @@ button { touch-action: manipulation; }
     f2type: "Filter 2 type", f2cut: "Filter 2 cutoff", f2res: "Filter 2 resonance", f2amt: "Filter 2 env",
     f3type: "Filter 3 type", f3cut: "Filter 3 cutoff", f3res: "Filter 3 resonance", f3amt: "Filter 3 env", fatk: "Filter attack", fdec: "Filter decay", fsus: "Filter sustain", frel: "Filter release",
     l1dest: "Mod 1 targets", l1shape: "Mod 1 shape", l1rate: "Mod 1 rate", l1depth: "Mod 1 depth", l2dest: "Mod 2 targets", l2shape: "Mod 2 shape", l2rate: "Mod 2 rate", l2depth: "Mod 2 depth",
-    dlyType: "Delay type", dlyAmt: "Delay", dlyDiv: "Delay time", revType: "Reverb type", revAmt: "Reverb", choType: "Chorus type", choAmt: "Chorus",
+    dlyType: "Delay type", dlyAmt: "Delay", dlyDiv: "Delay time", revType: "Reverb type", revAmt: "Reverb", revPre: "Reverb pre-delay", choType: "Chorus type", choAmt: "Chorus", choRate: "Chorus speed",
     drvType: "Drive type", drvAmt: "Drive", mfxType: "Mod FX type", mfxAmt: "Mod FX", enhType: "Enhance type", enhAmt: "Enhance",
   };
   // The circle: one dot per sound in use, clockwise from the top, and a cyan head that sits on a dot and then sweeps to the next.
