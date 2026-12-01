@@ -4647,7 +4647,8 @@ button { touch-action: manipulation; }
     ["patch", "sound", "pattern"].forEach(kind => { MEM[kind].loaded = null; MEM[kind].edited = false; showMem(kind); });
   }
 
-  // ---------- share: the whole board travels in the link (#p=…), as the settings that differ from the defaults ----------
+  // ---------- share: the whole board travels in the link (#p…), as the settings that differ from the defaults ----------
+  // No "=" after the #: WhatsApp stops the clickable part of a link there, so older #p=… links arrived as a bare #p.
   // The link always points at the public site, so a link made inside a preview still works for anyone.
   const SHARE_BASE = "https://yoavxyoav.github.io/prime-melodies/";
   function shareLink() {
@@ -4657,12 +4658,12 @@ button { touch-action: manipulation; }
     bytes.forEach(b => { bin += String.fromCharCode(b); });
     const code = btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
     const base = /\.github\.io$/.test(location.hostname) ? location.origin + location.pathname : SHARE_BASE;
-    return `${base}#p=${code}`;
+    return `${base}#p${code}`;
   }
   // Reads a shared board from the address, if there is one. Only known settings of the right type are used;
   // a formula is only ever parsed by the formula engine, never run as code.
   function readSharedLink() {
-    const m = /[#&]p=([A-Za-z0-9_-]+)/.exec(location.hash);
+    const m = /[#&]p=?([A-Za-z0-9_-]{2,})/.exec(location.hash);
     if (!m) return;
     let raw;
     try {
@@ -6186,7 +6187,7 @@ button { touch-action: manipulation; }
   loadPreview();
   resize();
   requestAnimationFrame(frame);
-  if (!/[#&]p=/.test(location.hash)) { // no shared link: open on a factory patch, so the lists show what's playing
+  if (!/[#&]p=?[A-Za-z0-9_-]{2,}/.test(location.hash)) { // no shared link: open on a factory patch, so the lists show what's playing
     restoring = true; loadMem("patch", "f:Prime bells"); restoring = false;
     lastSnap = snap(); $("undoBtn").disabled = true;
   }
