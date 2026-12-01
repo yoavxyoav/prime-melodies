@@ -264,6 +264,17 @@ dialog.drawer[open] { animation: slidein 0.18s ease-out; }
   background: linear-gradient(180deg, #FFD490, var(--scr-amber)); border: 1px solid #08090B; box-shadow: 0 0 8px rgba(255, 182, 72, 0.35);
 }
 .patgrid button.x { background: var(--scr-bg); color: var(--scr-dim); box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.7); }
+.xygrid { display: grid; grid-template-columns: 1.6rem repeat(10, minmax(0, 1fr)); gap: 3px; max-width: 420px; }
+.xygrid .ax { font: 600 0.62rem var(--mono); color: var(--silk-dim); display: grid; place-items: center; }
+.xygrid .ax.lit { color: var(--scr-amber); }
+.xygrid .corner { font: 600 0.55rem var(--mono); color: var(--silk-dim); display: grid; place-items: center; }
+.xygrid button { aspect-ratio: 1; min-width: 0; padding: 0; border-radius: 3px; cursor: pointer; background: var(--scr-bg); border: 1px solid #08090B; box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.6); }
+.xygrid button.row, .xygrid button.col { background: color-mix(in srgb, var(--scr-amber) 14%, var(--scr-bg)); }
+.xygrid button.on { background: linear-gradient(180deg, #FFD490, var(--scr-amber)); box-shadow: 0 0 8px rgba(255, 182, 72, 0.45); }
+.xygrid button:focus-visible { outline: 2px solid var(--scr-cyan); outline-offset: 1px; }
+body.simple .xygrid button { background: var(--s-bg); border-color: var(--s-line); box-shadow: none; }
+body.simple .xygrid button.row, body.simple .xygrid button.col { background: color-mix(in srgb, var(--s-accent) 15%, var(--s-bg)); }
+body.simple .xygrid button.on { background: var(--s-accent); border-color: var(--s-accent); }
 .patctl { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .patctl .grow { flex: 1 1 0; }
 .patctl output { min-width: 40px; padding: 5px 8px; text-align: center; }
@@ -1054,8 +1065,12 @@ button { touch-action: manipulation; }
       </div>
 
       <h3>Every</h3>
-      <div class="bank grid5" data-for="swayX" data-label="Sway every Xth step"></div>
-      <div class="bank grid5" data-for="swayY" data-label="And every Yth step"></div>
+      <div class="xygrid" id="swayXY" data-x="swayX" data-y="swayY" data-verb="Sway"></div>
+      <p id="swayXYNote" class="note-text"></p>
+
+      <h3>Golden rhythm</h3>
+      <div class="bank grid3" data-for="swayGold" data-label="Sway steps picked by the golden ratio"></div>
+      <p class="note-text">Multiply the step number by 1.618 and drop the decimals: 38% picks the steps where that number went up by 1, not 2. The gaps run 2, 3, 2, 3, 3, 2…: evenly spread, never the same bar twice. 62% picks the other steps.</p>
 
       <h3>Chance</h3>
       <label class="lcdfield skipchance" for="swayProb"><span class="mini">Sway any step with a chance of <output data-for="swayProb"></output></span>
@@ -1064,6 +1079,7 @@ button { touch-action: manipulation; }
       <div hidden>
         <select id="swayPanDir"><option value="alt" data-short="PING-PONG">Ping-pong (left, then right)</option><option value="left" data-short="LEFT">Left</option><option value="right" data-short="RIGHT">Right</option><option value="random" data-short="RANDOM">Random</option></select>
         <select id="swayX"><option value="0" data-short="OFF">Off</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option></select>
+<select id="swayGold"><option value="off" data-short="OFF">Off</option><option value="38" data-short="38% OF STEPS">Golden, about 38% of steps</option><option value="62" data-short="62% OF STEPS">Golden, about 62% of steps</option></select>
         <select id="swayY"><option value="0" data-short="OFF">Off</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option></select>
         <input id="swayPat" type="hidden" value="........">
       </div>
@@ -1109,8 +1125,12 @@ button { touch-action: manipulation; }
       </div>
 
       <h3>Every</h3>
-      <div class="bank grid5" data-for="shiftX" data-label="Shift every Xth step"></div>
-      <div class="bank grid5" data-for="shiftY" data-label="And every Yth step"></div>
+      <div class="xygrid" id="shiftXY" data-x="shiftX" data-y="shiftY" data-verb="Shift"></div>
+      <p id="shiftXYNote" class="note-text"></p>
+
+      <h3>Golden rhythm</h3>
+      <div class="bank grid3" data-for="shiftGold" data-label="Shift steps picked by the golden ratio"></div>
+      <p class="note-text">Multiply the step number by 1.618 and drop the decimals: 38% picks the steps where that number went up by 1, not 2. The gaps run 2, 3, 2, 3, 3, 2…: evenly spread, never the same bar twice. 62% picks the other steps.</p>
 
       <h3>Chance</h3>
       <label class="lcdfield skipchance" for="shiftProb"><span class="mini">Shift any step with a chance of <output data-for="shiftProb"></output></span>
@@ -1121,6 +1141,7 @@ button { touch-action: manipulation; }
         <select id="shiftDist"><option value="fixed" data-short="FIXED">Fixed</option><option value="even" data-short="EVEN">Even</option><option value="bell" data-short="BELL">Bell (normal)</option><option value="small" data-short="MOSTLY SMALL">Mostly small</option></select>
         <select id="shiftDir"><option value="up" data-short="UP">Up</option><option value="down" data-short="DOWN">Down</option><option value="both" data-short="EITHER">Either way</option><option value="alt" data-short="ALTERNATE">Alternate</option></select>
         <select id="shiftX"><option value="0" data-short="OFF">Off</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option></select>
+<select id="shiftGold"><option value="off" data-short="OFF">Off</option><option value="38" data-short="38% OF STEPS">Golden, about 38% of steps</option><option value="62" data-short="62% OF STEPS">Golden, about 62% of steps</option></select>
         <select id="shiftY"><option value="0" data-short="OFF">Off</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option></select>
         <input id="shiftPat" type="hidden" value="........">
       </div>
@@ -1219,9 +1240,12 @@ button { touch-action: manipulation; }
       </div>
 
       <h3>Every</h3>
-      <div class="bank grid5" data-for="skipX" data-label="Skip every Xth step"></div>
-      <div class="bank grid5" data-for="skipY" data-label="And every Yth step"></div>
-      <p class="note-text">Two different numbers make a cross-rhythm, like 3 against 4.</p>
+      <div class="xygrid" id="skipXY" data-x="skipX" data-y="skipY" data-verb="Skip"></div>
+      <p id="skipXYNote" class="note-text"></p>
+
+      <h3>Golden rhythm</h3>
+      <div class="bank grid3" data-for="skipGold" data-label="Skip steps picked by the golden ratio"></div>
+      <p class="note-text">Multiply the step number by 1.618 and drop the decimals: 38% picks the steps where that number went up by 1, not 2. The gaps run 2, 3, 2, 3, 3, 2…: evenly spread, never the same bar twice. 62% picks the other steps.</p>
 
       <h3>Chance</h3>
       <label class="lcdfield skipchance" for="skipProb"><span class="mini">Skip any step with a chance of <output data-for="skipProb"></output></span>
@@ -1230,6 +1254,7 @@ button { touch-action: manipulation; }
       <div hidden>
         <select id="skipMode"><option value="silent" data-short="SILENT">Silent</option><option value="cut" data-short="CUT">Cut</option></select>
         <select id="skipX"><option value="0" data-short="OFF">Off</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option></select>
+<select id="skipGold"><option value="off" data-short="OFF">Off</option><option value="38" data-short="38% OF STEPS">Golden, about 38% of steps</option><option value="62" data-short="62% OF STEPS">Golden, about 62% of steps</option></select>
         <select id="skipY"><option value="0" data-short="OFF">Off</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option></select>
         <input id="skipPat" type="hidden" value="........">
       </div>
@@ -1506,17 +1531,17 @@ button { touch-action: manipulation; }
   };
   // Skip beat: which steps to drop, and whether a dropped step leaves a gap (silent) or is cut from the reel.
   // Each sequencer has its own. skipPat is the tappable rhythm: one character per step, "x" skips, "." plays.
-  Object.assign(state, { skipMode: "silent", skipProb: 0, skipPat: "........", skipX: 0, skipY: 0 });
+  Object.assign(state, { skipMode: "silent", skipProb: 0, skipPat: "........", skipX: 0, skipY: 0, skipGold: "off" });
   // Shift beat: the same kinds of rules pick steps whose pitch moves instead. How far: shiftSize in shiftUnit
   // (scale steps, semitones or octaves), drawn from shiftDist, in shiftDir. shiftPat: "x" shifts, "." stays.
-  Object.assign(state, { shiftProb: 0, shiftPat: "........", shiftX: 0, shiftY: 0, shiftSize: 2, shiftUnit: "scale", shiftDist: "fixed", shiftDir: "up" });
+  Object.assign(state, { shiftProb: 0, shiftPat: "........", shiftX: 0, shiftY: 0, shiftGold: "off", shiftSize: 2, shiftUnit: "scale", shiftDist: "fixed", shiftDir: "up" });
   // Sway beat: the same kinds of rules pick steps that change level (swayVol, in dB) and move in the stereo field
   // (swayPan, 0-100, added to each oscillator's own pan, towards swayPanDir). swayPat: "x" sways, "." stays.
-  Object.assign(state, { swayProb: 0, swayPat: "........", swayX: 0, swayY: 0, swayVol: -9, swayPan: 0, swayPanDir: "alt" });
+  Object.assign(state, { swayProb: 0, swayPat: "........", swayX: 0, swayY: 0, swayGold: "off", swayVol: -9, swayPan: 0, swayPanDir: "alt" });
   // Sequencer 2 has its own copy of every sequencer setting (s2source, s2scale…). When it's on, it feeds osc 2.
-  const SEQ_KEYS = ["source", "text", "formula", "start", "mode", "scale", "dir", "voices", "octaves", "skipMode", "skipProb", "skipPat", "skipX", "skipY",
-    "shiftProb", "shiftPat", "shiftX", "shiftY", "shiftSize", "shiftUnit", "shiftDist", "shiftDir",
-    "swayProb", "swayPat", "swayX", "swayY", "swayVol", "swayPan", "swayPanDir"];
+  const SEQ_KEYS = ["source", "text", "formula", "start", "mode", "scale", "dir", "voices", "octaves", "skipMode", "skipProb", "skipPat", "skipX", "skipY", "skipGold",
+    "shiftProb", "shiftPat", "shiftX", "shiftY", "shiftGold", "shiftSize", "shiftUnit", "shiftDist", "shiftDir",
+    "swayProb", "swayPat", "swayX", "swayY", "swayGold", "swayVol", "swayPan", "swayPanDir"];
   SEQ_KEYS.forEach(k => { state["s2" + k] = state[k]; });
   state.seq2 = "off";
   // Counterpoint: osc 2 plays its own line against sequencer 1's melody (see counterStep).
@@ -2965,16 +2990,20 @@ button { touch-action: manipulation; }
     const rnd = () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
     return { ...raw, skipPat: Array.from({ length: len }, () => (rnd() < amt / 100 ? "x" : ".")).join("") };
   }
+  // Golden rhythm (a Beatty sequence): step n is picked when floor(n·φ) is 1 more than floor((n−1)·φ). That happens on
+  // about 38% of steps, spread as evenly as possible and never repeating; "62" picks the other steps instead.
+  const PHI = (1 + Math.sqrt(5)) / 2;
+  const goldHit = (mode, i) => mode !== "off" && ((Math.floor((i + 1) * PHI) - Math.floor(i * PHI) === 1) === (mode === "38"));
   // Rules that are fixed for step i (everything but the chance), so the drawer can draw them.
   const skipFixed = (c, i) => (c.skipX > 0 && (i + 1) % c.skipX === 0) || (c.skipY > 0 && (i + 1) % c.skipY === 0) ||
-    c.skipPat[i % c.skipPat.length] === "x";
+    goldHit(c.skipGold, i) || c.skipPat[i % c.skipPat.length] === "x";
   const skipNow = (c, i) => skipFixed(c, i) || (c.skipProb > 0 && Math.random() * 100 < c.skipProb);
-  const skipActive = c => c.skipProb > 0 || c.skipX > 0 || c.skipY > 0 || c.skipPat.includes("x");
+  const skipActive = c => c.skipProb > 0 || c.skipX > 0 || c.skipY > 0 || c.skipGold !== "off" || c.skipPat.includes("x");
   // ---------- shift beat ----------
   const shiftFixed = (c, i) => (c.shiftX > 0 && (i + 1) % c.shiftX === 0) || (c.shiftY > 0 && (i + 1) % c.shiftY === 0) ||
-    c.shiftPat[i % c.shiftPat.length] === "x";
+    goldHit(c.shiftGold, i) || c.shiftPat[i % c.shiftPat.length] === "x";
   const shiftNow = (c, i) => shiftFixed(c, i) || (c.shiftProb > 0 && Math.random() * 100 < c.shiftProb);
-  const shiftActive = c => c.shiftProb > 0 || c.shiftX > 0 || c.shiftY > 0 || c.shiftPat.includes("x");
+  const shiftActive = c => c.shiftProb > 0 || c.shiftX > 0 || c.shiftY > 0 || c.shiftGold !== "off" || c.shiftPat.includes("x");
   const gauss = () => { let u = 0; while (!u) u = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * Math.random()); };
   // How far one shift goes (always at least 1 unit), and which way. `flip` counts shifts so Alternate can take turns.
   function shiftAmount(c, flip) {
@@ -2992,9 +3021,9 @@ button { touch-action: manipulation; }
   }
   // ---------- sway beat ----------
   const swayFixed = (c, i) => (c.swayX > 0 && (i + 1) % c.swayX === 0) || (c.swayY > 0 && (i + 1) % c.swayY === 0) ||
-    c.swayPat[i % c.swayPat.length] === "x";
+    goldHit(c.swayGold, i) || c.swayPat[i % c.swayPat.length] === "x";
   const swayNow = (c, i) => swayFixed(c, i) || (c.swayProb > 0 && Math.random() * 100 < c.swayProb);
-  const swayActive = c => c.swayProb > 0 || c.swayX > 0 || c.swayY > 0 || c.swayPat.includes("x");
+  const swayActive = c => c.swayProb > 0 || c.swayX > 0 || c.swayY > 0 || c.swayGold !== "off" || c.swayPat.includes("x");
   // One sway: a gain and a pan offset (-100..100). `flip` counts sways so ping-pong can take turns.
   function swayAmount(c, flip) {
     const d = c.swayPanDir, P = c.swayPan;
@@ -3773,11 +3802,11 @@ button { touch-action: manipulation; }
       case "gmVol": case "gmPan": case "gmSend": updateGmChain(); break;
       case "wave2": syncAll(); syncSeqUI(); break;
       case "wave3": case "sub": case "noise": syncAll(); break;
-      case "skipMode": case "skipProb": case "skipPat": case "skipX": case "skipY":
+      case "skipMode": case "skipProb": case "skipPat": case "skipX": case "skipY": case "skipGold":
         drawSkip(); if (!playing) loadPreview(); break;
-      case "shiftProb": case "shiftPat": case "shiftX": case "shiftY": case "shiftSize": case "shiftUnit": case "shiftDist": case "shiftDir":
+      case "shiftProb": case "shiftPat": case "shiftX": case "shiftY": case "shiftGold": case "shiftSize": case "shiftUnit": case "shiftDist": case "shiftDir":
         drawShift(); syncOutputs(); if (!playing) loadPreview(); break;
-      case "swayProb": case "swayPat": case "swayX": case "swayY": case "swayVol": case "swayPan": case "swayPanDir":
+      case "swayProb": case "swayPat": case "swayX": case "swayY": case "swayGold": case "swayVol": case "swayPan": case "swayPanDir":
         drawSway(); syncOutputs(); break;
       case "wave": syncAll(); break;
       case "cp":
@@ -3860,7 +3889,7 @@ button { touch-action: manipulation; }
   }
 
   // ---------- memory: sounds, patterns and patches (a patch is the whole board). Saved ones live in localStorage. ----------
-  const PATTERN_KEYS = ["skipMode", "skipProb", "skipPat", "skipX", "skipY", "shiftProb", "shiftPat", "shiftX", "shiftY", "shiftSize", "shiftUnit", "shiftDist", "shiftDir", "swayProb", "swayPat", "swayX", "swayY", "swayVol", "swayPan", "swayPanDir", "source", "text", "formula", "start", "transpose", "mode", "scale", "dir", "voices", "octaves", "tempo"];
+  const PATTERN_KEYS = ["skipMode", "skipProb", "skipPat", "skipX", "skipY", "skipGold", "shiftProb", "shiftPat", "shiftX", "shiftY", "shiftGold", "shiftSize", "shiftUnit", "shiftDist", "shiftDir", "swayProb", "swayPat", "swayX", "swayY", "swayGold", "swayVol", "swayPan", "swayPanDir", "source", "text", "formula", "start", "transpose", "mode", "scale", "dir", "voices", "octaves", "tempo"];
   const SOUND_KEYS = KEYS.filter(k => !PATTERN_KEYS.includes(k) && k !== "vol" && k !== "seq2" && !k.startsWith("s2") && !k.startsWith("cp") && !k.startsWith("morph"));
   // Factory sounds and patterns list only what differs from DEFAULTS.
   const FACTORY_SOUNDS = {
@@ -4623,6 +4652,40 @@ button { touch-action: manipulation; }
     drawMorph();
   }
 
+  // ---------- every X / every Y as one 10 × 10 grid: a column picks X, a row picks Y, one tap sets both ----------
+  const XY_VALS = [0, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+  function initXY(p) {
+    const g = $(p + "XY"), lab = v => (v ? v : "–");
+    g.innerHTML = `<span class="corner" title="Y down, X across">Y\\X</span>` + XY_VALS.map((x, c) => `<span class="ax" data-c="${c}">${lab(x)}</span>`).join("") +
+      XY_VALS.map((y, r) => `<span class="ax" data-r="${r}">${lab(y)}</span>` + XY_VALS.map((x, c) =>
+        `<button type="button" data-x="${x}" data-y="${y}" data-r="${r}" data-c="${c}" aria-label="${x || y ? `Every ${[x, y].filter(Boolean).join(" and every ")}` : "Off"}"></button>`).join("")).join("");
+    g.setAttribute("role", "grid");
+    g.setAttribute("aria-label", `${g.dataset.verb} every Xth and every Yth step`);
+    g.addEventListener("click", e => {
+      const b = e.target.closest("button[data-x]");
+      if (!b) return;
+      const c = cur(), same = c[g.dataset.x] === +b.dataset.x && c[g.dataset.y] === +b.dataset.y;
+      [[g.dataset.x, same ? 0 : +b.dataset.x], [g.dataset.y, same ? 0 : +b.dataset.y]].forEach(([k, v]) => { $(k).value = v; fire($(k), "change"); });
+    });
+  }
+  function drawXY(p) {
+    const g = $(p + "XY");
+    if (!g || !g.firstChild) return;
+    const c = cur(), x = c[p + "X"], y = c[p + "Y"], ci = XY_VALS.indexOf(x), ri = XY_VALS.indexOf(y);
+    g.querySelectorAll("button").forEach(b => {
+      const r = +b.dataset.r, col = +b.dataset.c;
+      b.classList.toggle("on", r === ri && col === ci);
+      b.classList.toggle("row", (x || y) && r === ri && col !== ci);
+      b.classList.toggle("col", (x || y) && col === ci && r !== ri);
+      b.setAttribute("aria-pressed", String(r === ri && col === ci));
+    });
+    g.querySelectorAll(".ax").forEach(a => a.classList.toggle("lit", (x || y) && (a.dataset.c ? +a.dataset.c === ci : +a.dataset.r === ri)));
+    const verb = g.dataset.verb, list = [...new Set([x, y].filter(Boolean))].map(n => n + (n === 2 ? "nd" : n === 3 ? "rd" : "th"));
+    $(p + "XYNote").textContent = !list.length ? `Pick a square: its column is X, its row is Y. ${verb} nothing by count yet.`
+      : list.length === 1 ? `${verb} every ${list[0]} step. Tap it again to turn it off.`
+      : `${verb} every ${list[0]} and every ${list[1]} step: a ${parseInt(list[0])}-against-${parseInt(list[1])} cross-rhythm. Tap it again to turn it off.`;
+  }
+
   // ---------- skip beat drawer: edits the sequencer being edited (the Seq 1 / Seq 2 buttons) ----------
   function setSkip(vals) { // writes skip settings into the edited sequencer
     Object.entries(vals).forEach(([k, v]) => { state[sk(k)] = v; });
@@ -4650,6 +4713,7 @@ button { touch-action: manipulation; }
     $("skipPatLen").textContent = pat.length;
     const any = skipActive(seqCfg(1)) || (two && skipActive(seqCfg(2)));
     $("skipOpen").querySelector(".led").classList.toggle("on", any);
+    drawXY("skip");
   }
   // A random rhythm: mostly plays, never skips the first step, so it keeps a pulse.
   function randomPat(len, amount) {
@@ -4692,7 +4756,7 @@ button { touch-action: manipulation; }
     }));
     $("skipReroll").addEventListener("click", () => setSkip({ skipPat: randomPat(cleanPat(cur().skipPat).length, 0.2 + Math.random() * 0.2) }));
     $("skipPatClear").addEventListener("click", () => setSkip({ skipPat: ".".repeat(cleanPat(cur().skipPat).length) }));
-    $("skipClear").addEventListener("click", () => setSkip({ skipProb: 0, skipPat: ".".repeat(cleanPat(cur().skipPat).length), skipX: 0, skipY: 0 }));
+    $("skipClear").addEventListener("click", () => setSkip({ skipProb: 0, skipPat: ".".repeat(cleanPat(cur().skipPat).length), skipX: 0, skipY: 0, skipGold: "off" }));
     drawSkip();
   }
 
@@ -4726,6 +4790,7 @@ button { touch-action: manipulation; }
     $("shiftPatLen").textContent = pat.length;
     const any = shiftActive(seqCfg(1)) || (two && shiftActive(seqCfg(2)));
     $("shiftOpen").querySelector(".led").classList.toggle("on", any);
+    drawXY("shift");
   }
   // Random: a fresh set of shift rules and a musical amount for the edited sequencer.
   function randomShift() { setShift(shiftVals()); }
@@ -4773,6 +4838,7 @@ button { touch-action: manipulation; }
     $("swayPatLen").textContent = pat.length;
     const live = c2 => swayActive(c2) && (c2.swayVol !== 0 || c2.swayPan !== 0);
     $("swayOpen").querySelector(".led").classList.toggle("on", live(seqCfg(1)) || (two && live(seqCfg(2))));
+    drawXY("sway");
   }
   // Random: fresh sway rules for the edited sequencer, either ghost notes, accents, or a stereo bounce.
   function randomSway() { setSway(swayVals()); }
@@ -4807,7 +4873,7 @@ button { touch-action: manipulation; }
     }));
     $("swayReroll").addEventListener("click", () => setSway({ swayPat: randomPat(cleanPat(cur().swayPat).length, 0.25 + Math.random() * 0.25) }));
     $("swayPatClear").addEventListener("click", () => setSway({ swayPat: ".".repeat(cleanPat(cur().swayPat).length) }));
-    $("swayClear").addEventListener("click", () => setSway({ swayProb: 0, swayPat: ".".repeat(cleanPat(cur().swayPat).length), swayX: 0, swayY: 0 }));
+    $("swayClear").addEventListener("click", () => setSway({ swayProb: 0, swayPat: ".".repeat(cleanPat(cur().swayPat).length), swayX: 0, swayY: 0, swayGold: "off" }));
     drawSway();
   }
   const CP_NOTES = {
@@ -4854,7 +4920,7 @@ button { touch-action: manipulation; }
     }));
     $("shiftReroll").addEventListener("click", () => setShift({ shiftPat: randomPat(cleanPat(cur().shiftPat).length, 0.2 + Math.random() * 0.2) }));
     $("shiftPatClear").addEventListener("click", () => setShift({ shiftPat: ".".repeat(cleanPat(cur().shiftPat).length) }));
-    $("shiftClear").addEventListener("click", () => setShift({ shiftProb: 0, shiftPat: ".".repeat(cleanPat(cur().shiftPat).length), shiftX: 0, shiftY: 0 }));
+    $("shiftClear").addEventListener("click", () => setShift({ shiftProb: 0, shiftPat: ".".repeat(cleanPat(cur().shiftPat).length), shiftX: 0, shiftY: 0, shiftGold: "off" }));
     drawShift();
   }
 
@@ -5328,7 +5394,7 @@ button { touch-action: manipulation; }
   buildControls();
   initKnobs(); initSteppers(); initBanks(); initOutputs();
   $("oeisList").innerHTML = Object.values(OEIS).map(q => `<li><a href="https://oeis.org/${q.a}" target="_blank" rel="noopener">${q.a}</a> <b>${q.label}:</b> ${q.info}</li>`).join("");
-  wireSettings(); wireDialogs(); initFormula(); initText(); initTranspose(); initSettings(); initSeq(); initTargets(); initSkip(); initShift(); initSway(); initCp(); initMorph(); initUndo(); initDock(); initView();
+  wireSettings(); wireDialogs(); initFormula(); initText(); initTranspose(); initSettings(); initSeq(); initTargets(); ["skip", "shift", "sway"].forEach(initXY); initSkip(); initShift(); initSway(); initCp(); initMorph(); initUndo(); initDock(); initView();
   initMemory();
   buildKeyboard();
   updateHint();
