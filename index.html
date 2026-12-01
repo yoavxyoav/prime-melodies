@@ -455,6 +455,11 @@ body.simple .scope { border-color: var(--s-line); box-shadow: none; --scope-ink:
 .osccol.stack { grid-template-columns: minmax(0, 1fr); }
 /* Knob rows sit on one 3-column grid, so PITCH/FINE line up over VOL/PAN and the row fills its column. */
 .oscside .knobs.tiny, .osccol.stack .knobs.tiny { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); justify-items: center; gap: 2px; }
+.msrow { grid-column: 1 / -1; display: flex; gap: 4px; justify-content: flex-end; margin: -2px 0 -6px; }
+.msrow .ms { width: 26px; padding: 2px 0; justify-content: center; font: 700 0.62rem var(--display); letter-spacing: 0; }
+.msrow .ms[data-mute][aria-pressed="true"] { color: #FF4A3D; box-shadow: inset 0 0 0 1px #FF4A3D; }
+.msrow .ms[data-solo][aria-pressed="true"] { color: var(--scr-amber); box-shadow: inset 0 0 0 1px var(--scr-amber); }
+.osccol.silenced > :not(.msrow) { opacity: 0.4; }
 .osccol .knobs.tiny.one { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; }
 .osccol .knobs.tiny.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); justify-items: center; gap: 2px; }
 /* Sub and noise: their two lists side by side, the sub wave and both levels under them. */
@@ -928,6 +933,7 @@ button { touch-action: manipulation; }
           <div class="oscgrid">
             <div class="osccol full">
               <div class="oscscope"><canvas id="scopeOsc1" role="img" aria-label="Osc 1 waveform"></canvas></div>
+              <div class="msrow" data-mix="osc1"><button type="button" class="hw ms" data-mute="osc1" aria-pressed="false" title="Mute Osc 1">M</button><button type="button" class="hw ms" data-solo="osc1" aria-pressed="false" title="Solo Osc 1: hear only the soloed channels">S</button></div>
               <div class="bank vstack" data-for="wave" data-label="Osc 1"></div>
               <div class="oscside osc1dim">
                 <div class="knobs tiny">
@@ -943,6 +949,7 @@ button { touch-action: manipulation; }
             </div>
             <div class="osccol full">
               <div class="oscscope"><canvas id="scopeOsc2" role="img" aria-label="Osc 2 waveform"></canvas></div>
+              <div class="msrow" data-mix="osc2"><button type="button" class="hw ms" data-mute="osc2" aria-pressed="false" title="Mute Osc 2">M</button><button type="button" class="hw ms" data-solo="osc2" aria-pressed="false" title="Solo Osc 2: hear only the soloed channels">S</button></div>
               <div class="bank vstack" data-for="wave2" data-label="Osc 2"></div>
               <div class="oscside osc2dim">
                 <div class="knobs tiny">
@@ -958,6 +965,7 @@ button { touch-action: manipulation; }
             </div>
             <div class="osccol full">
               <div class="oscscope"><canvas id="scopeOsc3" role="img" aria-label="Osc 3 waveform"></canvas></div>
+              <div class="msrow" data-mix="osc3"><button type="button" class="hw ms" data-mute="osc3" aria-pressed="false" title="Mute Osc 3">M</button><button type="button" class="hw ms" data-solo="osc3" aria-pressed="false" title="Solo Osc 3: hear only the soloed channels">S</button></div>
               <div class="bank vstack" data-for="wave3" data-label="Osc 3"></div>
               <div class="oscside">
                 <div class="knobs tiny osc3dim">
@@ -974,17 +982,20 @@ button { touch-action: manipulation; }
             </div>
             <div class="osccol stack half">
               <div class="oscscope"><canvas id="scopeSub" role="img" aria-label="Sub waveform"></canvas></div>
+              <div class="msrow" data-mix="sub"><button type="button" class="hw ms" data-mute="sub" aria-pressed="false" title="Mute the sub">M</button><button type="button" class="hw ms" data-solo="sub" aria-pressed="false" title="Solo the sub: hear only the soloed channels">S</button></div>
               <div class="bank vstack" data-for="sub" data-label="Sub"></div>
               <div class="bank grid3 subdim subwave" data-for="subWave" data-label="Sub wave"></div>
               <div class="knobs tiny one"><div class="knob subdim" data-for="subVol" data-label="SUB"></div></div>
             </div>
             <div class="osccol stack half">
               <div class="oscscope"><canvas id="scopeNoise" role="img" aria-label="Noise waveform"></canvas></div>
+              <div class="msrow" data-mix="noise"><button type="button" class="hw ms" data-mute="noise" aria-pressed="false" title="Mute the noise">M</button><button type="button" class="hw ms" data-solo="noise" aria-pressed="false" title="Solo the noise: hear only the soloed channels">S</button></div>
               <div class="bank vstack" data-for="noise" data-label="Noise"></div>
               <div class="knobs tiny one"><div class="knob noisedim" data-for="noiseVol" data-label="NOISE"></div></div>
             </div>
             <div class="osccol stack half">
               <div class="oscscope"><canvas id="scopeDrums" role="img" aria-label="Drums waveform"></canvas></div>
+              <div class="msrow" data-mix="drums"><button type="button" class="hw ms" data-mute="drums" aria-pressed="false" title="Mute the drums">M</button><button type="button" class="hw ms" data-solo="drums" aria-pressed="false" title="Solo the drums: hear only the soloed channels">S</button></div>
               <div class="bank vstack" data-for="drums" data-label="Drums"></div>
               <div class="oscside drumdim">
                 <div class="stepper kitsel" data-for="kit" data-label="Drum kit"></div>
@@ -997,6 +1008,7 @@ button { touch-action: manipulation; }
             </div>
             <div class="osccol stack half">
               <div class="oscscope"><canvas id="scopeBass" role="img" aria-label="Bass waveform"></canvas></div>
+              <div class="msrow" data-mix="bass"><button type="button" class="hw ms" data-mute="bass" aria-pressed="false" title="Mute the bass">M</button><button type="button" class="hw ms" data-solo="bass" aria-pressed="false" title="Solo the bass: hear only the soloed channels">S</button></div>
               <div class="bank grid2" data-for="bass" data-label="Bass"></div>
               <div class="stepper kitsel bassdim" data-for="bassMode" data-label="Notes from"></div>
               <button id="bassOpen" class="hw skipbtn" type="button"><span class="led"></span>Bass…</button>
@@ -1008,6 +1020,7 @@ button { touch-action: manipulation; }
             </div>
             <div class="osccol stack half">
               <div class="oscscope"><canvas id="scopeGm" role="img" aria-label="General MIDI instrument waveform"></canvas></div>
+              <div class="msrow" data-mix="gm"><button type="button" class="hw ms" data-mute="gm" aria-pressed="false" title="Mute the GM instrument">M</button><button type="button" class="hw ms" data-solo="gm" aria-pressed="false" title="Solo the GM instrument: hear only the soloed channels">S</button></div>
               <div class="bank grid2" data-for="gm" data-label="GM instrument"></div>
               <div class="stepper kitsel gmdim" data-for="gmInst" data-label="Instrument"></div>
               <div id="gmStat" class="gmstat gmdim" aria-live="polite"></div>
@@ -3131,13 +3144,14 @@ button { touch-action: manipulation; }
     dFx = ctx.createGain(); dDry = ctx.createGain();
     dFilt = ctx.createBiquadFilter(); dThru = ctx.createGain(); dWet = ctx.createGain(); dWet.gain.value = 0;
     drumBus.connect(dThru).connect(dPan); drumBus.connect(dFilt).connect(dWet).connect(dPan);
-    dPan.connect(dFx).connect(fxIn); dPan.connect(dDry).connect(dryIn);
+    const dGate = chanGate("drums", dFx); dPan.connect(dGate); dFx.connect(fxIn); dDry.connect(dryIn); dGate.connect(dDry);
+    voiceIns = Object.fromEntries(VOICE_CH.map(ch => [ch, [chanGate(ch, fxIn), chanGate(ch, dryIn)]]));
     // Each source also feeds a listening-only analyser for its tiny scope: [sub and noise, osc 1, osc 2, osc 3].
     oscTaps = [2048, 1024, 1024, 1024, 1024].map(size => { const an = ctx.createAnalyser(); an.fftSize = size; return an; });
     ["scopeSub", "scopeOsc1", "scopeOsc2", "scopeOsc3", "scopeNoise"].forEach((id, n) => addScope($(id), oscTaps[n]));
     gmBus = ctx.createGain(); gPan = ctx.createStereoPanner ? ctx.createStereoPanner() : ctx.createGain();
     gFx = ctx.createGain(); gDry = ctx.createGain();
-    gmBus.connect(gPan); gPan.connect(gFx).connect(fxIn); gPan.connect(gDry).connect(dryIn);
+    const gGate = chanGate("gm", gFx); gmBus.connect(gPan); gPan.connect(gGate); gGate.connect(gDry); gFx.connect(fxIn); gDry.connect(dryIn);
     const gmTap = ctx.createAnalyser(); gmTap.fftSize = 1024; gmBus.connect(gmTap); addScope($("scopeGm"), gmTap);
     if (gmOn()) loadGm(state.gmInst);
     const drumTap = ctx.createAnalyser(); drumTap.fftSize = 1024; dThru.connect(drumTap); dWet.connect(drumTap); addScope($("scopeDrums"), drumTap);
@@ -3149,7 +3163,7 @@ button { touch-action: manipulation; }
     beatShape.connect(bThru).connect(beatOut); beatShape.connect(bFilt).connect(bWet).connect(beatOut);
     beatOut.connect(beatFx).connect(fxIn); beatOut.connect(beatDry).connect(dryIn); beatOut.connect(drumTap);
     bassBus = ctx.createGain(); bassPanN = ctx.createStereoPanner ? ctx.createStereoPanner() : ctx.createGain(); bassFxN = ctx.createGain(); bassDryN = ctx.createGain();
-    bassBus.connect(bassPanN); bassPanN.connect(bassFxN).connect(fxIn); bassPanN.connect(bassDryN).connect(dryIn);
+    const bGate = chanGate("bass", bassPanN); bassBus.connect(bGate); bassPanN.connect(bassFxN).connect(fxIn); bassPanN.connect(bassDryN).connect(dryIn);
     const bassTap = ctx.createAnalyser(); bassTap.fftSize = 1024; bassBus.connect(bassTap); addScope($("scopeBass"), bassTap);
     bassMix();
     if (sync.out) applyOutput();
@@ -3354,12 +3368,35 @@ button { touch-action: manipulation; }
 
   // Pan (-100..100) and split a voice between the effects (send %) and the dry path, so 0% skips the effects
   // entirely and 100% goes all the way through them.
-  function route(node, pan, send) {
+  // Mute and solo: every channel passes a gate (a gain at 1 or 0) on its way to the effects and the dry path.
+  // They belong to the session at the desk, not to the sound, so they are not saved with presets.
+  const CHANNELS = ["osc1", "osc2", "osc3", "sub", "noise", "drums", "bass", "gm"];
+  const mixMute = new Set(), mixSolo = new Set(), chanGates = {};
+  const chanHeard = ch => !mixMute.has(ch) && (!mixSolo.size || mixSolo.has(ch));
+  function chanGate(ch, dest) {
+    const g = ctx.createGain(); g.gain.value = chanHeard(ch) ? 1 : 0; g.connect(dest);
+    (chanGates[ch] = chanGates[ch] || []).push(g);
+    return g;
+  }
+  function applyMix() {
+    CHANNELS.forEach(ch => {
+      const on = chanHeard(ch);
+      (chanGates[ch] || []).forEach(g => g.gain.setTargetAtTime(on ? 1 : 0, ctx.currentTime, 0.008));
+      document.querySelectorAll(`[data-mute="${ch}"]`).forEach(b => b.setAttribute("aria-pressed", String(mixMute.has(ch))));
+      document.querySelectorAll(`[data-solo="${ch}"]`).forEach(b => b.setAttribute("aria-pressed", String(mixSolo.has(ch))));
+      const row = document.querySelector(`.msrow[data-mix="${ch}"]`);
+      if (row) row.parentElement.classList.toggle("silenced", !on);
+    });
+  }
+  const VOICE_CH = ["sub", "osc1", "osc2", "osc3", "noise"]; // voiceOsc's n
+  let voiceIns = null; // per channel: [to the effects, to the dry path]
+  function route(node, pan, send, ch) {
+    const io = ch && voiceIns && voiceIns[ch], fxTo = io ? io[0] : fxIn, dryTo = io ? io[1] : dryIn;
     let out = node, p = null;
     if (ctx.createStereoPanner) { p = ctx.createStereoPanner(); p.pan.value = pan / 100; node.connect(p); out = p; }
     const s = send / 100;
-    if (s > 0) { const a = ctx.createGain(); a.gain.value = s; out.connect(a).connect(fxIn); }
-    if (s < 1) { const d = ctx.createGain(); d.gain.value = 1 - s; out.connect(d).connect(dryIn); }
+    if (s > 0) { const a = ctx.createGain(); a.gain.value = s; out.connect(a).connect(fxTo); }
+    if (s < 1) { const d = ctx.createGain(); d.gain.value = 1 - s; out.connect(d).connect(dryTo); }
     return p;
   }
   // Which filter's settings an oscillator uses: locked, filter 1 for all; unlocked, osc 2 and osc 3 have their own.
@@ -3389,7 +3426,7 @@ button { touch-action: manipulation; }
     const levelSwing = (pair ? swingOf("mix") : 0) + (n === 2 ? swingOf("level2") : 0);
     let tail = f, lv = null;
     if (levelSwing) { lv = ctx.createGain(); lv.gain.value = 1 - levelSwing; f.connect(lv); tail = lv; }
-    const p = route(tail, pan, send);
+    const p = route(tail, pan, send, VOICE_CH[n]);
     if (oscTaps) tail.connect(oscTaps[n] || oscTaps[0]); // its tiny scope
     const links = [];
     const link = (node, param) => { if (param) { node.connect(param); links.push([node, param]); } };
@@ -5508,6 +5545,19 @@ button { touch-action: manipulation; }
     }
     touched(); syncAll();
   }
+  function initMix() {
+    document.querySelector(".oscgrid").addEventListener("click", e => {
+      const m = e.target.closest("[data-mute]"), so = e.target.closest("[data-solo]");
+      if (!m && !so) return;
+      const set = m ? mixMute : mixSolo, ch = (m || so).dataset[m ? "mute" : "solo"];
+      if (set.has(ch)) set.delete(ch); else set.add(ch);
+      if (ctx) applyMix(); else CHANNELS.forEach(c => { /* no sound yet: just the buttons */
+        document.querySelectorAll(`[data-mute="${c}"]`).forEach(b => b.setAttribute("aria-pressed", String(mixMute.has(c))));
+        document.querySelectorAll(`[data-solo="${c}"]`).forEach(b => b.setAttribute("aria-pressed", String(mixSolo.has(c))));
+        const row = document.querySelector(`.msrow[data-mix="${c}"]`); if (row) row.parentElement.classList.toggle("silenced", !chanHeard(c));
+      });
+    });
+  }
   function initBass() {
     // the number sources it can read: every whole-number source the sequencer has
     const src = [...$("source").options].filter(o => SOURCES[o.value] && SOURCES[o.value].kind === "int");
@@ -6892,7 +6942,7 @@ button { touch-action: manipulation; }
   buildControls();
   initKnobs(); initSteppers(); initBanks(); initOutputs();
   $("oeisList").innerHTML = Object.values(OEIS).map(q => `<li><a href="https://oeis.org/${q.a}" target="_blank" rel="noopener">${q.a}</a> <b>${q.label}:</b> ${q.info}</li>`).join("");
-  wireSettings(); wireDialogs(); initFormula(); initText(); initTranspose(); initSettings(); initSeq(); initTargets(); ["skip", "shift", "sway"].forEach(initXY); initSkip(); initShift(); initSway(); initCp(); initFilt(); initMorph(); initPad(); initBeat(); initBass(); initUndo(); initDock(); initView();
+  wireSettings(); wireDialogs(); initFormula(); initText(); initTranspose(); initSettings(); initSeq(); initTargets(); ["skip", "shift", "sway"].forEach(initXY); initSkip(); initShift(); initSway(); initCp(); initFilt(); initMorph(); initPad(); initBeat(); initBass(); initMix(); initUndo(); initDock(); initView();
   initMemory();
   buildKeyboard();
   updateHint();
