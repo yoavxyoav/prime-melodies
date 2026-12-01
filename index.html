@@ -1307,7 +1307,7 @@ button { touch-action: manipulation; }
         <h2 id="morphTitle">Sound morph</h2>
         <div class="dlg-actions"><button id="morphRandom" class="hw" type="button">Random</button><button id="morphClose" class="hw" type="button">Close</button></div>
       </div>
-      <p class="note-text">Store up to four sounds. While it plays, the board travels from one to the next around the circle, like keyframes: knobs glide, switches flip halfway.</p>
+      <p class="note-text">Store up to four sounds. While it plays, the board travels from one to the next around the circle, like keyframes: knobs glide and waveforms blend.</p>
       <div class="bank grid4" data-for="morph" data-label="Sounds in the circle"></div>
       <div class="morphwrap">
         <svg id="morphRing" class="morphring" viewBox="0 0 200 200" role="img" aria-label="Where the sound is between the stored sounds"></svg>
@@ -1323,10 +1323,13 @@ button { touch-action: manipulation; }
       <label class="lcdfield skipchance" for="morphGlide"><span class="mini">Glide <output data-for="morphGlide"></output></span>
         <input id="morphGlide" type="range" min="0" max="100" step="1" value="100"></label>
       <p class="note-text">At 100% the sound is always on the move. Lower, it rests on each sound and then moves. At 0% it jumps.</p>
+      <div class="bank grid4" data-for="morphCurve" data-label="Curve"></div>
+      <p class="note-text">Linear moves at an even pace. S-curve eases out of one sound and into the next. Ease in starts slow and speeds up; ease out starts fast and settles. Waveforms blend into each other; switches like a reverb type fade out, change halfway and fade back in.</p>
       <p id="morphMoving" class="note-text"></p>
 
       <div hidden>
         <select id="morph"><option value="off" data-short="OFF">Off</option><option value="2" data-short="1 ↔ 2">Two sounds</option><option value="3" data-short="1 → 3">Three sounds</option><option value="4" data-short="1 → 4">Four sounds</option></select>
+        <select id="morphCurve"><option value="linear" data-short="LINEAR">Linear</option><option value="smooth" data-short="S-CURVE">S-curve</option><option value="in" data-short="EASE IN">Ease in</option><option value="out" data-short="EASE OUT">Ease out</option></select>
         <select id="morphTime"><option value="s4" data-short="4 STEPS">4 steps</option><option value="s8" data-short="8 STEPS">8 steps</option><option value="s16" data-short="16 STEPS">16 steps</option><option value="s32" data-short="32 STEPS">32 steps</option><option value="s64" data-short="64 STEPS">64 steps</option><option value="s128" data-short="128 STEPS">128 steps</option><option value="t1" data-short="1 SEC">1 second</option><option value="t2" data-short="2 SEC">2 seconds</option><option value="t5" data-short="5 SEC">5 seconds</option><option value="t10" data-short="10 SEC">10 seconds</option><option value="t30" data-short="30 SEC">30 seconds</option><option value="t60" data-short="60 SEC">60 seconds</option></select>
         <input id="morphA" type="hidden" value=""><input id="morphB" type="hidden" value=""><input id="morphC" type="hidden" value=""><input id="morphD" type="hidden" value="">
       </div>
@@ -1676,7 +1679,7 @@ button { touch-action: manipulation; }
   // Sound morph: up to four stored sounds (morphA..morphD, each a JSON string { n: name, v: settings that differ
   // from DEFAULTS }) that the board travels between, around a circle. morph is how many are in use ("off", "2", "3", "4"),
   // morphTime how long each move takes (sN = N steps, tN = N seconds), morphGlide how much of that time is spent moving.
-  Object.assign(state, { morph: "off", morphTime: "s16", morphGlide: 100, morphA: "", morphB: "", morphC: "", morphD: "" });
+  Object.assign(state, { morph: "off", morphTime: "s16", morphGlide: 100, morphCurve: "smooth", morphA: "", morphB: "", morphC: "", morphD: "" });
   // ---------- drum machine: a TR-808-style step grid, its own drum track ----------
   // It runs on the sequencer's clock (beatAt is called once per sequencer step, here or from Live's clock),
   // but its hits come from the grid, not from the numbers. beatPat holds every row as 16 characters ("x" plays),
@@ -3084,7 +3087,8 @@ button { touch-action: manipulation; }
   function voiceOsc(type, freq, t, gate, peak, env, pan, send, n) {
     const noise = type.startsWith("noise:");
     const o = noise ? ctx.createBufferSource() : ctx.createOscillator(), g = ctx.createGain(), f = ctx.createBiquadFilter();
-    if (noise) { o.buffer = colourNoise(type.slice(6)); o.loop = true; } else { o.type = type; o.frequency.value = freq; }
+    if (noise) { o.buffer = colourNoise(type.slice(6)); o.loop = true; }
+    else { if (type.startsWith("mix:")) o.setPeriodicWave(blendWave(type)); else o.type = type; o.frequency.value = freq; }
     f.type = state.ftype; f.Q.value = resQ(state.res);
     let [A, D, S, R] = env;
     const stretch = Math.pow(2, 2 * modAt("decay", t)); // a quarter to four times as long
@@ -3117,7 +3121,32 @@ button { touch-action: manipulation; }
     if (noise) o.start(t, Math.random() * 1.5); else o.start(t);
     o.stop(t + gate + R + 0.03);
   }
-  const quietFor = w => (w === "square" || w === "sawtooth" ? 0.5 : 1);
+  const quietFor = w => {
+    if (w.startsWith("mix:")) { const [, a, b, e] = w.split(":"); return quietFor(a) + (quietFor(b) - quietFor(a)) * +e; }
+    return w === "square" || w === "sawtooth" ? 0.5 : 1;
+  };
+  // The waveform a voice plays: the setting, or while the sound morph is between two waveforms, a blend of them.
+  const wv = k => { const m = morphBlend[k]; return m && morphCount() >= 2 ? `mix:${m.a}:${m.b}:${m.e.toFixed(3)}` : state[k]; };
+  // A blend of two waveforms, built from their harmonics (Fourier series), the in-between shapes cached in 48 steps.
+  const blendCache = new Map();
+  function harmonics(type, N) {
+    const c = new Float32Array(N + 1);
+    for (let h = 1; h <= N; h++) {
+      if (type === "sine") c[h] = h === 1 ? 1 : 0;
+      else if (type === "square") c[h] = h % 2 ? 4 / (Math.PI * h) : 0;
+      else if (type === "sawtooth") c[h] = (h % 2 ? 1 : -1) * 2 / (Math.PI * h);
+      else c[h] = h % 2 ? (((h - 1) / 2) % 2 ? -1 : 1) * 8 / (Math.PI * Math.PI * h * h) : 0; // triangle
+    }
+    return c;
+  }
+  function blendWave(spec) {
+    const [, a, b, e] = spec.split(":"), q = Math.round(+e * 48), key = `${a}|${b}|${q}`;
+    if (!blendCache.has(key)) {
+      const N = 64, ca = harmonics(a, N), cb = harmonics(b, N), w = q / 48;
+      blendCache.set(key, ctx.createPeriodicWave(new Float32Array(N + 1), ca.map((x, h) => x + (cb[h] - x) * w)));
+    }
+    return blendCache.get(key);
+  }
   // which: 0 = both oscillators, 1 = osc 1 (or the drums) only, 2 = osc 2 only. base = the note's sequencer pitch offset.
   // sub: whether this note also gets the sub oscillator and the noise (only the lowest note of a chord does).
   // sw: the step's sway ({ g, pan }), or nothing.
@@ -3126,8 +3155,8 @@ button { touch-action: manipulation; }
     const gate = Math.max(0.02, stepDur * GATE * Math.pow(2, 1.5 * modAt("gate", t)));
     const freq = 261.63 * Math.pow(2, (semi + base + state.transpose) / 12);
     const env1 = [secs(state.atk, 0.003), secs(state.dec, 0.001), state.sus / 100, secs(state.rel, 0.01)];
-    const osc3 = () => voiceOsc(state.wave3, freq * Math.pow(2, (state.pitch3 + state.fine3 / 100) / 12), t, gate,
-      vel * quietFor(state.wave3) * state.vol3 / 100, env1, panBy(state.pan3, sw), state.send3, 3);
+    const osc3 = () => voiceOsc(wv("wave3"), freq * Math.pow(2, (state.pitch3 + state.fine3 / 100) / 12), t, gate,
+      vel * quietFor(wv("wave3")) * state.vol3 / 100, env1, panBy(state.pan3, sw), state.send3, 3);
     midiNote(which === 3 ? "cp" : which === 2 ? "seq2" : "mel", 60 + semi + base + state.transpose, t, gate, vel);
     if (which !== 2 && which !== 3 && drumsOn()) midiDrum(drumKey(semi), t, (accent ? 1 : 0.75) * voiceScale);
     if (which === 3) { if (state.wave3 !== "off") osc3(); return; } // the counter line: osc 3 alone
@@ -3136,17 +3165,17 @@ button { touch-action: manipulation; }
       // Drums are a voice of their own, with their own envelopes, filters, level, pan and send.
       if (drumsOn()) GM[drumKey(semi)][2](t, (accent ? 1 : 0.75) * voiceScale * (1 + 0.8 * modAt("velocity", t)) * (sw ? sw.g : 1));
       if (gmOn()) playGm(60 + semi + base + state.transpose, t, gate, vel);
-      if (state.wave !== "off") voiceOsc(state.wave, f1, t, gate, vel * quietFor(state.wave) * state.vol1 / 100, env1, panBy(state.pan1, sw), state.send1, 1);
+      if (state.wave !== "off") voiceOsc(wv("wave"), f1, t, gate, vel * quietFor(wv("wave")) * state.vol1 / 100, env1, panBy(state.pan1, sw), state.send1, 1);
     }
-    if (state.wave2 !== "off" && which !== 1) voiceOsc(state.wave2, freq * Math.pow(2, (state.pitch2 + state.fine2 / 100) / 12), t, gate,
-      vel * quietFor(state.wave2) * state.vol2 / 100,
+    if (state.wave2 !== "off" && which !== 1) voiceOsc(wv("wave2"), freq * Math.pow(2, (state.pitch2 + state.fine2 / 100) / 12), t, gate,
+      vel * quietFor(wv("wave2")) * state.vol2 / 100,
       [secs(state.a2atk, 0.003), secs(state.a2dec, 0.001), state.a2sus / 100, secs(state.a2rel, 0.01)], panBy(state.pan2, sw), state.send2, 2);
     if (which === 2) return;
     // Osc 3 rides along with osc 1 on osc 1's envelope, unless it is busy with the counter line.
     if (state.wave3 !== "off" && !cpActive()) osc3();
     // The sub doubles osc 1 an octave or two down, centred and dry: low end through reverb and stereo effects turns to mud.
-    if (state.sub !== "off" && sub && state.wave !== "off") voiceOsc(state.subWave, f1 / Math.pow(2, +state.sub), t, gate,
-      (vel / voiceScale) * quietFor(state.subWave) * state.subVol / 100, env1, 0, 0, 0);
+    if (state.sub !== "off" && sub && state.wave !== "off") voiceOsc(wv("subWave"), f1 / Math.pow(2, +state.sub), t, gate,
+      (vel / voiceScale) * quietFor(wv("subWave")) * state.subVol / 100, env1, 0, 0, 0);
     // Noise once per step, through osc 1's pan, send and the filter: with the filter envelope it makes breath, chiff or a snare.
     if (state.noise !== "off" && sub) voiceOsc("noise:" + state.noise, 0, t, gate,
       (vel / voiceScale) * 0.5 * state.noiseVol / 100, env1, panBy(state.pan1, sw), state.send1, 0);
@@ -3998,7 +4027,7 @@ button { touch-action: manipulation; }
       case "beatPre": if (state.beatPre !== "custom") loadBeatPreset(state.beatPre); break;
       case "beatRate": beatHalf = 0; drawBeat(); break;
       case "beatVol": case "beatSend": case "beatKit": updateBeatChain(); break;
-      case "morphTime": case "morphGlide": drawMorph(); break;
+      case "morphTime": case "morphGlide": case "morphCurve": drawMorph(); break;
       case "morphA": case "morphB": case "morphC": case "morphD": morphCache.clear(); drawMorph(); break;
       case "dlyType": buildFx("dly"); updateDelayTime(); syncAll(); break;
       case "dlyDiv": updateDelayTime(); break;
@@ -4471,7 +4500,7 @@ button { touch-action: manipulation; }
       // the rhythm tricks: skip, shift and sway beats, each now and then
       ...(chance(0.35) ? skipVals() : {}), ...(chance(0.3) ? shiftVals() : {}), ...(chance(0.3) ? swayVals() : {}),
       vol: state.vol,
-      morph: "off", morphTime: state.morphTime, morphGlide: state.morphGlide, morphA: state.morphA, morphB: state.morphB, morphC: state.morphC, morphD: state.morphD,
+      morph: "off", morphTime: state.morphTime, morphGlide: state.morphGlide, morphCurve: state.morphCurve, morphA: state.morphA, morphB: state.morphB, morphC: state.morphC, morphD: state.morphD,
       ...Object.fromEntries(KEYS.filter(k => k.startsWith("beat")).map(k => [k, state[k]])), // the drum machine stays as it is
     });
     return v;
@@ -4699,23 +4728,47 @@ button { touch-action: manipulation; }
   }
   const morphSecs = () => { const v = state.morphTime, n = parseFloat(v.slice(1)) || 16; return v[0] === "t" ? n : n * 60 / state.tempo; };
   // Where on the circle the sound is: leg i (slot i to slot i+1) and how far along it, 0..1 after glide and easing.
+  // How each move travels from one sound to the next (x and the result both 0..1).
+  const MORPH_CURVES = { linear: x => x, smooth: x => (1 - Math.cos(Math.PI * x)) / 2, in: x => x * x * x, out: x => 1 - (1 - x) ** 3 };
   function morphPlace() {
     const n = morphCount(), i = Math.floor(morphPos) % n, f = morphPos - Math.floor(morphPos), g = state.morphGlide / 100;
-    const x = g <= 0 ? 0 : Math.max(0, (f - (1 - g)) / g);
-    return { n, i, j: (i + 1) % n, e: (1 - Math.cos(Math.PI * Math.min(1, x))) / 2 };
+    const x = g <= 0 ? 0 : Math.min(1, Math.max(0, (f - (1 - g)) / g));
+    return { n, i, j: (i + 1) % n, e: (MORPH_CURVES[state.morphCurve] || MORPH_CURVES.smooth)(x) };
   }
+  // Switches can't glide, so each one hides its change inside a level that can: a part turning on or off fades in or
+  // out over the whole move; a switch between two settings (reverb type, noise colour, mod shape…) dips that level
+  // to nothing at the halfway point, changes there, and comes back up. Waveforms really blend (see wv).
+  const MORPH_LEVEL = { wave: "vol1", wave2: "vol2", wave3: "vol3", sub: "subVol", noise: "noiseVol", drums: "drumVol", kit: "drumVol",
+    gm: "gmVol", gmInst: "gmVol", dlyType: "dlyAmt", revType: "revAmt", choType: "choAmt", drvType: "drvAmt", mfxType: "mfxAmt", enhType: "enhAmt",
+    l1dest: "l1depth", l1shape: "l1depth", l2dest: "l2depth", l2shape: "l2depth" };
+  const MORPH_WAVES = ["wave", "wave2", "wave3", "subWave"];
+  let morphBlend = {}; // waveform key -> { a, b, e } while a move is between two waveforms
   function morphApply() {
-    const n = morphCount(), keys = morphMoving(n);
-    if (!keys.length) return;
+    morphBlend = {};
+    const n = morphCount(), moving = morphMoving(n);
+    if (!moving.length) return;
     const { i, j, e } = morphPlace(), a = morphSlot(i).vals, b = morphSlot(j).vals;
+    const pick = {}, lvl = {};
+    moving.forEach(k => {
+      if (typeof DEFAULTS[k] === "number" || a[k] === b[k]) return;
+      const L = MORPH_LEVEL[k], offA = a[k] === "off", offB = b[k] === "off";
+      let v = e < 0.5 ? a[k] : b[k], g = null;
+      if (MORPH_WAVES.includes(k) && !offA && !offB) { morphBlend[k] = { a: a[k], b: b[k], e }; }
+      else if (L && offA !== offB) { v = offA ? b[k] : a[k]; g = offA ? b[L] * e : a[L] * (1 - e); }
+      else if (L) g = e < 0.5 ? a[L] * (1 - 2 * e) : b[L] * (2 * e - 1);
+      pick[k] = v;
+      if (g !== null) lvl[L] = Math.min(lvl[L] ?? Infinity, g);
+    });
+    // A level that hides a switch is always written, so it comes back to its own value once the switch is done.
+    const keys = [...new Set([...moving, ...moving.map(k => MORPH_LEVEL[k]).filter(Boolean), ...Object.keys(lvl)])];
     const knobs = [];
     let flipped = false;
     keys.forEach(k => {
       let v;
       if (typeof DEFAULTS[k] === "number") {
         const el = $(k), step = el && +el.step > 0 ? +el.step : 1;
-        v = Math.round((a[k] + (b[k] - a[k]) * e) / step) * step;
-      } else v = e < 0.5 ? a[k] : b[k];
+        v = Math.round((k in lvl ? lvl[k] : a[k] + (b[k] - a[k]) * e) / step) * step;
+      } else v = k in pick ? pick[k] : e < 0.5 ? a[k] : b[k];
       if (state[k] === v) return;
       state[k] = v;
       if ($(k)) $(k).value = v;
@@ -4834,7 +4887,7 @@ button { touch-action: manipulation; }
     $("morphClear").addEventListener("click", () => {
       MORPH_SLOTS.forEach(k => { state[k] = ""; $(k).value = ""; });
       state.morph = "off"; $("morph").value = "off";
-      morphCache.clear(); markEdited("morph"); touched(); syncAll(); drawMorph();
+      morphCache.clear(); morphBlend = {}; markEdited("morph"); touched(); syncAll(); drawMorph();
     });
     $("morphSlots").addEventListener("click", e => {
       const st = e.target.closest("[data-mstore]"), ld = e.target.closest("[data-mload]");
