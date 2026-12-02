@@ -2539,13 +2539,2093 @@ else globalThis.Dw303Voice = Dw303Voice;
 
 // Ported from DW-303 by mo0kid (https://github.com/mo0kid/DW-303), licensed GPL-3.0.
 //
-// AudioWorkletProcessor "dw303": one monophonic DW-303 voice (dw303-dsp.js),
-// mono output, driven by time-stamped events applied sample-accurately.
+// DW-303 front-panel sequencer. This file is a line-by-line port of the crate
+// dw303-sequencer (model.rs, clock.rs, playback.rs, edit.rs) and of the
+// sequencer side of dw303-engine (link.rs lamp/status encoding, factory.rs and
+// the engine's panel/preview/voice glue in lib.rs) to plain JavaScript. It
+// keeps the upstream rules, operation order and numbers so that, given the
+// same panel actions and transport, it produces the same voice commands.
+// Thread exchange (atomics, mutexes) is replaced by a plain queue.
 //
-// Load dw303-dsp.js into the same AudioWorkletGlobalScope first (or concatenate
-// both files into one module):
-//   await ctx.audioWorklet.addModule('dw303-dsp.js');
-//   await ctx.audioWorklet.addModule('dw303-worklet.js');
+// This program is free software: you can redistribute it and/or modify it
+// under the terms of the GNU General Public License as published by the Free
+// Software Foundation, either version 3 of the License, or (at your option)
+// any later version. It is distributed WITHOUT ANY WARRANTY; see the GNU
+// General Public License (https://www.gnu.org/licenses/) for details.
+//
+// No DOM, no imports: runs in an AudioWorkletGlobalScope and in Node. Every
+// top-level name lives inside one function scope, so this file can be
+// concatenated with dw303-dsp.js and dw303-worklet.js into one module.
+//
+// Representation notes (Rust -> JS):
+// - PatternRef is its flat memory index 0..63 (group * 16 + section * 8 + pattern).
+// - Pattern stores its sixteen pitch entries as parallel arrays (pitch, octave,
+//   accent, slide) next to `time`; a Track stores `pattern`/`transpose` arrays.
+// - Octave Down/Mid/Up = 0/1/2, Time Note/Tie/Rest = 0/1/2, Section A/B = 0/1,
+//   Mode TrackWrite/TrackPlay/PatternPlay/PatternWrite = 0..3,
+//   EditMode Normal/Pitch/Time = 0..2, Led Off/On/Blink = 0/1/2.
+// - Rust u8 arithmetic that can only wrap in a release build is masked with
+//   `& 255`, which is what the shipped (release) plug-in does.
+(function (root) {
+  'use strict';
+
+  /* ====================================================================== *
+   *  model.rs                                                               *
+   * ====================================================================== */
+  const Octave = Object.freeze({ Down: 0, Mid: 1, Up: 2 });
+  const Time = Object.freeze({ Note: 0, Tie: 1, Rest: 2 });
+  const Section = Object.freeze({ A: 0, B: 1 });
+
+  const ref = (group, section, pattern) => group * 16 + (section ? 8 : 0) + pattern;
+  const refGroup = (r) => r >> 4;
+  const refSection = (r) => (r >> 3) & 1;
+  const refPattern = (r) => r & 7;
+  const withGroup = (r, g) => ref(g, refSection(r), refPattern(r));
+  const withSection = (r, s) => ref(refGroup(r), s, refPattern(r));
+  const withPattern = (r, p) => ref(refGroup(r), refSection(r), p);
+
+  class Pattern {
+    constructor() {
+      this.pitch = new Uint8Array(16);
+      this.octave = new Uint8Array(16).fill(Octave.Mid);
+      this.accent = new Uint8Array(16);
+      this.slide = new Uint8Array(16);
+      this.time = new Uint8Array(16); // Time.Note
+      this.length = 16;
+      this.triplet = false;
+    }
+    step(i) {
+      return { pitch: this.pitch[i], octave: this.octave[i], accent: !!this.accent[i], slide: !!this.slide[i] };
+    }
+    setStep(i, s) {
+      this.pitch[i] = s.pitch;
+      this.octave[i] = s.octave === undefined ? Octave.Mid : s.octave;
+      this.accent[i] = s.accent ? 1 : 0;
+      this.slide[i] = s.slide ? 1 : 0;
+    }
+    copyFrom(p) {
+      this.pitch.set(p.pitch);
+      this.octave.set(p.octave);
+      this.accent.set(p.accent);
+      this.slide.set(p.slide);
+      this.time.set(p.time);
+      this.length = p.length;
+      this.triplet = p.triplet;
+      return this;
+    }
+    clone() {
+      return new Pattern().copyFrom(this);
+    }
+    equals(p) {
+      return this.length === p.length && this.triplet === p.triplet && eqArr(this.pitch, p.pitch) &&
+        eqArr(this.octave, p.octave) && eqArr(this.accent, p.accent) && eqArr(this.slide, p.slide) && eqArr(this.time, p.time);
+    }
+  }
+  function eqArr(a, b) {
+    if (a.length !== b.length) return false;
+    for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+    return true;
+  }
+
+  const TRACK_CAPACITY = 64;
+  class Track {
+    constructor() {
+      this.pattern = new Uint8Array(TRACK_CAPACITY); // PatternRef index
+      this.transpose = new Int8Array(TRACK_CAPACITY);
+      this.length = 0;
+    }
+    copyFrom(t) {
+      this.pattern.set(t.pattern);
+      this.transpose.set(t.transpose);
+      this.length = t.length;
+      return this;
+    }
+    clone() {
+      return new Track().copyFrom(this);
+    }
+    equals(t) {
+      return this.length === t.length && eqArr(this.pattern, t.pattern) && eqArr(this.transpose, t.transpose);
+    }
+    // copy_within(start..end, dest) on both entry arrays.
+    copyWithin(start, end, dest) {
+      this.pattern.copyWithin(dest, start, end);
+      this.transpose.copyWithin(dest, start, end);
+    }
+  }
+
+  class Bank {
+    constructor() {
+      this.patterns = [];
+      for (let i = 0; i < 64; i++) this.patterns.push(new Pattern());
+    }
+    clone() {
+      const b = new Bank();
+      for (let i = 0; i < 64; i++) b.patterns[i].copyFrom(this.patterns[i]);
+      return b;
+    }
+    equals(b) {
+      for (let i = 0; i < 64; i++) if (!this.patterns[i].equals(b.patterns[i])) return false;
+      return true;
+    }
+  }
+
+  class Memory {
+    constructor() {
+      this.bank = new Bank();
+      this.tracks = [];
+      for (let i = 0; i < 7; i++) this.tracks.push(new Track());
+    }
+    clone() {
+      const m = new Memory();
+      m.bank = this.bank.clone();
+      for (let i = 0; i < 7; i++) m.tracks[i].copyFrom(this.tracks[i]);
+      return m;
+    }
+    copyFrom(m) {
+      for (let i = 0; i < 64; i++) this.bank.patterns[i].copyFrom(m.bank.patterns[i]);
+      for (let i = 0; i < 7; i++) this.tracks[i].copyFrom(m.tracks[i]);
+      return this;
+    }
+    equals(m) {
+      if (!this.bank.equals(m.bank)) return false;
+      for (let i = 0; i < 7; i++) if (!this.tracks[i].equals(m.tracks[i])) return false;
+      return true;
+    }
+  }
+
+  // Binary codec/validation failure; decode never accepts partial or trailing data.
+  class DataError extends Error {
+    constructor(code) {
+      super(code);
+      this.code = code; // BufferTooSmall | BadMagic | UnsupportedVersion | InvalidValue | TrailingData
+    }
+  }
+  class Writer {
+    constructor(bytes) {
+      this.bytes = bytes;
+      this.pos = 0;
+    }
+    put(b) {
+      if (this.pos >= this.bytes.length) throw new DataError('BufferTooSmall');
+      this.bytes[this.pos++] = b;
+    }
+  }
+  class Reader {
+    constructor(bytes) {
+      this.bytes = bytes;
+      this.pos = 0;
+    }
+    get() {
+      if (this.pos >= this.bytes.length) throw new DataError('BufferTooSmall');
+      return this.bytes[this.pos++];
+    }
+  }
+  const inRange = (x, lo, hi) => x >= lo && x <= hi;
+
+  function writePattern(p, w) {
+    if (!inRange(p.length, 1, 16)) throw new DataError('InvalidValue');
+    w.put(p.length);
+    w.put(p.triplet ? 1 : 0);
+    for (let i = 0; i < 16; i++) {
+      if (p.pitch[i] > 12) throw new DataError('InvalidValue');
+      if (p.octave[i] > 2) throw new DataError('InvalidValue');
+      w.put(p.pitch[i] | (p.octave[i] << 4) | ((p.accent[i] ? 1 : 0) << 6) | ((p.slide[i] ? 1 : 0) << 7));
+      if (p.time[i] > 2) throw new DataError('InvalidValue');
+      w.put(p.time[i]);
+    }
+  }
+  function readPattern(r) {
+    const length = r.get();
+    const triplet = r.get();
+    if (!inRange(length, 1, 16) || triplet > 1) throw new DataError('InvalidValue');
+    const p = new Pattern();
+    p.length = length;
+    p.triplet = triplet !== 0;
+    for (let i = 0; i < 16; i++) {
+      const b = r.get();
+      if ((b & 15) > 12) throw new DataError('InvalidValue');
+      const octave = (b >> 4) & 3;
+      if (octave > 2) throw new DataError('InvalidValue');
+      p.pitch[i] = b & 15;
+      p.octave[i] = octave;
+      p.accent[i] = (b & 64) !== 0 ? 1 : 0;
+      p.slide[i] = (b & 128) !== 0 ? 1 : 0;
+      const t = r.get();
+      if (t > 2) throw new DataError('InvalidValue');
+      p.time[i] = t;
+    }
+    return p;
+  }
+  function writeBank(b, w) {
+    for (const p of b.patterns) writePattern(p, w);
+  }
+  function readBank(r) {
+    const b = new Bank();
+    for (let i = 0; i < 64; i++) b.patterns[i] = readPattern(r);
+    return b;
+  }
+  function writeTrack(t, w) {
+    if (t.length > TRACK_CAPACITY) throw new DataError('InvalidValue');
+    w.put(t.length);
+    for (let i = 0; i < TRACK_CAPACITY; i++) {
+      if (!inRange(t.transpose[i], -12, 12)) throw new DataError('InvalidValue');
+      if (t.pattern[i] >= 64) throw new DataError('InvalidValue');
+      w.put(t.pattern[i]);
+      w.put(t.transpose[i] + 12);
+    }
+  }
+  function readTrack(r) {
+    const length = r.get();
+    if (length > TRACK_CAPACITY) throw new DataError('InvalidValue');
+    const t = new Track();
+    t.length = length;
+    for (let i = 0; i < TRACK_CAPACITY; i++) {
+      const p = r.get();
+      if (p >= 64) throw new DataError('InvalidValue');
+      t.pattern[i] = p;
+      const b = r.get();
+      if (b > 24) throw new DataError('InvalidValue');
+      t.transpose[i] = b - 12;
+    }
+    return t;
+  }
+  function writeMemory(m, w) {
+    writeBank(m.bank, w);
+    for (const t of m.tracks) writeTrack(t, w);
+  }
+  function readMemory(r) {
+    const m = new Memory();
+    m.bank = readBank(r);
+    for (let i = 0; i < 7; i++) m.tracks[i] = readTrack(r);
+    return m;
+  }
+  const PATTERN_SIZE = 34;
+  const BANK_SIZE = 64 * PATTERN_SIZE;
+  const TRACK_SIZE = 129;
+  const MEMORY_SIZE = BANK_SIZE + 7 * TRACK_SIZE;
+  const ascii = (s) => Array.from(s, (c) => c.charCodeAt(0));
+  function codec(cls, magic, size, write, read) {
+    const MAGIC = ascii(magic);
+    cls.ENCODED_SIZE = size + 5;
+    // Encode into caller-owned storage (or a new exact-size array); returns
+    // bytes written. Throws DataError; on error a prefix may be overwritten.
+    cls.prototype.encode = function (output) {
+      const w = new Writer(output || new Uint8Array(cls.ENCODED_SIZE));
+      for (const b of MAGIC) w.put(b);
+      w.put(1);
+      write(this, w);
+      return output ? w.pos : w.bytes;
+    };
+    // Decode and validate every stored entry, including unused entries.
+    cls.decode = function (input) {
+      const r = new Reader(input);
+      for (const b of MAGIC) if (r.get() !== b) throw new DataError('BadMagic');
+      if (r.get() !== 1) throw new DataError('UnsupportedVersion');
+      const result = read(r);
+      if (r.pos !== input.length) throw new DataError('TrailingData');
+      return result;
+    };
+    // Returns null when valid, or the DataError.
+    cls.prototype.validate = function () {
+      try {
+        this.encode(new Uint8Array(cls.ENCODED_SIZE));
+        return null;
+      } catch (e) {
+        if (e instanceof DataError) return e;
+        throw e;
+      }
+    };
+  }
+  codec(Pattern, 'D3PT', PATTERN_SIZE, writePattern, readPattern);
+  codec(Bank, 'D3BK', BANK_SIZE, writeBank, readBank);
+  codec(Track, 'D3TR', TRACK_SIZE, writeTrack, readTrack);
+  codec(Memory, 'D303', MEMORY_SIZE, writeMemory, readMemory);
+
+  // base64url without padding (AudioWorkletGlobalScope has no btoa/atob).
+  const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+  function toBase64Url(bytes) {
+    let s = '';
+    let i = 0;
+    for (; i + 2 < bytes.length; i += 3) {
+      const n = (bytes[i] << 16) | (bytes[i + 1] << 8) | bytes[i + 2];
+      s += B64[n >> 18] + B64[(n >> 12) & 63] + B64[(n >> 6) & 63] + B64[n & 63];
+    }
+    if (i < bytes.length) {
+      const n = (bytes[i] << 16) | ((i + 1 < bytes.length ? bytes[i + 1] : 0) << 8);
+      s += B64[n >> 18] + B64[(n >> 12) & 63];
+      if (i + 1 < bytes.length) s += B64[(n >> 6) & 63];
+    }
+    return s;
+  }
+  function fromBase64Url(text) {
+    const s = String(text).replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');
+    if (s.length % 4 === 1) throw new DataError('InvalidValue');
+    const out = new Uint8Array(Math.floor((s.length * 3) / 4));
+    let bits = 0;
+    let acc = 0;
+    let o = 0;
+    for (let i = 0; i < s.length; i++) {
+      const v = B64.indexOf(s[i]);
+      if (v < 0) throw new DataError('InvalidValue');
+      acc = (acc << 6) | v;
+      bits += 6;
+      if (bits >= 8) {
+        bits -= 8;
+        out[o++] = (acc >> bits) & 255;
+      }
+    }
+    return out.subarray(0, o);
+  }
+
+  /* ====================================================================== *
+   *  MIDI (the subset of ravet-foundation's MidiMessage the sequencer uses) *
+   * ====================================================================== */
+  // Accepts a byte array; returns { kind, channel, key, velocity, controller }.
+  function midiKind(bytes) {
+    const [status, a = 0, b = 0] = bytes;
+    const channel = status & 15;
+    if (status >= 0x80 && status <= 0x8f) return { kind: 'NoteOff', channel, key: a, velocity: b };
+    if (status >= 0x90 && status <= 0x9f) {
+      return b === 0 ? { kind: 'NoteOff', channel, key: a, velocity: 0 } : { kind: 'NoteOn', channel, key: a, velocity: b };
+    }
+    if (status >= 0xb0 && status <= 0xbf) return { kind: 'ControlChange', channel, controller: a, value: b };
+    switch (status) {
+      case 0xf8: return { kind: 'TimingClock' };
+      case 0xfa: return { kind: 'Start' };
+      case 0xfb: return { kind: 'Continue' };
+      case 0xfc: return { kind: 'Stop' };
+      case 0xff: return { kind: 'Reset' };
+      default: return { kind: 'Other' };
+    }
+  }
+
+  /* ====================================================================== *
+   *  clock.rs                                                               *
+   * ====================================================================== */
+  const ClockSource = Object.freeze({ Internal: 0, Host: 1, Midi: 2 });
+  const isNum = (x) => typeof x === 'number';
+  // f64 -> i64 cast (saturating truncation; NaN -> 0) followed by floor.
+  function castI64(x) {
+    if (x !== x) return 0;
+    if (x >= 9223372036854775807) return 9223372036854775807;
+    if (x <= -9223372036854775808) return -9223372036854775808;
+    return Math.trunc(x);
+  }
+  function floorI64(x) {
+    const i = castI64(x);
+    return x < i ? i - 1 : i;
+  }
+  function stepEvent(running, edge, resync, index, phase) {
+    return { running, edge, resync, index, phase };
+  }
+  const NO_EVENT = Object.freeze(stepEvent(false, false, false, 0, 0));
+
+  // Allocation-free clock. Call MIDI handlers before `tick` at their sample offset.
+  class StepClock {
+    constructor() {
+      this.rate = 48000.0;
+      this.tempo = 120.0;
+      this._source = ClockSource.Internal;
+      this.running = false;
+      this.triplet = false;
+      this.sample = 0;
+      this.anchorSample = 0;
+      this.anchorBeat = 0.0;
+      this.last = null;
+      this.resync = false;
+      this.midiPulse = 0;
+      this.midiStarted = false;
+      this.pulseSample = 0;
+      this.pulseInterval = 1000.0;
+      this.midiEdge = false;
+      this.invalid = 0;
+    }
+    // Configure sample rate and reset timing history. Returns false if invalid.
+    prepare(sampleRate) {
+      if (!(isNum(sampleRate) && Number.isFinite(sampleRate)) || !inRange(sampleRate, 1000.0, 1536000.0)) return false;
+      this.rate = sampleRate;
+      this.reset();
+      return true;
+    }
+    reset() {
+      this.running = false;
+      this.sample = 0;
+      this.anchorSample = 0;
+      this.anchorBeat = 0.0;
+      this.last = null;
+      this.resync = false;
+      this.midiPulse = 0;
+      this.midiStarted = false;
+      this.pulseSample = 0;
+      this.pulseInterval = (this.rate * 60.0) / (this.tempo * 24.0);
+      this.midiEdge = false;
+    }
+    setSource(source) {
+      if (this._source !== source) {
+        this._source = source;
+        this.reset();
+      }
+    }
+    source() {
+      return this._source;
+    }
+    isRunning() {
+      return this.running;
+    }
+    invalidInputs() {
+      return this.invalid;
+    }
+    beat() {
+      return this.anchorBeat + ((this.sample - this.anchorSample) * this.tempo) / (60.0 * this.rate);
+    }
+    setTempo(bpm) {
+      if (!(isNum(bpm) && Number.isFinite(bpm)) || !inRange(bpm, 0.0, 1000.0) || bpm === 0.0) {
+        this.invalid += 1;
+        return;
+      }
+      this.anchorBeat = this.beat();
+      this.anchorSample = this.sample;
+      this.tempo = bpm;
+    }
+    setTriplet(triplet) {
+      if (this.triplet !== triplet) {
+        this.triplet = triplet;
+        this.last = null;
+        this.resync = true;
+      }
+    }
+    start() {
+      this.reset();
+      this.running = true;
+      this.resync = true;
+    }
+    stop() {
+      if (this.running) {
+        this.anchorBeat = this.beat();
+        this.anchorSample = this.sample;
+      }
+      this.running = false;
+      this.midiEdge = false;
+    }
+    resume() {
+      this.anchorSample = this.sample;
+      this.running = true;
+      this.resync = true;
+      this.last = null;
+    }
+    // Block-start host context: { playing?, beatPosition?, tempo?, discontinuity? }.
+    // Missing (undefined/null) fields retain existing values.
+    beginHostBlock(transport) {
+      if (this._source !== ClockSource.Host) return;
+      const t = transport || {};
+      const wasRunning = this.running;
+      const running = t.playing === undefined || t.playing === null ? wasRunning : !!t.playing;
+      let jump = !!t.discontinuity || running !== wasRunning;
+      let position = null;
+      if (t.beatPosition !== undefined && t.beatPosition !== null) {
+        const b = t.beatPosition;
+        if (isNum(b) && Number.isFinite(b) && Math.abs(b) < 1.0e12) position = b;
+        else this.invalid += 1;
+      }
+      if (position !== null) jump = jump || Math.abs(position - this.beat()) > 1.0e-7;
+      let tempoChange = false;
+      if (t.tempo !== undefined && t.tempo !== null) {
+        const bpm = t.tempo;
+        if (isNum(bpm) && Number.isFinite(bpm) && bpm > 0.0 && bpm <= 1000.0) {
+          tempoChange = bpm !== this.tempo;
+          if (tempoChange) this.setTempo(bpm);
+        } else {
+          this.invalid += 1;
+        }
+      }
+      if (jump || tempoChange) {
+        this.anchorBeat = position !== null ? position : this.anchorBeat;
+        this.anchorSample = this.sample;
+      }
+      this.running = running;
+      if (jump) {
+        this.last = null;
+        this.resync = running;
+      }
+    }
+    // MIDI real-time message (byte array); non-clock messages are ignored.
+    midi(bytes) {
+      if (this._source !== ClockSource.Midi) return;
+      const k = midiKind(bytes).kind;
+      if (k === 'Start') this.start();
+      else if (k === 'Stop') this.stop();
+      else if (k === 'Continue') this.resume();
+      else if (k === 'TimingClock' && this.running) {
+        if (this.midiStarted) {
+          const interval = this.sample - this.pulseSample;
+          if (interval > 0) this.pulseInterval = interval;
+          this.midiPulse += 1;
+        } else {
+          this.midiStarted = true;
+        }
+        this.pulseSample = this.sample;
+        const pulses = this.triplet ? 8 : 6;
+        this.midiEdge = this.midiPulse % pulses === 0;
+      }
+    }
+    // Timing for one sample; advances exactly one sample while running.
+    tick() {
+      let out = NO_EVENT;
+      if (this.running && (this._source !== ClockSource.Midi || this.midiStarted)) {
+        let index;
+        let phase;
+        if (this._source === ClockSource.Midi) {
+          const pulses = this.triplet ? 8 : 6;
+          const fraction = Math.min((this.sample - this.pulseSample) / this.pulseInterval, 1.0);
+          index = Math.floor(this.midiPulse / pulses);
+          phase = ((this.midiPulse % pulses) + fraction) / pulses;
+        } else {
+          const position = this.beat() * (this.triplet ? 3.0 : 4.0);
+          // Snap roundoff at mathematical sample-aligned boundaries only.
+          const integral = floorI64(position + 1.0e-9);
+          index = integral;
+          phase = Math.max(position - integral, 0.0);
+        }
+        out = stepEvent(
+          true,
+          this._source === ClockSource.Midi ? this.midiEdge || this.last === null : this.last !== index,
+          this.resync,
+          index,
+          phase,
+        );
+        this.last = index;
+        this.resync = false;
+        this.midiEdge = false;
+      }
+      if (this.running) this.sample += 1;
+      return out;
+    }
+  }
+
+  /* ====================================================================== *
+   *  playback.rs                                                            *
+   * ====================================================================== */
+  // Largest step phase at which an edge still starts a note.
+  const EDGE_PHASE_TOLERANCE = 0.25;
+  // VoiceCommand: { note (semitones from lowest C), gate, trigger, accent, slide }.
+  function cmd(note = 0, gate = false, trigger = false, accent = false, slide = false) {
+    return { note, gate, trigger, accent, slide };
+  }
+  const copyCmd = (c) => ({ note: c.note, gate: c.gate, trigger: c.trigger, accent: c.accent, slide: c.slide });
+  const NOMINAL_GATE_FRACTION = 0.5;
+  const octaveBase = (o) => (o === Octave.Down ? 0 : o === Octave.Mid ? 12 : 24);
+  const clampU8 = (x, lo, hi) => (x < lo ? lo : x > hi ? hi : x);
+  const remEuclid = (a, n) => {
+    const r = a % n;
+    return r < 0 ? r + n : r + 0;
+  };
+
+  // Fixed-capacity last-note-priority keyboard (16 channels x 128 keys).
+  class MonoNoteInput {
+    constructor() {
+      this.held = new Uint16Array(2048);
+      this.velocities = new Uint8Array(2048);
+      this.len = 0;
+      this.command = cmd();
+      this.threshold = 100;
+    }
+    reset() {
+      this.len = 0;
+      this.command = cmd();
+    }
+    setAccentThreshold(threshold) {
+      this.threshold = Math.min(threshold, 127);
+    }
+    midi(bytes) {
+      const m = midiKind(bytes);
+      if (m.kind === 'NoteOn') this.noteOn(m.channel, m.key, m.velocity);
+      else if (m.kind === 'NoteOff') this.noteOff(m.channel, m.key);
+      else if (m.kind === 'ControlChange' && (m.controller === 120 || m.controller === 123)) {
+        for (let key = 0; key < 128; key++) this.noteOff(m.channel, key);
+      } else if (m.kind === 'Reset') this.reset();
+    }
+    // { type: 'midi', bytes } | { type: 'noteOn', channel, key, velocity (0..1) } | { type: 'noteOff', channel, key }
+    event(data) {
+      if (!data) return;
+      if (data.type === 'midi') this.midi(data.bytes);
+      else if (data.type === 'noteOn') {
+        const v = data.velocity;
+        if (Number.isFinite(v) && v > 0.0) this.noteOn(data.channel, data.key, Math.trunc(Math.min(Math.max(v, 0), 1) * 127.0 + 0.5));
+        else this.noteOff(data.channel, data.key);
+      } else if (data.type === 'noteOff') this.noteOff(data.channel, data.key);
+    }
+    remove(identity) {
+      for (let i = 0; i < this.len; i++) {
+        if (this.held[i] === identity) {
+          this.held.copyWithin(i, i + 1, this.len);
+          this.velocities.copyWithin(i, i + 1, this.len);
+          this.len -= 1;
+          return true;
+        }
+      }
+      return false;
+    }
+    noteOn(channel, key, velocity) {
+      if (channel >= 16 || key >= 128 || velocity >= 128) return;
+      if (velocity === 0) {
+        this.noteOff(channel, key);
+        return;
+      }
+      const identity = channel * 128 + key;
+      const overlap = this.len > 0;
+      this.remove(identity);
+      if (this.len < this.held.length) {
+        this.held[this.len] = identity;
+        this.velocities[this.len] = velocity;
+        this.len += 1;
+      }
+      this.command = cmd(key, true, !overlap, velocity >= this.threshold, overlap);
+    }
+    noteOff(channel, key) {
+      if (channel >= 16 || key >= 128) return;
+      const identity = channel * 128 + key;
+      const current = this.len > 0 && this.held[this.len - 1] === identity;
+      if (!this.remove(identity) || !current) return;
+      if (this.len === 0) {
+        this.command.gate = false;
+        this.command.trigger = false;
+        this.command.slide = false;
+        this.command.accent = false;
+      } else {
+        this.command = cmd(this.held[this.len - 1] % 128, true, false, this.velocities[this.len - 1] >= this.threshold, true);
+      }
+    }
+    // One sample of live voice state; consumes its one-sample trigger.
+    tick() {
+      const command = copyCmd(this.command);
+      this.command.trigger = false;
+      return command;
+    }
+  }
+
+  const durationsScratch = new Float64Array(64);
+
+  // Pattern/track playback and stopped-sequencer note fallback.
+  class Sequencer {
+    constructor(gateFraction = NOMINAL_GATE_FRACTION) {
+      const valid = Number.isFinite(gateFraction) && inRange(gateFraction, 0.0, 1.0);
+      this.clock = new StepClock();
+      this.notes = new MonoNoteInput();
+      this.gateFraction = valid ? gateFraction : NOMINAL_GATE_FRACTION;
+      this.transpose = 0;
+      this.previous = cmd();
+      this.trackPosition = null; // [cycle, measure, position]
+      this.invalid = valid ? 0 : 1;
+    }
+    prepare(rate) {
+      if (!this.clock.prepare(rate)) return false;
+      this.reset();
+      return true;
+    }
+    reset() {
+      this.clock.reset();
+      this.notes.reset();
+      this.previous = cmd();
+      this.trackPosition = null;
+    }
+    invalidInputs() {
+      return this.invalid + this.clock.invalidInputs();
+    }
+    setTranspose(semitones) {
+      this.transpose = semitones;
+    }
+    event(data) {
+      if (data && data.type === 'midi') this.clock.midi(data.bytes);
+      this.notes.event(data);
+    }
+    tick(pattern) {
+      this.clock.setTriplet(pattern.triplet);
+      const event = this.clock.tick();
+      return this.tickAt(pattern, event);
+    }
+    tickAt(pattern, e) {
+      let phase = e.phase;
+      if (!Number.isFinite(phase)) {
+        phase = 0.0;
+        this.invalid += 1;
+      }
+      phase = Math.min(Math.max(phase, 0.0), 1.0);
+      const event = stepEvent(e.running, e.edge, e.resync, e.index, phase);
+      const live = this.notes.tick();
+      const result = event.running ? command(pattern, event, this.transpose, this.gateFraction, this.previous.note) : live;
+      this.previous = result;
+      return copyCmd(result);
+    }
+    tickTrack(memory, track) {
+      return this.tickTrackFrom(memory, track, 0);
+    }
+    tickTrackFrom(memory, track, startMeasure) {
+      this.clock.setTriplet(false);
+      const event = this.clock.tick();
+      const live = this.notes.tick();
+      if (!event.running) {
+        this.previous = live;
+        return copyCmd(live);
+      }
+      const chain = memory.tracks[track];
+      if (!chain) return this.silence();
+      const length = Math.min(chain.length, 64);
+      if (length === 0) return this.silence();
+      const durations = durationsScratch;
+      durations.fill(0);
+      let total = 0.0;
+      for (let i = 0; i < length; i++) {
+        if (chain.pattern[i] >= 64) return this.silence();
+        const p = memory.bank.patterns[chain.pattern[i]];
+        durations[i] = clampU8(p.length, 1, 16) / (p.triplet ? 3.0 : 4.0);
+        total += durations[i];
+      }
+      let offset = 0.0;
+      if (startMeasure < length) {
+        offset = -0.0;
+        for (let i = 0; i < startMeasure; i++) offset += durations[i];
+      }
+      const beat = (event.index + event.phase) / 4.0 + offset;
+      let local = beat % total;
+      if (local < 0.0) local += total;
+      let measure = length - 1;
+      for (let i = 0; i < length; i++) {
+        if (local + 1.0e-9 < durations[i]) {
+          measure = i;
+          break;
+        }
+        local -= durations[i];
+      }
+      const pattern = memory.bank.patterns[chain.pattern[measure]];
+      const step = Math.max(local, 0.0) * (pattern.triplet ? 3.0 : 4.0);
+      const position = castI64(step + 1.0e-9);
+      const c = beat / total;
+      const cycle = c < castI64(c) ? castI64(c) - 1 : castI64(c);
+      const tp = this.trackPosition;
+      const edge = tp === null || tp[0] !== cycle || tp[1] !== measure || tp[2] !== position || event.resync;
+      this.trackPosition = [cycle, measure, position];
+      const result = trackCommand(
+        memory, chain, length, measure, position,
+        stepEvent(event.running, edge, event.resync, position, Math.max(step - position, 0.0)),
+        this.transpose, this.gateFraction, this.previous.note,
+      );
+      this.previous = result;
+      return copyCmd(result);
+    }
+    // One local sample of a validated arrangement/temporary panel chain.
+    tickChainAt(memory, chain, measure, e) {
+      const live = this.notes.tick();
+      if (!e.running) {
+        this.previous = live;
+        return copyCmd(live);
+      }
+      const length = Math.min(chain.length, 64);
+      if (length === 0 || measure >= length) return this.silence();
+      for (let i = 0; i < length; i++) if (chain.pattern[i] >= 64) return this.silence();
+      let phase = e.phase;
+      if (!Number.isFinite(phase)) {
+        phase = 0.0;
+        this.invalid += 1;
+      }
+      phase = Math.min(Math.max(phase, 0.0), 1.0);
+      const event = stepEvent(e.running, e.edge, e.resync, e.index, phase);
+      const result = trackCommand(
+        memory, chain, length, measure, Math.max(event.index, 0), event,
+        this.transpose, this.gateFraction, this.previous.note,
+      );
+      this.previous = result;
+      return copyCmd(result);
+    }
+    // Last rendered track measure and local rhythm position: [measure, step] or null.
+    trackCursor() {
+      const tp = this.trackPosition;
+      return tp === null ? null : [tp[1], Math.max(tp[2], 0)];
+    }
+    silence() {
+      this.trackPosition = null;
+      this.previous = cmd(this.previous.note);
+      return copyCmd(this.previous);
+    }
+  }
+
+  function pitchSlot(pattern, position) {
+    let count = 0;
+    const n = Math.min(position, 16);
+    for (let i = 0; i < n; i++) if (pattern.time[i] === Time.Note) count++;
+    return Math.min(count, 15);
+  }
+  function command(pattern, e, transpose, gateFraction, retainedNote) {
+    const length = clampU8(pattern.length, 1, 16);
+    const position = remEuclid(e.index, length);
+    const out = cmd(retainedNote);
+    if (pattern.time[position] === Time.Rest) return out;
+    let sounding = position;
+    let found = pattern.time[position] === Time.Note;
+    // Ties are sustained time entries, not duplicated pitch entries.
+    for (let distance = 1; distance <= 16; distance++) {
+      if (found || distance > length) break;
+      const back = (position + length - distance) % length;
+      const t = pattern.time[back];
+      if (t === Time.Rest) break;
+      if (t === Time.Note) {
+        sounding = back;
+        found = true;
+      }
+    }
+    if (!found) return out;
+    const slot = pitchSlot(pattern, sounding);
+    out.note = clampU8(Math.min(pattern.pitch[slot], 12) + octaveBase(pattern.octave[slot]) + transpose, 0, 127);
+    out.accent = !!pattern.accent[slot];
+    const next = pattern.time[(position + 1) % length];
+    out.gate = next === Time.Tie || !!pattern.slide[slot] || e.phase < gateFraction;
+    const previous = (sounding + length - 1) % length;
+    let incoming = false;
+    if (pattern.time[previous] !== Time.Rest) {
+      for (let distance = 1; distance <= 16; distance++) {
+        if (distance > length) break;
+        const back = (sounding + length - distance) % length;
+        const t = pattern.time[back];
+        if (t === Time.Rest) break;
+        if (t === Time.Note) {
+          incoming = !!pattern.slide[pitchSlot(pattern, back)];
+          break;
+        }
+      }
+    }
+    // VERIFY (upstream): outgoing slide is latched for the source duration.
+    out.slide = incoming;
+    out.trigger = e.edge && e.phase < EDGE_PHASE_TOLERANCE && pattern.time[position] === Time.Note && (!incoming || e.resync);
+    return out;
+  }
+  const trackPattern = (memory, chain, measure) => memory.bank.patterns[chain.pattern[measure]];
+  function prior(memory, chain, length, measure, position) {
+    if (position > 0) return [measure, position - 1];
+    const m = (measure + length - 1) % length;
+    return [m, clampU8(trackPattern(memory, chain, m).length, 1, 16) - 1];
+  }
+  function precedingNote(memory, chain, length, cursor) {
+    for (let i = 0; i < 1024; i++) {
+      cursor = prior(memory, chain, length, cursor[0], cursor[1]);
+      const t = trackPattern(memory, chain, cursor[0]).time[cursor[1]];
+      if (t === Time.Rest) return null;
+      if (t === Time.Note) return cursor;
+    }
+    return null;
+  }
+  function trackCommand(memory, chain, length, measure, position, e, transpose, gateFraction, retained) {
+    const p = trackPattern(memory, chain, measure);
+    position = Math.min(position, clampU8(p.length, 1, 16) - 1);
+    const current = p.time[position];
+    const silent = cmd(retained);
+    if (current === Time.Rest) return silent;
+    const sounding = current === Time.Note ? [measure, position] : precedingNote(memory, chain, length, [measure, position]);
+    if (sounding === null) return silent;
+    const [m, pos] = sounding;
+    const source = trackPattern(memory, chain, m);
+    const slot = pitchSlot(source, pos);
+    const before = precedingNote(memory, chain, length, [m, pos]);
+    let incoming = false;
+    if (before !== null) {
+      const bp = trackPattern(memory, chain, before[0]);
+      incoming = !!bp.slide[pitchSlot(bp, before[1])];
+    }
+    const next = position + 1 < clampU8(p.length, 1, 16) ? p.time[position + 1] : trackPattern(memory, chain, (measure + 1) % length).time[0];
+    return cmd(
+      clampU8(Math.min(source.pitch[slot], 12) + octaveBase(source.octave[slot]) + transpose + chain.transpose[m], 0, 127),
+      next === Time.Tie || !!source.slide[slot] || e.phase < gateFraction,
+      e.edge && e.phase < EDGE_PHASE_TOLERANCE && current === Time.Note && (!incoming || e.resync),
+      !!source.accent[slot],
+      incoming,
+    );
+  }
+
+  /* ====================================================================== *
+   *  edit.rs                                                                *
+   * ====================================================================== */
+  const Mode = Object.freeze({ TrackWrite: 0, TrackPlay: 1, PatternPlay: 2, PatternWrite: 3 });
+  const EditMode = Object.freeze({ Normal: 0, Pitch: 1, Time: 2 });
+  const Led = Object.freeze({ Off: 0, On: 1, Blink: 2 });
+  const ledLit = (l, phase) => l === Led.On || (l === Led.Blink && !!phase);
+  const TransportCommand = Object.freeze({ None: 0, Start: 1, Stop: 2, Reset: 3 });
+  const isTrackMode = (m) => m === Mode.TrackWrite || m === Mode.TrackPlay;
+
+  // Panel switches. Pitch(0..12), Number(1..8) and Time(t) carry a value.
+  const Button = Object.freeze({
+    Pitch: (n) => ({ kind: 'Pitch', n }),
+    Number: (n) => ({ kind: 'Number', n }),
+    Time: (n) => ({ kind: 'Time', n }),
+    Down: { kind: 'Down' },
+    Up: { kind: 'Up' },
+    Accent: { kind: 'Accent' },
+    Slide: { kind: 'Slide' },
+    Back: { kind: 'Back' },
+    Tap: { kind: 'Tap' },
+    PitchMode: { kind: 'PitchMode' },
+    TimeMode: { kind: 'TimeMode' },
+    Function: { kind: 'Function' },
+    Clear: { kind: 'Clear' },
+    RunStop: { kind: 'RunStop' },
+    Delete: { kind: 'Delete' },
+    Insert: { kind: 'Insert' },
+    Step: { kind: 'Step' },
+    Triplet: { kind: 'Triplet' },
+  });
+  const sameButton = (a, b) => a.kind === b.kind && a.n === b.n;
+  const WHITE_PITCHES = [0, 2, 4, 5, 7, 9, 11, 12];
+  const FIXED_INDEX = {
+    Down: 21, Up: 22, Accent: 23, Slide: 24, Back: 25, Tap: 26, PitchMode: 27, TimeMode: 28,
+    Function: 29, Clear: 30, RunStop: 31, Delete: 32, Insert: 33, Step: 34, Triplet: 35,
+  };
+  const isU8 = (n) => Number.isInteger(n) && n >= 0 && n <= 255;
+  // Held-switch identity; white keys and pattern numbers share an identity.
+  function buttonIndex(b) {
+    if (!b || typeof b !== 'object') return null;
+    switch (b.kind) {
+      case 'Pitch': {
+        if (!isU8(b.n) || b.n > 12) return null;
+        const i = WHITE_PITCHES.indexOf(b.n);
+        return i < 0 ? b.n : 13 + i;
+      }
+      case 'Number':
+        return isU8(b.n) && b.n >= 1 && b.n <= 8 ? 13 + (b.n - 1) : null;
+      case 'Time':
+        return b.n === Time.Note ? 36 : b.n === Time.Tie ? 37 : b.n === Time.Rest ? 38 : null;
+      default:
+        return FIXED_INDEX[b.kind] === undefined ? null : FIXED_INDEX[b.kind];
+    }
+  }
+  const BTN_NUMBER = [null, 1, 2, 3, 4, 5, 6, 7, 8].map((n) => (n ? Button.Number(n) : null));
+
+  // PanelAction constructors.
+  const PanelAction = Object.freeze({
+    Mode: (mode) => ({ type: 'Mode', value: mode }),
+    Group: (n) => ({ type: 'Group', value: n }),
+    Track: (n) => ({ type: 'Track', value: n }),
+    Section: (s) => ({ type: 'Section', value: s }),
+    Press: (button) => ({ type: 'Press', button }),
+    Release: (button) => ({ type: 'Release', button }),
+  });
+
+  function emptyLeds() {
+    return {
+      pitch: new Array(13).fill(Led.Off),
+      selectors: new Array(8).fill(Led.Off),
+      sections: [Led.Off, Led.Off],
+      modes: [Led.Off, Led.Off, Led.Off],
+      run: Led.Off,
+      back: Led.Off,
+      modifiers: [Led.Off, Led.Off, Led.Off, Led.Off],
+      stepMode: [Led.Off, Led.Off],
+      steps: new Array(16).fill(Led.Off),
+    };
+  }
+  function editOutput() {
+    return { changed: false, preview: null, transport: TransportCommand.None };
+  }
+
+  // Original-style panel controller (edit.rs `Editor`).
+  class Editor {
+    constructor() {
+      const pattern = 0;
+      this.mode = Mode.PatternPlay;
+      this.edit = EditMode.Normal;
+      this.selection = { pattern, track: 0, step: 0, measure: 0 };
+      this.held = new Uint8Array(64);
+      this.running = false;
+      this.pitchCursor = 0;
+      this.timeCursor = 0;
+      this.recalled = null;
+      this.lengthCount = 0;
+      this.transpose = 0;
+      this.insert = false;
+      this.dc = false;
+      this.chain = { first: pattern, last: 0 };
+      this.playbackChain = new Track();
+      this.chainOffset = 0;
+      this.clockSwitch = false;
+      this.queued = null;
+      this.playing = pattern;
+      this.playStep = 0;
+      this.origin = 0.0;
+      this.lastPosition = null; // [pattern index, step]
+      this.restart = true;
+      this.preview = cmd();
+      this.previewOwner = null;
+      this.displayed = null;
+      this.barNumber = 0;
+      this.trackStart = 0;
+      // PATT.GROUP position in pattern modes; applies at the next pattern-key press.
+      this.groupKnob = 0;
+    }
+    editMode() {
+      return this.edit;
+    }
+    getSelection() {
+      return Object.assign({}, this.selection);
+    }
+    isRunning() {
+      return this.running;
+    }
+    getChain() {
+      return this.chain;
+    }
+    queuedChain() {
+      return this.queued;
+    }
+    playingPattern() {
+      return this.playing;
+    }
+    down(b) {
+      const n = buttonIndex(b);
+      return n !== null && this.held[n] !== 0;
+    }
+    patternIndex() {
+      return this.selection.pattern;
+    }
+    selectChain() {
+      const sel = refPattern(this.selection.pattern);
+      let first = sel;
+      let last = first;
+      for (let n = 1; n <= 8; n++) {
+        if (this.down(BTN_NUMBER[n]) && Math.floor((n - 1) / 4) === Math.floor(sel / 4)) {
+          first = Math.min(first, n - 1);
+          last = Math.max(last, n - 1);
+        }
+      }
+      const chain = { first: withPattern(this.selection.pattern, first), last };
+      if (this.running && this.mode === Mode.PatternPlay) {
+        this.queued = chain;
+      } else {
+        this.chain = chain;
+        this.playing = chain.first;
+        this.restart = true;
+      }
+    }
+    rebuildChain() {
+      this.chainOffset = 0;
+      const first = refPattern(this.chain.first);
+      this.playbackChain.length = (this.chain.last - first + 1) & 255;
+      for (let i = 0; i < this.playbackChain.length; i++) {
+        this.playbackChain.pattern[i] = withPattern(this.chain.first, (first + i) & 7);
+        this.playbackChain.transpose[i] = 0;
+      }
+    }
+    normal() {
+      this.edit = EditMode.Normal;
+      this.recalled = null;
+      this.displayed = null;
+    }
+    // VERIFY (upstream): preview is gated until key/TAP release.
+    previewNote(step, owner, out) {
+      this.preview = cmd(Math.min(step.pitch, 12) + octaveBase(step.octave), true, true, !!step.accent, false);
+      this.previewOwner = owner;
+      out.preview = copyCmd(this.preview);
+    }
+    // Apply one panel edge. Returns the EditOutput, or null for an invalid
+    // action (nothing changes). Redundant downs do nothing.
+    action(memory, action) {
+      const out = editOutput();
+      if (!action || typeof action !== 'object') return null;
+      const v = action.value;
+      switch (action.type) {
+        case 'Mode': {
+          if (!(Number.isInteger(v) && v >= 0 && v <= 3)) return null;
+          const mode = v;
+          this.mode = mode;
+          this.transpose = 0;
+          this.running = false;
+          this.normal();
+          this.held.fill(0);
+          this.insert = false;
+          this.dc = false;
+          this.queued = null;
+          this.restart = true;
+          this.previewOwner = null;
+          this.preview = cmd();
+          out.preview = copyCmd(this.preview);
+          out.transport = TransportCommand.Stop;
+          // Track modes are tied to the knob's group; adopt any pending group.
+          if (isTrackMode(mode) && refGroup(this.selection.pattern) !== this.groupKnob) {
+            this.selection.pattern = withGroup(this.selection.pattern, this.groupKnob);
+            this.selectChain();
+          }
+          break;
+        }
+        case 'Group': {
+          if (!isU8(v)) return null;
+          if (v >= 4 || (isTrackMode(this.mode) && v !== this.selection.track >> 1)) return null;
+          this.groupKnob = v;
+          if (isTrackMode(this.mode)) {
+            this.selection.pattern = withGroup(this.selection.pattern, v);
+            this.normal();
+            this.selectChain();
+          }
+          break;
+        }
+        case 'Track': {
+          if (!isU8(v) || v >= 7) return null;
+          // Original track pairs share a pattern group: 1/2=I, 3/4=II, 5/6=III, 7=IV.
+          this.selection.track = v;
+          this.groupKnob = v >> 1;
+          if (isTrackMode(this.mode)) {
+            this.selection.pattern = withGroup(this.selection.pattern, v >> 1);
+            // Selecting a track restarts track playback from measure 1.
+            this.selection.measure = 0;
+            this.transpose = 0;
+            this.selectChain();
+            this.restart = true;
+            out.transport = TransportCommand.Reset;
+          }
+          break;
+        }
+        case 'Section': {
+          if (v !== Section.A && v !== Section.B) return null;
+          this.selection.pattern = withSection(this.selection.pattern, v);
+          this.selectChain();
+          break;
+        }
+        case 'Release': {
+          const b = action.button;
+          const n = buttonIndex(b);
+          if (n === null) return null;
+          this.held[n] = 0;
+          if (b.kind === 'Function') this.lengthCount = 0;
+          if (b.kind === 'Tap') this.recalled = null;
+          if (this.previewOwner !== null && buttonIndex(this.previewOwner) === n) {
+            this.preview.gate = false;
+            this.preview.trigger = false;
+            this.previewOwner = null;
+            out.preview = copyCmd(this.preview);
+          }
+          break;
+        }
+        case 'Press': {
+          const b = action.button;
+          const n = buttonIndex(b);
+          if (n === null) return null;
+          if (this.held[n] !== 0) return out;
+          this.held[n] = 1;
+          this.press(memory, b, out);
+          break;
+        }
+        default:
+          return null;
+      }
+      return out;
+    }
+    // PATTERN CLEAR empties timing data (sixteen straight Rests) and keeps pitch data.
+    press(memory, b, out) {
+      const index = this.patternIndex();
+      const writing = this.mode === Mode.PatternWrite && !this.running;
+      const k = b.kind;
+      // Table-driven stopped Pattern Write submode transitions.
+      if (writing) {
+        if (k === 'Function') this.edit = EditMode.Normal;
+        else if (k === 'PitchMode') this.edit = EditMode.Pitch;
+        else if (k === 'TimeMode') this.edit = EditMode.Time;
+      }
+      const pat = memory.bank.patterns[index];
+      if (k === 'RunStop') {
+        this.running = !this.running;
+        if (this.running) this.trackStart = this.selection.measure;
+        if (this.mode !== Mode.PatternWrite) this.normal();
+        this.restart = true;
+        this.lastPosition = null;
+        this.preview.gate = false;
+        this.preview.trigger = false;
+        out.preview = copyCmd(this.preview);
+        out.transport = this.running ? TransportCommand.Start : TransportCommand.Stop;
+      } else if (k === 'Function' && (this.mode !== Mode.PatternWrite || !this.running)) {
+        this.normal();
+        this.lengthCount = 0;
+        this.barNumber = 0;
+      } else if (k === 'PitchMode' && writing) {
+        this.edit = EditMode.Pitch;
+        this.pitchCursor = 0;
+        this.selection.step = 0;
+        this.recalled = null;
+        this.displayed = null;
+      } else if (k === 'TimeMode' && writing) {
+        this.edit = EditMode.Time;
+        this.timeCursor = 0;
+        this.selection.step = 0;
+        this.recalled = null;
+      } else if (k === 'Clear') {
+        let anyNumber = false;
+        for (let n = 1; n <= 8; n++) if (this.down(BTN_NUMBER[n])) anyNumber = true;
+        if (writing && this.edit === EditMode.Normal && anyNumber) {
+          pat.time.fill(Time.Rest);
+          pat.length = 16;
+          pat.triplet = false;
+          out.changed = true;
+          this.pitchCursor = 0;
+          this.timeCursor = 0;
+          this.selection.step = 0;
+        } else if (this.mode === Mode.TrackWrite && this.running) {
+          this.dc = true;
+        } else if (isTrackMode(this.mode)) {
+          this.selection.measure = 0;
+          this.trackStart = 0;
+          this.restart = true;
+          out.transport = TransportCommand.Reset;
+        }
+      } else if (k === 'Triplet' && writing && this.down(Button.Function)) {
+        pat.triplet = true;
+        pat.length = 12;
+        out.changed = true;
+      } else if (k === 'Step' && writing && this.down(Button.Function)) {
+        // Counting steps clears timing data. A sixteenth press in 3/4 returns to 4/4.
+        if (this.lengthCount === 0) pat.time.fill(Time.Rest);
+        this.lengthCount = Math.min(Math.min(this.lengthCount + 1, 255), 16);
+        if (this.lengthCount === 16) pat.triplet = false;
+        pat.length = this.lengthCount;
+        out.changed = true;
+      } else if (k === 'Number') {
+        this.number(memory, b.n, b, out);
+      } else if (k === 'Pitch') {
+        const n = b.n;
+        if (this.mode === Mode.TrackWrite && this.down(Button.Function) && (n === 0 || n === 2)) {
+          this.editTrack(memory, n === 2, out);
+        } else {
+          const i = WHITE_PITCHES.indexOf(n);
+          if (i >= 0) this.number(memory, i + 1, b, out);
+          else this.pitch(memory, n, b, out);
+        }
+      } else if (k === 'Down' || k === 'Up' || k === 'Accent' || k === 'Slide') {
+        if (isTrackMode(this.mode) && !this.running && this.down(Button.Function)) {
+          if (k === 'Down') this.barDigit(memory, 9);
+          else if (k === 'Up') this.barDigit(memory, 0);
+        } else if (writing && this.edit === EditMode.Time) {
+          const t = k === 'Down' ? Time.Note : k === 'Up' ? Time.Tie : k === 'Accent' ? Time.Rest : null;
+          if (t !== null) this.time(memory, t, out);
+        } else if (writing && this.edit === EditMode.Pitch) {
+          // Accent and slide are written only while TAP recalls a note.
+          if (this.recalled === null) return;
+          const slot = Math.min(this.recalled, 15);
+          if (k === 'Down') pat.octave[slot] = pat.octave[slot] === Octave.Down ? Octave.Mid : Octave.Down;
+          else if (k === 'Up') pat.octave[slot] = pat.octave[slot] === Octave.Up ? Octave.Mid : Octave.Up;
+          else if (k === 'Accent') pat.accent[slot] = pat.accent[slot] ? 0 : 1;
+          else if (k === 'Slide') pat.slide[slot] = pat.slide[slot] ? 0 : 1;
+          out.changed = true;
+        }
+      } else if (k === 'Time' && writing && this.edit === EditMode.Time) {
+        this.time(memory, b.n, out);
+      } else if (k === 'Back' && writing) {
+        if (this.edit === EditMode.Pitch) {
+          this.pitchCursor = Math.max(this.pitchCursor - 1, 0);
+          this.selection.step = this.pitchCursor;
+        } else if (this.edit === EditMode.Time) {
+          this.timeCursor = Math.max(this.timeCursor - 1, 0);
+          this.selection.step = this.timeCursor;
+        }
+        this.recalled = null;
+      } else if (k === 'Back' && this.mode === Mode.TrackWrite && !this.running) {
+        this.selection.measure = Math.max(this.selection.measure - 1, 0);
+      } else if (k === 'Tap' && writing && this.edit === EditMode.Pitch) {
+        // Only the first `length` pitches can sound, so recall stops there.
+        if (this.pitchCursor < clampU8(pat.length, 1, 16)) {
+          const slot = this.pitchCursor;
+          this.recalled = slot;
+          this.displayed = slot;
+          this.previewNote(pat.step(slot), b, out);
+          this.pitchCursor += 1;
+          this.selection.step = slot;
+        }
+      } else if (k === 'Tap' && writing && this.edit === EditMode.Time) {
+        this.time(memory, null, out);
+      } else if (k === 'Tap' && this.mode === Mode.TrackWrite && this.running) {
+        this.commitMeasure(memory, out);
+      } else if (k === 'Delete' && this.mode === Mode.TrackWrite && this.down(Button.Function)) {
+        this.editTrack(memory, false, out);
+      } else if (k === 'Insert' && this.mode === Mode.TrackWrite && this.down(Button.Function)) {
+        this.editTrack(memory, true, out);
+      }
+    }
+    number(memory, n, owner, out) {
+      if (isTrackMode(this.mode) && !this.running && this.down(Button.Function)) {
+        this.barDigit(memory, n);
+      } else if (
+        (this.mode === Mode.PatternWrite && !this.running && this.edit === EditMode.Pitch) ||
+        ((this.mode === Mode.TrackWrite || this.mode === Mode.PatternPlay) && this.down(Button.PitchMode))
+      ) {
+        this.pitch(memory, WHITE_PITCHES[n - 1], owner, out);
+      } else if (this.edit === EditMode.Normal) {
+        this.selection.pattern = ref(this.groupKnob, refSection(this.selection.pattern), n - 1);
+        this.selectChain();
+        if (this.mode === Mode.TrackWrite) this.transpose = 0;
+      }
+    }
+    // VERIFY (upstream): FUNCTION-held decimal BAR entry uses DOWN=9, UP=0.
+    barDigit(memory, digit) {
+      this.barNumber = Math.min(Math.min(this.barNumber * 10, 65535) + digit, 999);
+      const t = memory.tracks[this.selection.track];
+      const length = Math.min(t.length, 64);
+      if (this.barNumber >= 1 && this.barNumber <= length) {
+        this.selection.measure = this.barNumber - 1;
+        const pattern = t.pattern[this.selection.measure];
+        this.selection.pattern = pattern;
+        this.transpose = t.transpose[this.selection.measure];
+        this.chain = { first: pattern, last: refPattern(pattern) };
+        this.playing = pattern;
+        this.restart = true;
+      }
+    }
+    // VERIFY (upstream): keyboard C is unshifted, C' is +12; DOWN selects -12..0.
+    pitch(memory, pitch, owner, out) {
+      if ((this.mode === Mode.TrackWrite || this.mode === Mode.PatternPlay) && this.down(Button.PitchMode)) {
+        this.transpose = pitch - (this.down(Button.Down) ? 12 : 0);
+        if (!this.running) this.previewNote({ pitch, octave: Octave.Mid, accent: false, slide: false }, owner, out);
+      } else if (this.mode === Mode.PatternWrite && !this.running && this.edit === EditMode.Pitch) {
+        const p = memory.bank.patterns[this.patternIndex()];
+        const slot = this.recalled !== null ? this.recalled : this.pitchCursor;
+        if (slot >= clampU8(p.length, 1, 16)) return;
+        // Pitch-key changes reset flags; WRITE/NEXT property edits keep them.
+        if (p.pitch[slot] !== pitch) {
+          p.accent[slot] = 0;
+          p.slide[slot] = 0;
+        }
+        p.pitch[slot] = pitch;
+        if (this.down(Button.Down)) p.octave[slot] = Octave.Down;
+        else if (this.down(Button.Up)) p.octave[slot] = Octave.Up;
+        else if (this.recalled === null) p.octave[slot] = Octave.Mid;
+        const step = p.step(slot);
+        this.displayed = slot;
+        out.changed = true;
+        this.previewNote(step, owner, out);
+        if (this.recalled === null) this.pitchCursor += 1;
+        this.selection.step = this.pitchCursor;
+      }
+    }
+    time(memory, value, out) {
+      const p = memory.bank.patterns[this.patternIndex()];
+      const slot = Math.min(this.timeCursor, 15);
+      if (value !== null) {
+        p.time[slot] = value;
+        out.changed = true;
+      }
+      this.recalled = slot;
+      this.timeCursor = (this.timeCursor + 1) & 255;
+      this.selection.step = this.timeCursor;
+      if (this.timeCursor >= clampU8(p.length, 1, 16)) {
+        this.normal();
+        this.selection.step = 0;
+      }
+    }
+    editTrack(memory, insert, out) {
+      if (this.running) return;
+      const t = memory.tracks[this.selection.track];
+      const len = Math.min(t.length, 64);
+      const pos = Math.min(this.selection.measure, 63);
+      if (insert) {
+        this.insert = len < 64 && pos <= len;
+      } else if (pos < len) {
+        t.copyWithin(pos + 1, len, pos);
+        t.pattern[len - 1] = 0;
+        t.transpose[len - 1] = 0;
+        t.length = len - 1;
+        out.changed = true;
+        this.selection.measure = Math.min(this.selection.measure, Math.max(t.length - 1, 0));
+      }
+    }
+    commitMeasure(memory, out) {
+      const t = memory.tracks[this.selection.track];
+      let pos = Math.min(this.selection.measure, 63);
+      let wrote = false;
+      for (let pattern = refPattern(this.chain.first); pattern <= this.chain.last; pattern++) {
+        const len = Math.min(t.length, 64);
+        if (this.insert) {
+          if (len === 64 || pos > len) break;
+          t.copyWithin(pos, len, pos + 1);
+          t.length = len + 1;
+        }
+        t.pattern[pos] = withPattern(this.chain.first, pattern);
+        t.transpose[pos] = this.transpose;
+        t.length = Math.min(Math.max(t.length, pos + 1), 64);
+        wrote = true;
+        pos += 1;
+        if (pos === 64) break;
+      }
+      this.insert = false;
+      if (this.dc && wrote) {
+        t.length = pos;
+        this.dc = false;
+        this.selection.measure = 0;
+      } else {
+        this.selection.measure = Math.min(pos, 63);
+      }
+      this.transpose = 0;
+      out.changed = wrote;
+    }
+    // Apply the result's clock request once on the audio side.
+    applyTransport(sequencer, output) {
+      switch (output.transport) {
+        case TransportCommand.Start:
+          sequencer.clock.start();
+          break;
+        case TransportCommand.Stop:
+          sequencer.clock.stop();
+          break;
+        case TransportCommand.Reset:
+          sequencer.clock.start();
+          if (!this.running) sequencer.clock.stop();
+          break;
+        default:
+          break;
+      }
+    }
+    // Resolve all logical LEDs (0 off, 1 on, 2 blink).
+    leds(memory) {
+      const leds = emptyLeds();
+      const r = this.running ? this.playing : this.selection.pattern;
+      const p = memory.bank.patterns[r];
+      leds.sections[refSection(r) === Section.B ? 1 : 0] = Led.On;
+      leds.modes[this.edit] = Led.On;
+      leds.run = this.running ? Led.On : Led.Off;
+      leds.back = this.down(Button.Back) ? Led.On : Led.Off;
+      leds.stepMode[p.triplet ? 1 : 0] = Led.On;
+      if (this.mode === Mode.PatternPlay) {
+        for (let n = refPattern(this.chain.first); n <= this.chain.last; n++) leds.selectors[n] = Led.On;
+      }
+      leds.selectors[Math.min(refPattern(r), 7)] = Led.Blink;
+      if (this.queued !== null) {
+        for (let n = refPattern(this.queued.first); n <= this.queued.last; n++) leds.selectors[n] = Led.Blink;
+      }
+      const cursor = this.running ? this.playStep : Math.min(this.selection.step, 15);
+      leds.steps[Math.min(cursor, 15)] = Led.On;
+      // Keyboard lamps keep showing pattern selection while running.
+      if (!this.running && (this.edit === EditMode.Pitch || this.down(Button.PitchMode))) {
+        const slot = Math.min(this.recalled !== null ? this.recalled : this.displayed !== null ? this.displayed : this.pitchCursor, 15);
+        const s = p.step(slot);
+        const pitch =
+          this.down(Button.PitchMode) && (this.mode === Mode.TrackWrite || this.mode === Mode.PatternPlay)
+            ? remEuclid(this.transpose, 12)
+            : Math.min(s.pitch, 12);
+        leds.pitch[pitch] = Led.On;
+        const on = [s.octave === Octave.Down, s.octave === Octave.Up, s.accent, s.slide];
+        for (let i = 0; i < 4; i++) if (on[i]) leds.modifiers[i] = Led.On;
+      } else if (!this.running && this.edit === EditMode.Time) {
+        const t = p.time[Math.min(this.recalled !== null ? this.recalled : this.timeCursor, 15)];
+        leds.modifiers[t === Time.Note ? 0 : t === Time.Tie ? 1 : 2] = Led.On;
+      }
+      // FUNCTION exposes the 3/4 indication on the shared UP/triplet lamp.
+      if (this.mode === Mode.PatternWrite && !this.running && this.down(Button.Function)) {
+        leds.modifiers[1] = p.triplet ? Led.On : Led.Off;
+      }
+      // The eight white-key lamps have two legends but one physical emitter.
+      for (let i = 0; i < 8; i++) {
+        const pitch = WHITE_PITCHES[i];
+        const led = !this.running && (this.edit !== EditMode.Normal || this.down(Button.PitchMode)) ? leds.pitch[pitch] : leds.selectors[i];
+        leds.pitch[pitch] = led;
+        leds.selectors[i] = led;
+      }
+      return leds;
+    }
+    // Render a panel-selected sample (queued chains, track playback, track-write
+    // audition, stopped pitch preview). VERIFY (upstream): a host seek restarts
+    // the selected chain at the seek beat.
+    tick(sequencer, memory) {
+      if (this.mode === Mode.TrackPlay) {
+        sequencer.setTranspose(0);
+        const command = sequencer.tickTrackFrom(memory, this.selection.track, this.trackStart);
+        const cursor = sequencer.trackCursor();
+        if (cursor !== null) {
+          const [measure, step] = cursor;
+          this.selection.measure = measure;
+          this.playing = memory.tracks[this.selection.track].pattern[measure];
+          this.playStep = Math.min(step, 15);
+        }
+        return command;
+      }
+      const triplet = memory.bank.patterns[this.playing].triplet;
+      sequencer.clock.setTriplet(triplet);
+      const event = sequencer.clock.tick();
+      let resync = event.resync;
+      if (this.clockSwitch) {
+        resync = false;
+        this.clockSwitch = false;
+      }
+      if (!event.running) {
+        const live = sequencer.tickAt(memory.bank.patterns[this.patternIndex()], stepEvent(event.running, event.edge, resync, event.index, event.phase));
+        const preview = copyCmd(this.preview);
+        this.preview.trigger = false;
+        return preview.gate || preview.trigger ? preview : live;
+      }
+      // MIDI phase estimates gate release but cannot invent a received pulse.
+      const phase = sequencer.clock.source() === ClockSource.Midi ? Math.min(event.phase, 1.0 - 1.0e-6) : event.phase;
+      const beat = (event.index + phase) / (triplet ? 3.0 : 4.0);
+      if (this.restart || resync) {
+        this.origin = beat;
+        this.playing = this.mode === Mode.PatternPlay || this.mode === Mode.TrackWrite ? this.chain.first : this.selection.pattern;
+        this.lastPosition = null;
+        this.rebuildChain();
+        this.restart = false;
+      }
+      sequencer.setTranspose(this.transpose);
+      // At most one old-pattern boundary is processed.
+      const old = memory.bank.patterns[this.playing];
+      const duration = clampU8(old.length, 1, 16) / (old.triplet ? 3.0 : 4.0);
+      if (beat - this.origin + 1.0e-9 >= duration) {
+        this.origin += duration;
+        this.lastPosition = null;
+        if (this.mode === Mode.PatternPlay || this.mode === Mode.TrackWrite) {
+          if (refPattern(this.playing) >= this.chain.last && this.queued !== null) {
+            const q = this.queued;
+            this.queued = null;
+            // Keep the old series as history for the first new pattern's
+            // incoming slide/ties, then discard it at the next boundary.
+            if (this.chainOffset !== 0) this.rebuildChain();
+            const offset = this.playbackChain.length;
+            const count = (q.last - refPattern(q.first) + 1) & 255;
+            for (let i = 0; i < count; i++) {
+              this.playbackChain.pattern[(offset + i) & 255] = withPattern(q.first, (refPattern(q.first) + i) & 7);
+              this.playbackChain.transpose[(offset + i) & 255] = 0;
+            }
+            this.playbackChain.length = (offset + count) & 255;
+            if (count === 1) {
+              this.playbackChain.pattern[offset + 1] = this.playbackChain.pattern[offset];
+              this.playbackChain.transpose[offset + 1] = this.playbackChain.transpose[offset];
+              this.playbackChain.length = (this.playbackChain.length + 1) & 255;
+            }
+            this.chainOffset = offset;
+            this.chain = q;
+            this.playing = q.first;
+          } else {
+            if (this.chainOffset !== 0) this.rebuildChain();
+            this.playing = withPattern(
+              this.playing,
+              refPattern(this.playing) >= this.chain.last ? refPattern(this.chain.first) : refPattern(this.playing) + 1,
+            );
+          }
+        }
+      }
+      const p = memory.bank.patterns[this.playing];
+      if (p.triplet !== triplet) this.clockSwitch = true;
+      const position = Math.max(Math.max(beat - this.origin, 0.0) * (p.triplet ? 3.0 : 4.0), 0.0);
+      const step = castI64(position + 1.0e-9);
+      this.playStep = remEuclid(step, clampU8(p.length, 1, 16));
+      const lp = this.lastPosition;
+      const edge = lp === null || lp[0] !== this.playing || lp[1] !== step;
+      this.lastPosition = [this.playing, step];
+      const local = stepEvent(event.running, edge, resync, step, Math.max(position - step, 0.0));
+      if (this.mode === Mode.PatternPlay || this.mode === Mode.TrackWrite) {
+        return sequencer.tickChainAt(
+          memory,
+          this.playbackChain,
+          (this.chainOffset + refPattern(this.playing) - refPattern(this.chain.first)) & 255,
+          local,
+        );
+      }
+      return sequencer.tickAt(p, local);
+    }
+  }
+
+  /* ====================================================================== *
+   *  dw303-engine factory.rs + demo pattern (lib.rs)                        *
+   * ====================================================================== */
+  // Factory patterns: [group 0..3, section 0/1, slot 0..7, name, notation]
+  // (original material; group I-A slot 1 holds the demo pattern), and
+  // factory tracks: [name, [[group, section, slot], ...]] with no transpose.
+  const FACTORY_PATTERNS = [
+    [0,0,1,"Octave Pump","C ^C C C! ^C C C ^C~ C C ^C C! D# ^C C F~"],
+    [0,0,2,"Minor Walk","A ^A G A C~ D A! . A ^A A! G~ E D C~ A"],
+    [0,0,3,"Root Hammer","E! E E ^E E E! G E E! E ^E E D E! E ^E~"],
+    [0,0,4,"Rolling Fifths","C G ^C G C! G ^C~ ^D# C G ^C G C! G A# G"],
+    [0,0,5,"Low Rider","vA vA A! vA vA C vA vA! vA A vA G~ vA vA E! vA"],
+    [0,0,6,"Climber","C D D# F G! G# A# ^C! ^C A# G# G F! D# D C~"],
+    [0,0,7,"Stab Line","C! . C . ^C! . C . D#! . C . ^C! . A#~ G"],
+    [0,1,0,"Squelch One","C C~ ^C~ C C! D#~ F C C ^C! C~ D# C ^C~ A# G!"],
+    [0,1,1,"Glide Path","A~ C~ E~ ^A! A~ G~ E~ C A~ C~ E! ^A~ G E~ D C"],
+    [0,1,2,"Accent Chase","D! D D! D ^D! D D! C D! D ^D! D F! D C! A"],
+    [0,1,3,"Rubber Band","F~ ^F F~ ^F! F F~ ^F! D# F~ ^F F! D#~ C D# F~ ^F!"],
+    [0,1,4,"Wobble Root","G G~ G! G ^G~ G G! F G G~ G! A# ^G~ G F! D"],
+    [0,1,5,"Sliding Doors","C~ D#~ G~ ^C! A#~ G~ D#~ C C~ F~ G#~ ^C! A#~ G~ F D#!"],
+    [0,1,6,"Syncopated Squeeze","E . E! ^E . E E! . E ^E! . E G! . E D!"],
+    [0,1,7,"Acid Bounce","A ^A! A ^A A! ^A A ^A~ ^C! A ^A A! ^A A G! ^A"],
+    [1,0,0,"Phrygian Dark","E F E E! F~ E G E E! F E ^E! E D E F!"],
+    [1,0,1,"Half Step","C C# C C! C# C ^C C C# C! C ^C~ C# C C! A#"],
+    [1,0,2,"Tritone Grind","C F# C! C F#~ ^C C F# C! C F# ^C~ F# C! F# C"],
+    [1,0,3,"Deep Pulse","vD vD! vD D vD vD! F vD vD vD! D vD C vD! vD A"],
+    [1,0,4,"Minor Cascade","^C A# G# G! F D# D C! ^C A# G# G F! D# D C~"],
+    [1,0,5,"Night Drive","A A A! G A A C! A A A! E G A! A C ^A~"],
+    [1,0,6,"Octave Spiral","vC C ^C C vC! C ^C~ ^D# vC C ^C! C vC C ^C G!"],
+    [1,0,7,"Cold Steel","D# D# ^D#! D# F# D# D#! G# D# ^D# D#! C# D# F#~ G# D#!"],
+    [1,1,0,"Tied Groove","C _ C! . ^C _ C . D#! _ C . ^C~ _ C! ."],
+    [1,1,1,"Long Slide","A~ _ ^A _ G~ _ E . A~ _ ^C! _ A# _ G ."],
+    [1,1,2,"Gate Play","C . C . C! _ . C ^C . C . G! _ . C"],
+    [1,1,3,"Broken Beat","E! . . E ^E . E! . . E D . E! . G ."],
+    [1,1,4,"Triplet Run","T C ^C G C! ^C G C ^C~ D# C! ^C G"],
+    [1,1,5,"Triplet Squelch","T A~ ^A A! G~ A ^A~ C A! ^A E~ G A!"],
+    [1,1,6,"Shuffle Dark","T E E! F E ^E~ E E F! E D E ^E!"],
+    [1,1,7,"Sparse Accent","C! . . . C . ^C! . . C . . D#! . C ."],
+    [2,0,0,"Twitch Logic","C C# ^C! . D# C~ F#! C ^C# . C G#! C~ ^D C# F!"],
+    [2,0,1,"Clockwork Glitch","E ^E! F ^F . E G#~ A ^E! . E F E~ ^C E! ."],
+    [2,0,2,"Detuned Toy","G A# ^C# G! . G ^G A#~ ^C! G F# . G! ^A# G ^D#"],
+    [2,0,3,"Run And Stop","C D D# F# G! G# A# ^C! . . C . ^C! _ . A#"],
+    [2,0,4,"Prepared Wire","D# ^D# D#! E . D# A ^D#~ D#! . F# D# ^E! D# . A~"],
+    [2,0,5,"Knotted Line","T C ^C! C# G C~ ^F# C! G# ^C C# F! ^C"],
+    [2,0,6,"Analogue Bubbles","A ^A! ^A# A E~ F A! ^A ^A# A! C~ ^C A ^A! G# A"],
+    [2,0,7,"Calculator Dub","F . F! ^F . F C! . F ^F! . D# F . ^C! ."],
+    [2,1,0,"Filter Funk","G . ^G G! . G ^G~ ^A# G . ^G! G F . ^G~ G!"],
+    [2,1,1,"Disco Octaves","A ^A A ^A! A ^A A ^A! G ^G G ^G! G ^G G ^G!"],
+    [2,1,2,"Robot Strut","E . E ^E! . E G A! . A ^A! G . E D E!"],
+    [2,1,3,"Hypnotic Rise","C C C! C C C~ C C C! C C ^C~ C C! C C"],
+    [2,1,4,"Endless Pulse","A! A A A! A A A A~ A! A A A! A A ^A~ A"],
+    [2,1,5,"Breakbeat Stab","E! . . E! . . ^E! . E! . E! . G! . . A!"],
+    [2,1,6,"Rave Siren","D ^D! D ^D! D# ^D#! D# ^D#! F ^F! F ^F! D# ^D#~ D C!"],
+    [2,1,7,"Warehouse Hammer","C! C C ^C! C! C D# C! C! C ^C C! F! C D#~ C!"],
+  ];
+  const FACTORY_TRACKS = [
+    ["Acid Set One", [[0,0,0],[0,0,0],[0,0,1],[0,0,1],[0,1,0],[0,1,0],[0,1,1],[0,0,7]]],
+    ["Dark Set", [[1,0,0],[1,0,0],[1,0,2],[1,0,2],[1,0,5],[1,0,5],[1,1,0],[1,0,7]]],
+  ];
+
+  const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B', "C'"];
+  // Notation: one token per step; note names, ^ (up) / v (down) prefix,
+  // ! (accent) / ~ (slide) suffixes, _ tie, . rest, leading T = triplet.
+  // Throws an Error on invalid notation.
+  function parsePattern(notation) {
+    const pattern = new Pattern();
+    const tokens = String(notation).split(/\s+/).filter((t) => t.length > 0);
+    let k = 0;
+    if (tokens[0] === 'T') {
+      pattern.triplet = true;
+      k = 1;
+    }
+    let times = 0;
+    let notes = 0;
+    for (; k < tokens.length; k++) {
+      const token = tokens[k];
+      if (times >= 16) throw new Error(`more than 16 steps in ${JSON.stringify(notation)}`);
+      if (token === '_') pattern.time[times] = Time.Tie;
+      else if (token === '.') pattern.time[times] = Time.Rest;
+      else {
+        if (notes >= 16) throw new Error(`more than 16 notes in ${JSON.stringify(notation)}`);
+        pattern.setStep(notes, parseNote(token));
+        notes += 1;
+        pattern.time[times] = Time.Note;
+      }
+      times += 1;
+    }
+    if (times === 0) throw new Error('empty pattern');
+    pattern.length = times;
+    return pattern;
+  }
+  function parseNote(token) {
+    let rest = token;
+    let octave = Octave.Mid;
+    if (rest.startsWith('^')) {
+      rest = rest.slice(1);
+      octave = Octave.Up;
+    } else if (rest.startsWith('v')) {
+      rest = rest.slice(1);
+      octave = Octave.Down;
+    }
+    let accent = false;
+    let slide = false;
+    for (;;) {
+      if (rest.endsWith('!')) {
+        accent = true;
+        rest = rest.slice(0, -1);
+      } else if (rest.endsWith('~')) {
+        slide = true;
+        rest = rest.slice(0, -1);
+      } else break;
+    }
+    const pitch = NOTE_NAMES.indexOf(rest);
+    if (pitch < 0) throw new Error(`unknown note ${JSON.stringify(token)}`);
+    return { pitch, octave, accent, slide };
+  }
+  // Fill `memory` with the factory patterns and tracks (empty slots unchanged).
+  function installFactory(memory) {
+    for (const [group, section, slot, , notation] of FACTORY_PATTERNS) {
+      memory.bank.patterns[ref(group, section, slot)] = parsePattern(notation);
+    }
+    for (let i = 0; i < Math.min(memory.tracks.length, FACTORY_TRACKS.length); i++) {
+      const track = memory.tracks[i];
+      const measures = FACTORY_TRACKS[i][1];
+      for (let j = 0; j < Math.min(measures.length, TRACK_CAPACITY); j++) {
+        const [group, section, pattern] = measures[j];
+        track.pattern[j] = ref(group, section, pattern);
+        track.transpose[j] = 0;
+      }
+      track.length = measures.length;
+    }
+  }
+  // Factory pattern in group I, section A, pattern 1 (engine lib.rs demo_pattern).
+  function demoPattern() {
+    const notes = [
+      [0, Octave.Mid, true, false], [0, Octave.Mid, false, false], [12, Octave.Mid, false, true], [0, Octave.Mid, false, false],
+      [3, Octave.Mid, true, false], [0, Octave.Mid, false, false], [7, Octave.Mid, false, true], [5, Octave.Mid, false, false],
+      [0, Octave.Mid, true, false], [10, Octave.Mid, false, false], [0, Octave.Up, false, true], [0, Octave.Mid, false, false],
+      [3, Octave.Mid, true, false], [7, Octave.Down, false, false], [5, Octave.Mid, false, true], [7, Octave.Mid, true, false],
+    ];
+    const pattern = new Pattern();
+    notes.forEach(([pitch, octave, accent, slide], i) => pattern.setStep(i, { pitch, octave, accent, slide }));
+    pattern.time.fill(Time.Note);
+    pattern.time[5] = Time.Rest;
+    pattern.time[11] = Time.Tie;
+    return pattern;
+  }
+  // Complete factory bank; other patterns and tracks use codec defaults.
+  function factoryMemory() {
+    const memory = new Memory();
+    memory.bank.patterns[0] = demoPattern();
+    installFactory(memory);
+    return memory;
+  }
+
+  /* ====================================================================== *
+   *  dw303-engine link.rs (encoding only; no thread exchange)              *
+   * ====================================================================== */
+  const CAPACITY = 256;
+  // MODE legend detent order (identical to the Mode values above).
+  const modeIndex = (mode) => mode;
+  // All 50 logical lamps in link.rs order (encode_leds):
+  //   0..12 pitch C..C', 13..20 selectors 1..8, 21..22 sections A/B,
+  //   23..25 modes NORMAL/PITCH/TIME, 26 run, 27 back,
+  //   28..31 modifiers DOWN/UP/ACCENT/SLIDE, 32..33 step mode straight/triplet,
+  //   34..49 logical steps 1..16.
+  function flattenLeds(l) {
+    return [].concat(l.pitch, l.selectors, l.sections, l.modes, [l.run, l.back], l.modifiers, l.stepMode, l.steps);
+  }
+  function unflattenLeds(a) {
+    const l = emptyLeds();
+    let i = 0;
+    const take = (n) => a.slice(i, (i += n)).map((v) => (v === 1 || v === 2 ? v : 0));
+    l.pitch = take(13);
+    l.selectors = take(8);
+    l.sections = take(2);
+    l.modes = take(3);
+    [l.run, l.back] = take(2);
+    l.modifiers = take(4);
+    l.stepMode = take(2);
+    l.steps = take(16);
+    return l;
+  }
+  // Pack all 50 logical lamps in two 64-bit words (returned as BigInts).
+  function encodeLeds(l) {
+    const words = [0n, 0n];
+    flattenLeds(l).forEach((v, i) => {
+      words[(i / 32) | 0] |= BigInt(v) << BigInt(2 * (i % 32));
+    });
+    return words;
+  }
+  function decodeLeds(words) {
+    const a = [];
+    for (let i = 0; i < 50; i++) a.push(Number((words[(i / 32) | 0] >> BigInt(2 * (i % 32))) & 3n));
+    return unflattenLeds(a);
+  }
+  function buttonWord(b) {
+    switch (b.kind) {
+      case 'Pitch': return b.n;
+      case 'Number': return 256 + b.n;
+      case 'Time': return 527 + b.n;
+      default: return 512 + ['Down', 'Up', 'Accent', 'Slide', 'Back', 'Tap', 'PitchMode', 'TimeMode', 'Function', 'Clear', 'RunStop', 'Delete', 'Insert', 'Step', 'Triplet'].indexOf(b.kind);
+    }
+  }
+  const FIXED_BY_WORD = ['Down', 'Up', 'Accent', 'Slide', 'Back', 'Tap', 'PitchMode', 'TimeMode', 'Function', 'Clear', 'RunStop', 'Delete', 'Insert', 'Step', 'Triplet'];
+  function decodeButton(n) {
+    if (n <= 255) return Button.Pitch(n);
+    if (n <= 511) return Button.Number(n - 256);
+    if (n >= 512 && n <= 526) return Button[FIXED_BY_WORD[n - 512]];
+    if (n >= 527 && n <= 529) return Button.Time(n - 527);
+    return null;
+  }
+  function encodeAction(a) {
+    switch (a.type) {
+      case 'Press': return buttonWord(a.button) >>> 0;
+      case 'Release': return ((1 << 16) | buttonWord(a.button)) >>> 0;
+      case 'Mode': return ((2 << 16) | a.value) >>> 0;
+      case 'Group': return ((3 << 16) | (a.value & 255)) >>> 0;
+      case 'Track': return ((4 << 16) | (a.value & 255)) >>> 0;
+      case 'Section': return ((5 << 16) | (a.value === Section.B ? 1 : 0)) >>> 0;
+      default: return 0xffffffff;
+    }
+  }
+  function decodeAction(w) {
+    const n = w & 65535;
+    switch (w >>> 16) {
+      case 0: { const b = decodeButton(n); return b ? PanelAction.Press(b) : null; }
+      case 1: { const b = decodeButton(n); return b ? PanelAction.Release(b) : null; }
+      case 2: return n <= 3 ? PanelAction.Mode(n) : null;
+      case 3: return PanelAction.Group(n & 255);
+      case 4: return PanelAction.Track(n & 255);
+      case 5: return PanelAction.Section(n === 0 ? Section.A : Section.B);
+      default: return null;
+    }
+  }
+  // Bounded front-panel action queue (single-threaded stand-in for PanelLink's ring).
+  class PanelLink {
+    constructor() {
+      this.ring = new Uint32Array(CAPACITY);
+      this.head = 0;
+      this.tail = 0;
+      this.pending = null; // memory waiting for adoption
+    }
+    // Returns false when full (caller must retry the same edge).
+    push(action) {
+      if (this.head - this.tail >= CAPACITY) return false;
+      this.ring[this.head % CAPACITY] = encodeAction(action);
+      this.head += 1;
+      return true;
+    }
+    pop() {
+      if (this.tail === this.head) return null;
+      const word = this.ring[this.tail % CAPACITY];
+      this.tail += 1;
+      return decodeAction(word);
+    }
+    loadMemory(memory) {
+      this.pending = memory;
+    }
+    adoptMemory() {
+      const m = this.pending;
+      this.pending = null;
+      return m;
+    }
+  }
+  // Display snapshot as link.rs publish_display builds it (status word fields).
+  function makeDisplay(editor, memory, running) {
+    const s = editor.selection;
+    const leds = editor.leds(memory);
+    let step;
+    if (running) {
+      const i = leds.steps.indexOf(Led.On);
+      step = i < 0 ? 0 : i;
+    } else {
+      step = s.step;
+    }
+    return {
+      leds,
+      mode: modeIndex(editor.mode),
+      editMode: editor.edit,
+      group: refGroup(s.pattern),
+      sectionB: refSection(s.pattern) === Section.B,
+      pattern: refPattern(s.pattern),
+      track: s.track,
+      step: step & 255,
+      running,
+    };
+  }
+
+  /* ====================================================================== *
+   *  dw303-engine lib.rs: panel -> editor -> sequencer -> voice glue        *
+   * ====================================================================== */
+  // MIDI key of the voice's lowest C (sequencer note index 0).
+  const LOWEST_C_KEY = 24;
+  const f32 = Math.fround;
+  // Engine (non-voice) parameters: canonical f32 values as in params.rs.
+  const ENGINE_PARAMS = {
+    tempo: { min: 40, max: 300, intervals: 0, def: 120 },
+    sync: { min: 0, max: 2, intervals: 2, def: 1 },
+    run: { min: 0, max: 1, intervals: 1, def: 0 },
+  };
+  function canonicalize(range, value) {
+    if (!(typeof value === 'number' && Number.isFinite(value))) return null;
+    let v = Math.min(Math.max(f32(value), range.min), range.max);
+    if (range.intervals) {
+      const fraction = (v - range.min) / (range.max - range.min);
+      v = f32(range.min + (roundHalfAway(fraction * range.intervals) / range.intervals) * (range.max - range.min));
+    }
+    return v === 0 ? 0 : v;
+  }
+  // libm round(): halfway cases away from zero.
+  function roundHalfAway(x) {
+    const t = Math.trunc(x);
+    return Math.abs(x - t) >= 0.5 ? t + Math.sign(x) : t;
+  }
+
+
+  // The engine's audio-thread half: memory, editor, sequencer, preview queue,
+  // and the per-sample voice input. `voice` is a Dw303Voice (dw303-dsp.js).
+  class Dw303Engine {
+    constructor(voice, sampleRate) {
+      this.voice = voice;
+      this.params = { tempo: f32(120), sync: f32(1), run: 0 };
+      this.sequencer = new Sequencer();
+      this.memory = factoryMemory();
+      this.editor = new Editor();
+      this.link = new PanelLink();
+      this.dirty = true;
+      this.lastCommand = cmd();
+      this.previewActive = false;
+      this.previews = [];
+      for (let i = 0; i < CAPACITY; i++) this.previews.push(cmd());
+      this.previewHead = 0;
+      this.previewCount = 0;
+      this.display = null;
+      this.onMemory = null; // called with the Memory when edits are published
+      // prepare(): sequencer at the host rate, controls, voice reset.
+      if (!this.sequencer.prepare(sampleRate)) throw new RangeError(`Dw303Engine: unsupported sample rate ${sampleRate}`);
+      this.updateControls();
+      this.voice.reset();
+    }
+    // Parameter edit (`apply(EventData::ParameterValue)`): 'tempo', 'sync',
+    // 'run' are engine parameters; knob names go to the voice.
+    setParameter(name, value) {
+      const range = ENGINE_PARAMS[name];
+      if (!range) {
+        this.voice.setParams({ [name]: value });
+        return;
+      }
+      const v = canonicalize(range, value);
+      if (v === null) return;
+      this.params[name] = v;
+      if (name === 'run' && v >= 0.5 !== this.editor.running) {
+        this.panelAction(PanelAction.Press(Button.RunStop));
+        this.panelAction(PanelAction.Release(Button.RunStop));
+      }
+      this.updateControls();
+    }
+    updateControls() {
+      const s = Math.round(this.params.sync);
+      const source = s === 0 ? ClockSource.Internal : s === 1 ? ClockSource.Host : ClockSource.Midi;
+      const changedSource = this.sequencer.clock.source() !== source;
+      this.sequencer.clock.setSource(source);
+      if (changedSource && source === ClockSource.Internal && this.editor.running) this.sequencer.clock.start();
+      if (source === ClockSource.Internal) this.sequencer.clock.setTempo(this.params.tempo);
+    }
+    // Non-parameter sample-timed event (MIDI etc.), as `apply(other)`.
+    event(data) {
+      this.sequencer.event(data);
+      this.reflectTransport();
+    }
+    reflectTransport() {
+      const running = this.sequencer.clock.isRunning();
+      if (running !== this.editor.running) {
+        this.editor.action(this.memory, PanelAction.Press(Button.RunStop));
+        this.editor.action(this.memory, PanelAction.Release(Button.RunStop));
+      }
+    }
+    panelAction(action) {
+      const out = this.editor.action(this.memory, action);
+      if (out === null) return;
+      this.dirty = this.dirty || out.changed;
+      if (out.preview !== null) {
+        this.previewActive = out.preview.gate;
+        if (action.type === 'Mode' || (action.type === 'Press' && action.button.kind === 'RunStop')) {
+          this.previewHead = 0;
+          this.previewCount = 0;
+        } else if (this.previewCount < CAPACITY) {
+          this.previews[(this.previewHead + this.previewCount) % CAPACITY] = out.preview;
+          this.previewCount += 1;
+        }
+      }
+      this.editor.applyTransport(this.sequencer, out);
+      this.params.run = this.editor.running ? 1 : 0;
+    }
+    panelBlock() {
+      this.adoptMemory();
+      for (let i = 0; i < CAPACITY; i++) {
+        if (this.previewCount === CAPACITY) break;
+        const action = this.link.pop();
+        if (action === null) break;
+        this.panelAction(action);
+      }
+      if (this.dirty) {
+        if (this.onMemory) this.onMemory(this.memory);
+        this.dirty = false;
+      }
+    }
+    // The first step of panel_block: adopt a pending memory restore.
+    adoptMemory() {
+      const memory = this.link.adoptMemory();
+      if (memory !== null) {
+        this.memory = memory;
+        this.previewActive = false;
+        this.previewHead = 0;
+        this.previewCount = 0;
+        this.editor = new Editor();
+        this.sequencer.reset();
+        this.voice.reset();
+        this.dirty = true;
+        this.params.run = 0;
+      }
+    }
+    voiceInput(command, sequencing) {
+      // Stopped: the command comes from MIDI keys, mapped onto the voice range.
+      const note = sequencing || this.previewActive ? command.note : Math.max(command.note - LOWEST_C_KEY, 0);
+      const v = this.voice;
+      v.note = note;
+      v.gate = command.gate;
+      v.triggerPending = command.trigger;
+      v.accentOn = command.accent;
+      v.slideOn = command.slide;
+    }
+    // Render out[offset .. offset+frames). transport: { playing?, beatPosition?,
+    // tempo?, discontinuity? } for this block's first sample. events: sorted
+    // [{ frame (0-based in block), params } | { frame, reset: true } | { frame, data }].
+    process(out, offset, frames, transport, events) {
+      this.panelBlock();
+      this.sequencer.clock.beginHostBlock(transport || {});
+      this.reflectTransport();
+      const list = events || [];
+      const gain = this.voice.outputGain;
+      let next = 0;
+      for (let frame = 0; frame < frames; frame++) {
+        while (next < list.length && list[next].frame === frame) this.applyEvent(list[next++]);
+        const sequencing = this.sequencer.clock.isRunning();
+        let command = this.editor.tick(this.sequencer, this.memory);
+        const preview = !sequencing && this.previewCount > 0;
+        if (this.previewCount > 0) {
+          if (preview) command = this.previews[this.previewHead];
+          this.previewHead = (this.previewHead + 1) % CAPACITY;
+          this.previewCount -= 1;
+        }
+        this.lastCommand = command;
+        this.voiceInput(command, sequencing || preview);
+        out[offset + frame] = this.voice.tick() * gain;
+      }
+      while (next < list.length) this.applyEvent(list[next++]);
+      const running = this.sequencer.clock.isRunning();
+      this.reflectTransport();
+      this.params.run = running ? 1 : 0;
+      this.display = makeDisplay(this.editor, this.memory, running);
+    }
+    applyEvent(e) {
+      if (e.params) {
+        for (const name of Object.keys(e.params)) this.setParameter(name, e.params[name]);
+      } else if (e.reset) {
+        this.voice.reset();
+      } else if (e.data) {
+        this.event(e.data);
+      }
+    }
+    // Queue a validated memory for adoption at the next block (link.load_memory).
+    loadMemory(memory) {
+      this.link.loadMemory(memory);
+    }
+  }
+
+  const api = {
+    Octave, Time, Section, ref, refGroup, refSection, refPattern,
+    Pattern, Track, Bank, Memory, DataError, TRACK_CAPACITY, toBase64Url, fromBase64Url,
+    ClockSource, StepClock, EDGE_PHASE_TOLERANCE, MonoNoteInput, Sequencer, cmd,
+    Mode, EditMode, Led, ledLit, TransportCommand, Button, PanelAction, Editor, WHITE_PITCHES, buttonIndex, sameButton,
+    FACTORY_PATTERNS, FACTORY_TRACKS, parsePattern, installFactory, demoPattern, factoryMemory,
+    CAPACITY, modeIndex, flattenLeds, unflattenLeds, encodeLeds, decodeLeds, encodeAction, decodeAction, PanelLink, makeDisplay,
+    LOWEST_C_KEY, Dw303Engine,
+  };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.Dw303Seq = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+
+// Ported from DW-303 by mo0kid (https://github.com/mo0kid/DW-303), licensed GPL-3.0.
+//
+// AudioWorkletProcessor "dw303": one monophonic DW-303 voice (dw303-dsp.js),
+// mono output, driven either by time-stamped note events applied
+// sample-accurately, or by the DW-303 front-panel sequencer (dw303-seq.js)
+// running per sample in Host sync, as the DW-303 engine does.
+//
+// This program is free software: you can redistribute it and/or modify it
+// under the terms of the GNU General Public License as published by the Free
+// Software Foundation, either version 3 of the License, or (at your option)
+// any later version. It is distributed WITHOUT ANY WARRANTY; see the GNU
+// General Public License (https://www.gnu.org/licenses/) for details.
+//
+// Load dw303-dsp.js and dw303-seq.js into the same AudioWorkletGlobalScope
+// first (or concatenate dsp + seq + worklet into one module):
+//   await ctx.audioWorklet.addModule('dw303.js');
 //   const node = new AudioWorkletNode(ctx, 'dw303', {
 //     numberOfInputs: 0, outputChannelCount: [1],
 //     processorOptions: { params: { cutoff: 0.5, resonance: 0.5 } },
@@ -2554,28 +4634,182 @@ else globalThis.Dw303Voice = Dw303Voice;
 // Messages (node.port.postMessage(msg) or an array of msgs). `at` is in
 // AudioContext seconds (ctx.currentTime timeline); omit it to apply at the
 // start of the next render quantum. Events at the same frame keep posting order.
+//
+// Voice events (used while the sequencer is NOT in charge; ignored while it is):
 //   { at, type: 'on', note, accent, slide }  note = MIDI key (24 = lowest C)
 //   { at, type: 'off' }                      gate low (accent/slide stay latched)
 //   { at, type: 'rest' }                     gate low, accent and slide cleared
+// Always applied:
 //   { at, type: 'params', params: { tuning, cutoff, resonance, envMod, decay,
 //                                   accent, waveform, volume, quality } }
 //   { at, type: 'reset' }                    discharge the circuit
-//   { type: 'clear' }                        drop all pending events now
+//   { type: 'clear' }                        drop all pending timed events now
 //
-// TB-303 sequencing: a normal step is 'on' (slide:false) at the step start and
-// 'off' half a step later. A step with its slide flag set sends no 'off'; the
-// next step is then sent with slide:true (no new attack, pitch glides). Accent
-// is the step's accent flag. A rest step sends 'rest'.
-/* global AudioWorkletProcessor, registerProcessor, sampleRate, currentFrame, Dw303Voice */
+// TB-303 sequencing by the page: a normal step is 'on' (slide:false) at the
+// step start and 'off' half a step later. A step with its slide flag set sends
+// no 'off'; the next step is then sent with slide:true (no new attack, pitch
+// glides). Accent is the step's accent flag. A rest step sends 'rest'.
+//
+// Front-panel sequencer (dw303-seq.js; Host sync, sample-accurate):
+//   { type: 'seq', on: true|false }
+//       true: the sequencer drives the voice every sample (panel previews
+//       while stopped, pattern/track playback while the host transport runs).
+//       false: the page's on/off/rest events drive it again; the voice gets
+//       a 'rest' at the switch. Panel, selector and memory messages are queued
+//       and take effect only while the sequencer is on.
+//   { type: 'panel', control: '<id>', pressed: true|false }
+//       One physical switch edge (send both edges). <id> is the panel
+//       artwork's DOM id; see PANEL_CONTROLS below for the function behind
+//       each id (the ids are offset from the printed legends).
+//   { type: 'selector', name: 'mode', value: 0..3 }
+//       MODE rotary: 0 Track Write, 1 Track Play, 2 Pattern Play, 3 Pattern Write.
+//   { type: 'selector', name: 'pattern-group', value: 0..6 }
+//       PATT.GROUP / TRACK rotary detents 1..7 (tracks 1/2 = group I,
+//       3/4 = II, 5/6 = III, 7 = IV). Also accepted: name 'section', value 0/1.
+//   { type: 'transport', playing, bpm, beat, at }
+//       Host transport: `beat` (quarter notes) at context time `at`. Send it
+//       on play/stop/tempo change/seek and periodically while playing. A
+//       message that keeps the playing state and lands within 20 ms of the
+//       running extrapolation is treated as continuous (tempo is updated,
+//       position kept), so jitter in periodic updates never restarts a
+//       pattern; anything else is a seek. Before the first message the
+//       sequencer receives no host transport (panel RUN/STOP runs it at
+//       120 BPM). After it, as in a DAW, host transport overrides panel
+//       RUN/STOP at the next render quantum: map RUN/STOP to the page's
+//       own play/stop.
+//   { type: 'memory', data: '<base64url>' }
+//       Load the complete sequencer memory (DW-303 Memory codec v1,
+//       3084 bytes: magic "D303", version 1, 64 patterns x 34 bytes, 7 tracks
+//       x 129 bytes). Invalid data is rejected whole: the processor posts
+//       { type: 'error', error: 'memory', code }. A load resets the panel to
+//       stopped Pattern Play, group I, section A, pattern 1.
+// Posted by the processor:
+//   { type: 'memory', data: '<base64url>' }  after edits that change memory
+//       (at most every 250 ms; also once when the sequencer first runs).
+//   { type: 'lamps', lamps: [50 x 0|1|2], leds: { '<led id>': 0|1|2 },
+//     status: { mode, edit, group, section, pattern, track, step, running } }
+//       whenever they change, at most ~30 per second. 0 off, 1 on, 2 blink
+//       (blink with a shared phase; the original editor uses 200 ms halves).
+//       status: mode 0..3 as above; edit 0 Normal, 1 Pitch, 2 Time; group
+//       0..3; section 0 A, 1 B; pattern 0..7; track 0..6; step 0..15
+//       (playing step while running, edit cursor while stopped).
+//
+// Lamp index -> panel LED (artwork ids; positions checked against the
+// rendered DW_303_UI.svg). `leds` in the message applies exactly this table:
+//    0 pitch C        -> led-step-1      (white-key lamp, shared with selector 1)
+//    1 pitch C#       -> led-pitch-c-sharp
+//    2 pitch D        -> led-step-2      (shared with selector 2)
+//    3 pitch D#       -> led-pitch-d-sharp
+//    4 pitch E        -> led-step-3      (shared with selector 3)
+//    5 pitch F        -> led-step-4      (shared with selector 4)
+//    6 pitch F#       -> led-pitch-f-sharp
+//    7 pitch G        -> led-step-5      (shared with selector 5)
+//    8 pitch G#       -> led-pitch-g-sharp
+//    9 pitch A        -> led-step-6      (shared with selector 6)
+//   10 pitch A#       -> led-pitch-a-sharp
+//   11 pitch B        -> led-step-7      (shared with selector 7)
+//   12 pitch C'       -> led-step-8      (shared with selector 8)
+//   13..20 selector 1..8 -> led-step-1..8 (the editor already gives the shared
+//                       white-key lamp one value; `leds` uses on > blink > off)
+//   21 section A      -> led-step-11 in NORMAL submode (ACCENT/A/100 lamp)
+//   22 section B      -> led-step-12 in NORMAL submode (SLIDE/B/200 lamp)
+//   23 mode NORMAL    -> led-pitch-c     (the lamp beside FUNCTION; the id is a misnomer)
+//   24 mode PITCH     -> led-function    (the lamp above PITCH MODE)
+//   25 mode TIME      -> led-pattern     (the lamp below TIME MODE)
+//   26 run            -> led-run         (RUN/BATTERY; `leds` uses the clock state)
+//   27 back           -> no LED on the artwork
+//   28 modifier DOWN  -> led-step-9      (DOWN/STEP lamp)
+//   29 modifier UP    -> led-step-10     (UP/triplet lamp; FUNCTION shows 3/4 here)
+//   30 modifier ACCENT-> led-step-11     in PITCH/TIME submodes
+//   31 modifier SLIDE -> led-step-12     in PITCH/TIME submodes
+//   32 step mode straight, 33 step mode triplet -> no LED on the artwork
+//   34..49 logical steps 1..16 -> no LED on the artwork (cursor view only)
+/* global AudioWorkletProcessor, registerProcessor, sampleRate, currentFrame, Dw303Voice, Dw303Seq */
 'use strict';
+
+// Panel artwork id -> original function, by physical position (the printed
+// legends of DW-303_UI.svg; the same bindings as the original editor's
+// index.html). Ids whose names differ from their legend are marked *.
+//   run-stop    RUN/STOP                             (x 69,  y 571)
+// * function    PATTERN CLEAR (D.C. / BAR RESET)     (x 84,  y 477)
+//   pitch-mode  PITCH MODE                           (x 245, y 477)
+// * key-down    FUNCTION (BAR / NORMAL MODE)         (x 231, y 571)
+//   key-c .. key-c-up  keyboard C..C' (white keys also PATTERN 1..8 /
+//               SELECTOR 1..8; with FUNCTION in Track Write, C = DEL, D = INS)
+// * key-up      DOWN (TRANSPOSE DOWN, time: note);   FUNCTION held: STEP (9)
+// * key-accent  UP (TRANSPOSE UP, time: tie);        FUNCTION held: 3/4 triplet (0)
+// * key-slide   ACCENT (time: rest); in NORMAL also PATT.SECTION A (100)
+// * key-back    SLIDE;               in NORMAL also PATT.SECTION B (200)
+//   back        alias of key-back (same switch)
+// * clear       TIME MODE                            (x 1353, y 455)
+// * time-mode   BACK (D.S.)                          (x 1488, y 477)
+//   tap         WRITE/NEXT, TAP (D.S.)               (x 1472, y 571)
+const PANEL_CONTROLS = {
+  'run-stop': 'RunStop',
+  function: 'Clear',
+  'pitch-mode': 'PitchMode',
+  'key-down': 'Function',
+  'key-up': 'Down',
+  'key-accent': 'Up',
+  'key-slide': 'Accent',
+  'key-back': 'Slide',
+  back: 'Slide',
+  clear: 'TimeMode',
+  'time-mode': 'Back',
+  tap: 'Tap',
+};
+const KEY_PITCHES = ['key-c', 'key-c-sharp', 'key-d', 'key-d-sharp', 'key-e', 'key-f', 'key-f-sharp', 'key-g', 'key-g-sharp', 'key-a', 'key-a-sharp', 'key-b', 'key-c-up'];
+// Lamp table above as data: artwork LED id -> logical lamp indices.
+const BLACK_LEDS = [['led-pitch-c-sharp', 1], ['led-pitch-d-sharp', 3], ['led-pitch-f-sharp', 6], ['led-pitch-g-sharp', 8], ['led-pitch-a-sharp', 10]];
+const WHITE_LAMPS = [0, 2, 4, 5, 7, 9, 11, 12];
+const HOST_CONTINUITY_SECONDS = 0.02;
+const LAMP_INTERVAL_SECONDS = 1 / 30;
+const MEMORY_INTERVAL_SECONDS = 0.25;
+
+function combineLamp(a, b) {
+  return a === 1 || b === 1 ? 1 : a === 2 || b === 2 ? 2 : 0;
+}
+// Artwork LEDs from the logical lamps (the original CLAP editor's panel_lamps).
+function artworkLeds(lamps, status) {
+  const leds = {
+    'led-run': status.running ? 1 : 0,
+    'led-pitch-c': lamps[23],
+    'led-function': lamps[24],
+    'led-pattern': lamps[25],
+  };
+  for (const [id, n] of BLACK_LEDS) leds[id] = lamps[n];
+  for (let i = 0; i < 8; i++) leds[`led-step-${i + 1}`] = combineLamp(lamps[WHITE_LAMPS[i]], lamps[13 + i]);
+  for (let i = 0; i < 4; i++) leds[`led-step-${i + 9}`] = i >= 2 && status.edit === 0 ? lamps[21 + i - 2] : lamps[28 + i];
+  return leds;
+}
 
 class Dw303Processor extends AudioWorkletProcessor {
   constructor(options) {
     super();
     const opts = (options && options.processorOptions) || {};
-    this.voice = new Dw303Voice(sampleRate, opts.params);
+    // Engine parameters are f32: start from the canonical defaults.
+    this.voice = new Dw303Voice(sampleRate, Object.assign({}, Dw303Voice.DEFAULTS, opts.params || {}));
     this.queue = [];
     this.head = 0;
+    // Front-panel sequencer (absent if dw303-seq.js was not loaded).
+    const S = typeof Dw303Seq !== 'undefined' ? Dw303Seq : null;
+    this.S = S;
+    this.engine = S ? new S.Dw303Engine(this.voice, sampleRate) : null;
+    if (this.engine) {
+      this.engine.onMemory = () => {
+        this.memoryDirty = true;
+      };
+    }
+    this.seqOn = false;
+    this.panelQueue = []; // physical edges / selectors, applied at a quantum start
+    this.pendingMemory = null;
+    this.physicalHeld = new Map(); // control id -> PanelAction button sent on press
+    this.host = { known: false, playing: false, bpm: 120, frame: 0, beat: 0 };
+    this.memoryDirty = false;
+    this.lastMemoryPost = -Infinity;
+    this.lastLampPost = -Infinity;
+    this.lampKey = '';
+    this.lampPending = null;
     this.port.onmessage = (e) => this.receive(e.data);
   }
 
@@ -2583,10 +4817,21 @@ class Dw303Processor extends AudioWorkletProcessor {
     const list = Array.isArray(data) ? data : [data];
     for (const msg of list) {
       if (!msg || typeof msg !== 'object') continue;
-      if (msg.type === 'clear') {
-        this.queue.length = 0;
-        this.head = 0;
-        continue;
+      switch (msg.type) {
+        case 'clear':
+          this.queue.length = 0;
+          this.head = 0;
+          continue;
+        case 'seq':
+        case 'panel':
+        case 'selector':
+          if (this.engine) this.panelQueue.push(msg);
+          continue;
+        case 'memory':
+          if (this.engine) this.receiveMemory(msg.data, !!msg.delta);
+          continue;
+        default:
+          break;
       }
       const at = msg.at;
       const frame = typeof at === 'number' && Number.isFinite(at) ? Math.round(at * sampleRate) : -Infinity;
@@ -2598,17 +4843,47 @@ class Dw303Processor extends AudioWorkletProcessor {
     }
   }
 
-  apply(msg) {
+  // Memory can also travel as its difference from the factory memory: the two encodings XORed byte by byte,
+  // trailing zero bytes left off ({ type: 'memory', data, delta: true }). A few edited patterns then make a short
+  // string, short enough for a link. Posted memory carries both forms: data (complete) and delta.
+  factoryBytes() {
+    if (!this.factoryEncoded) this.factoryEncoded = this.S.factoryMemory().encode();
+    return this.factoryEncoded;
+  }
+  memoryDelta(bytes) {
+    const f = this.factoryBytes(), x = new Uint8Array(bytes.length);
+    for (let i = 0; i < x.length; i++) x[i] = bytes[i] ^ f[i];
+    let n = x.length;
+    while (n > 0 && x[n - 1] === 0) n--;
+    return this.S.toBase64Url(x.subarray(0, n));
+  }
+  receiveMemory(data, delta) {
+    try {
+      let bytes = this.S.fromBase64Url(data);
+      if (delta) {
+        const f = this.factoryBytes();
+        if (bytes.length > f.length) throw new this.S.DataError('TrailingData');
+        const full = new Uint8Array(f);
+        for (let i = 0; i < bytes.length; i++) full[i] ^= bytes[i];
+        bytes = full;
+      }
+      this.pendingMemory = this.S.Memory.decode(bytes);
+    } catch (e) {
+      this.port.postMessage({ type: 'error', error: 'memory', code: (e && e.code) || String(e) });
+    }
+  }
+
+  apply(msg, frame) {
     const v = this.voice;
     switch (msg.type) {
       case 'on':
-        v.noteOn(msg.note, !!msg.accent, !!msg.slide);
+        if (!this.seqOn) v.noteOn(msg.note, !!msg.accent, !!msg.slide);
         break;
       case 'off':
-        v.noteOff();
+        if (!this.seqOn) v.noteOff();
         break;
       case 'rest':
-        v.rest();
+        if (!this.seqOn) v.rest();
         break;
       case 'params':
         if (msg.params) v.setParams(msg.params);
@@ -2616,9 +4891,110 @@ class Dw303Processor extends AudioWorkletProcessor {
       case 'reset':
         v.reset();
         break;
+      case 'transport':
+        this.hostMessage(msg, frame);
+        break;
       default:
         break;
     }
+  }
+
+  // Host transport model; the sequencer gets its block-start state.
+  hostBeat(frame) {
+    const h = this.host;
+    return h.playing ? h.beat + ((frame - h.frame) * h.bpm) / (60 * sampleRate) : h.beat;
+  }
+  hostMessage(msg, frame) {
+    const h = this.host;
+    const playing = !!msg.playing;
+    const bpm = typeof msg.bpm === 'number' && Number.isFinite(msg.bpm) && msg.bpm > 0 ? msg.bpm : h.bpm;
+    const beat = typeof msg.beat === 'number' && Number.isFinite(msg.beat) ? msg.beat : this.hostBeat(frame);
+    const here = this.hostBeat(frame);
+    const continuous = h.known && playing === h.playing && Math.abs(beat - here) <= (h.bpm / 60) * HOST_CONTINUITY_SECONDS;
+    h.beat = continuous ? here : beat;
+    h.frame = frame;
+    h.playing = playing;
+    h.bpm = bpm;
+    h.known = true;
+  }
+  hostTransport(frame) {
+    const h = this.host;
+    if (!h.known) return {};
+    return { playing: h.playing, beatPosition: this.hostBeat(frame), tempo: h.bpm };
+  }
+
+  // A physical edge -> PanelAction(s), as the original editor's page did.
+  panelEdge(msg) {
+    const S = this.S;
+    const B = S.Button;
+    const control = String(msg.control);
+    const held = this.physicalHeld;
+    if (!msg.pressed) {
+      const sent = held.get(control);
+      if (!sent) return [];
+      held.delete(control);
+      return [S.PanelAction.Release(sent)];
+    }
+    if (held.has(control)) return [];
+    let name = PANEL_CONTROLS[control];
+    let button;
+    const key = KEY_PITCHES.indexOf(control);
+    if (key >= 0) button = B.Pitch(key);
+    else if (name) {
+      const fn = held.has('key-down');
+      if (fn && name === 'Down') name = 'Step';
+      else if (fn && name === 'Up') name = 'Triplet';
+      button = B[name];
+    } else return [];
+    const actions = [];
+    if (!held.has('key-down') && this.engine.editor.editMode() === S.EditMode.Normal && (name === 'Accent' || name === 'Slide')) {
+      actions.push(S.PanelAction.Section(name === 'Accent' ? S.Section.A : S.Section.B));
+    }
+    held.set(control, button);
+    actions.push(S.PanelAction.Press(button));
+    return actions;
+  }
+
+  // Quantum start: memory restore, then panel edges in posting order (the
+  // engine's panel_block). Sequencer messages wait while the sequencer is off.
+  applyPanel() {
+    const S = this.S;
+    const eng = this.engine;
+    if (this.pendingMemory) {
+      eng.loadMemory(this.pendingMemory);
+      this.pendingMemory = null;
+    }
+    eng.adoptMemory();
+    const queued = this.panelQueue;
+    this.panelQueue = [];
+    const waiting = [];
+    const handle = (msg) => {
+      if (!this.seqOn || eng.previewCount === S.CAPACITY) {
+        waiting.push(msg);
+        return;
+      }
+      let actions = [];
+      if (msg.type === 'panel') actions = this.panelEdge(msg);
+      else if (msg.type === 'selector') {
+        const v = msg.value;
+        if (msg.name === 'mode') actions = [S.PanelAction.Mode(v)];
+        else if (msg.name === 'pattern-group') actions = [S.PanelAction.Track(v)];
+        else if (msg.name === 'section') actions = [S.PanelAction.Section(v)];
+      }
+      for (const a of actions) eng.panelAction(a);
+    };
+    for (const msg of queued) {
+      if (msg.type !== 'seq') {
+        handle(msg);
+        continue;
+      }
+      const was = this.seqOn;
+      if (!msg.on && was) this.voice.rest();
+      this.seqOn = !!msg.on;
+      // Switching on applies what was waiting, in posting order.
+      if (this.seqOn && !was) for (const m of waiting.splice(0)) handle(m);
+    }
+    this.panelQueue = waiting;
   }
 
   process(inputs, outputs) {
@@ -2628,13 +5004,20 @@ class Dw303Processor extends AudioWorkletProcessor {
     const n = out.length;
     const start = currentFrame;
     const q = this.queue;
-    let pos = 0;
-    while (pos < n) {
-      while (this.head < q.length && q[this.head].frame <= start + pos) this.apply(q[this.head++].msg);
-      const nextFrame = this.head < q.length ? q[this.head].frame : Infinity;
-      const end = Math.min(n, nextFrame - start);
-      this.voice.process(out, pos, end - pos);
-      pos = end;
+    if (this.panelQueue.length || this.pendingMemory) this.applyPanel();
+    if (this.seqOn) this.processSequencer(out, n, start);
+    else {
+      let pos = 0;
+      while (pos < n) {
+        while (this.head < q.length && q[this.head].frame <= start + pos) {
+          const e = q[this.head++];
+          this.apply(e.msg, Number.isFinite(e.frame) ? e.frame : start + pos);
+        }
+        const nextFrame = this.head < q.length ? q[this.head].frame : Infinity;
+        const end = Math.min(n, nextFrame - start);
+        this.voice.process(out, pos, end - pos);
+        pos = end;
+      }
     }
     if (this.head > 0 && (this.head === q.length || this.head > 256)) {
       q.splice(0, this.head);
@@ -2642,6 +5025,67 @@ class Dw303Processor extends AudioWorkletProcessor {
     }
     for (let c = 1; c < output.length; c++) output[c].set(out);
     return true;
+  }
+
+  // Sequencer quantum: split at transport messages (each piece is one engine
+  // block with that host state); params/reset are sample-timed block events.
+  processSequencer(out, n, start) {
+    const q = this.queue;
+    const items = [];
+    while (this.head < q.length && q[this.head].frame < start + n) {
+      const e = q[this.head++];
+      items.push({ rel: Math.max(e.frame, start) - start, frame: e.frame, msg: e.msg });
+    }
+    const bounds = [0];
+    for (const it of items) if (it.msg.type === 'transport' && it.rel > bounds[bounds.length - 1]) bounds.push(it.rel);
+    bounds.push(n);
+    let k = 0;
+    for (let b = 0; b + 1 < bounds.length; b++) {
+      const a = bounds[b];
+      const end = bounds[b + 1];
+      const events = [];
+      for (; k < items.length && items[k].rel < end; k++) {
+        const it = items[k];
+        if (it.msg.type === 'transport') this.hostMessage(it.msg, Number.isFinite(it.frame) ? it.frame : start + a);
+        else if (it.msg.type === 'params' && it.msg.params) events.push({ frame: it.rel - a, params: it.msg.params });
+        else if (it.msg.type === 'reset') events.push({ frame: it.rel - a, reset: true });
+      }
+      this.engine.process(out, a, end - a, this.hostTransport(start + a), events);
+    }
+    this.publish(start + n);
+  }
+
+  publish(frame) {
+    const eng = this.engine;
+    if (this.memoryDirty && frame - this.lastMemoryPost >= MEMORY_INTERVAL_SECONDS * sampleRate) {
+      this.memoryDirty = false;
+      this.lastMemoryPost = frame;
+      const bytes = eng.memory.encode();
+      this.port.postMessage({ type: 'memory', data: this.S.toBase64Url(bytes), delta: this.memoryDelta(bytes) });
+    }
+    const d = eng.display;
+    if (!d) return;
+    const lamps = this.S.flattenLeds(d.leds);
+    const status = {
+      mode: d.mode,
+      edit: d.editMode,
+      group: d.group,
+      section: d.sectionB ? 1 : 0,
+      pattern: d.pattern,
+      track: d.track,
+      step: d.step,
+      running: d.running,
+    };
+    const key = lamps.join('') + JSON.stringify(status);
+    if (key !== this.lampKey) {
+      this.lampKey = key;
+      this.lampPending = { type: 'lamps', lamps, leds: artworkLeds(lamps, status), status };
+    }
+    if (this.lampPending && frame - this.lastLampPost >= LAMP_INTERVAL_SECONDS * sampleRate) {
+      this.port.postMessage(this.lampPending);
+      this.lampPending = null;
+      this.lastLampPost = frame;
+    }
   }
 }
 
