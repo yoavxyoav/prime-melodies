@@ -823,6 +823,37 @@ button { touch-action: manipulation; }
 }
 @media (hover: none) { body:not(.simple) .hw:hover { background: linear-gradient(180deg, #4A505D, #363B46); } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+/* ---------- the plugin drawer: a firmware's screen and controls ---------- */
+dialog.drawer.plugdrawer { width: min(640px, 100vw); }
+dialog.drawer.plugdrawer.max { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0; border-radius: 0; animation: none; }
+dialog.drawer.plugdrawer.dropping { box-shadow: inset 0 0 0 3px var(--scr-amber); }
+.plugload { display: flex; gap: 8px; flex-wrap: wrap; }
+.plugrow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 10px; }
+.plugdev { display: grid; gap: 8px; padding: 10px; border: 1px solid var(--seam); border-radius: 8px; background: rgba(0, 0, 0, 0.25); }
+.plugdev.dim { opacity: 0.5; }
+#plugScreen { position: static; display: block; width: 100%; max-width: 720px; justify-self: center; aspect-ratio: 3 / 2; height: auto; image-rendering: pixelated;
+  background: #000; border: 2px solid #08090B; border-radius: 6px; touch-action: none; cursor: crosshair; }
+.plugsoft, .plugenc { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 5px; }
+.plugenc { grid-template-columns: repeat(7, minmax(0, 1fr)); justify-items: center; }
+.plugbtns { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 4px; }
+.plugdev .pbtn { padding: 5px 2px; gap: 4px; font-size: 0.58rem; letter-spacing: 0.04em; min-width: 0; overflow: hidden; white-space: nowrap; }
+.plugdev .pbtn.held, .plugdev .ppad.held, .plugdev .pkey.held { filter: brightness(1.5); transform: translateY(1px); }
+.pcap { overflow: hidden; text-overflow: ellipsis; }
+.penc { display: grid; justify-items: center; gap: 3px; cursor: ns-resize; touch-action: none; font: 700 0.58rem var(--display); letter-spacing: 0.1em; color: var(--silk); }
+.penc i { width: 30px; height: 30px; border-radius: 50%; position: relative; background: radial-gradient(circle at 35% 28%, #555B68, #1A1C22 62%, #101114);
+  box-shadow: 0 0 0 2px #3E4350, 0 0 0 3px #15171B, 0 3px 6px rgba(0, 0, 0, 0.6); }
+.penc i::after { content: ""; position: absolute; left: calc(50% - 1px); top: 3px; width: 2px; height: 9px; border-radius: 1px; background: #F1EFEA; }
+.plugpads { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 5px; }
+.ppad { aspect-ratio: 1; border-radius: 5px; border: 1px solid #0B0C0F; background: #2A2E37; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08); cursor: pointer; }
+.plugkeys { display: grid; grid-template-columns: repeat(25, minmax(0, 1fr)); gap: 2px; height: 56px; }
+.pkey { border: 1px solid #0B0C0F; border-radius: 0 0 4px 4px; background: linear-gradient(180deg, #E9E7E1, #CFCCC4); cursor: pointer; padding: 0; }
+.pkey.blk { background: linear-gradient(180deg, #2A2C31, #121316); height: 62%; }
+@media (max-width: 640px) {
+  .plugbtns { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .plugpads { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .plugrow { grid-template-columns: minmax(0, 1fr); }
+}
+
 /* ---------- the look switch: Synth 1, Synth 2, Simple ---------- */
 .viewsw { display: inline-flex; gap: 0; }
 .viewsw .hw { border-radius: 0; margin-left: -1px; }
@@ -917,6 +948,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
           <button id="padOpen" class="hw skipbtn" type="button"><span class="led"></span>XY pad…</button>
           <button id="beatOpen" class="hw skipbtn" type="button"><span class="led"></span>Drum machine…</button>
           <button id="prOpen" class="hw skipbtn" type="button"><span class="led"></span>Piano roll…</button>
+          <button id="plugOpen" class="hw skipbtn" type="button" title="Play a VIBE FM firmware on a channel of its own"><span class="led"></span>Plugin…</button>
           <div class="tpose" role="group" aria-label="Transpose">
             <span class="mini">Transpose</span>
             <button type="button" class="hw" data-tp="-12" title="Down an octave">Oct −</button>
@@ -1457,6 +1489,34 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
       </div>
     </div>
   </dialog>
+  <dialog id="plugDrawer" class="drawer plugdrawer" aria-labelledby="plugTitle">
+    <div class="dlg">
+      <div class="dlg-head">
+        <h2 id="plugTitle">Plugin</h2>
+        <div class="dlg-actions"><button id="plugMax" class="hw" type="button" aria-pressed="false" title="Fill the screen with the plugin">⤢ Full screen</button><button id="plugClose" class="hw" type="button">Close</button></div>
+      </div>
+      <p class="note-text">Plays a <b>VIBE FM firmware</b> on a channel of its own, with its own screen, knobs, keys and pads. Drop its <b>.wasm</b> or <b>.zip</b> anywhere on this drawer, or pick the file. It runs in this browser, which keeps it (and whatever it saves) for next time.</p>
+      <div class="plugload"><button id="plugPick" class="hw" type="button">Load firmware…</button><button id="plugEject" class="hw" type="button" title="Forget this firmware and what it saved in this browser">Remove</button><input id="plugFile" type="file" accept=".wasm,.zip,application/wasm,application/zip" hidden></div>
+      <p id="plugStat" class="msg" aria-live="polite"></p>
+      <div class="plugrow"><div class="bank grid2" data-for="plugOn" data-label="Plugin"></div><div class="bank grid2" data-for="plugNotes" data-label="Notes from"></div></div>
+      <div id="plugDev" class="plugdev">
+        <div class="plugsoft"><button type="button" class="hw pbtn" data-btn="0"><span class="led"></span><span class="pcap">F1</span></button><button type="button" class="hw pbtn" data-btn="1"><span class="led"></span><span class="pcap">F2</span></button><button type="button" class="hw pbtn" data-btn="2"><span class="led"></span><span class="pcap">F3</span></button><button type="button" class="hw pbtn" data-btn="3"><span class="led"></span><span class="pcap">F4</span></button><button type="button" class="hw pbtn" data-btn="4"><span class="led"></span><span class="pcap">F5</span></button><button type="button" class="hw pbtn" data-btn="5"><span class="led"></span><span class="pcap">F6</span></button></div>
+        <canvas id="plugScreen" width="480" height="320" aria-label="The firmware's screen. Click or drag on it as on a touch screen"></canvas>
+        <div class="plugenc"><div class="penc" data-enc="0" tabindex="0" role="slider" aria-label="Encoder 1" title="Drag up or down, or scroll. Click to push (DATA)"><i></i><span>1</span></div><div class="penc" data-enc="1" tabindex="0" role="slider" aria-label="Encoder 2" title="Drag up or down, or scroll. Click to push (DATA)"><i></i><span>2</span></div><div class="penc" data-enc="2" tabindex="0" role="slider" aria-label="Encoder 3" title="Drag up or down, or scroll. Click to push (DATA)"><i></i><span>3</span></div><div class="penc" data-enc="3" tabindex="0" role="slider" aria-label="Encoder 4" title="Drag up or down, or scroll. Click to push (DATA)"><i></i><span>4</span></div><div class="penc" data-enc="4" tabindex="0" role="slider" aria-label="Encoder A" title="Drag up or down, or scroll. Click to push (DATA)"><i></i><span>A</span></div><div class="penc" data-enc="5" tabindex="0" role="slider" aria-label="Encoder B" title="Drag up or down, or scroll. Click to push (DATA)"><i></i><span>B</span></div><div class="penc" data-enc="6" tabindex="0" role="slider" aria-label="Encoder DATA" title="Drag up or down, or scroll. Click to push (DATA)"><i></i><span>DATA</span></div></div>
+        <div class="plugbtns"><button type="button" class="hw pbtn" data-btn="6"><span class="led"></span>SHIFT</button><button type="button" class="hw pbtn" data-btn="7"><span class="led"></span>OCT −</button><button type="button" class="hw pbtn" data-btn="8"><span class="led"></span>OCT +</button><button type="button" class="hw pbtn" data-btn="9"><span class="led"></span>ENTER</button><button type="button" class="hw pbtn" data-btn="10"><span class="led"></span>K1</button><button type="button" class="hw pbtn" data-btn="11"><span class="led"></span>K2</button><button type="button" class="hw pbtn" data-btn="12"><span class="led"></span>K3</button><button type="button" class="hw pbtn" data-btn="13"><span class="led"></span>K4</button><button type="button" class="hw pbtn" data-btn="14"><span class="led"></span>K5</button><button type="button" class="hw pbtn" data-btn="15"><span class="led"></span>K6</button><button type="button" class="hw pbtn" data-btn="16"><span class="led"></span>RETURN</button><button type="button" class="hw pbtn" data-btn="17"><span class="led"></span>HOME</button><button type="button" class="hw pbtn" data-btn="18"><span class="led"></span>◀</button><button type="button" class="hw pbtn" data-btn="19"><span class="led"></span>MENU</button><button type="button" class="hw pbtn" data-btn="20"><span class="led"></span>▶</button><button type="button" class="hw pbtn" data-btn="21"><span class="led"></span>REC</button><button type="button" class="hw pbtn" data-btn="22"><span class="led"></span>STOP</button><button type="button" class="hw pbtn" data-btn="23"><span class="led"></span>PLAY</button></div>
+        <div class="plugpads"><button type="button" class="ppad" data-pad="0" aria-label="Pad 1"></button><button type="button" class="ppad" data-pad="1" aria-label="Pad 2"></button><button type="button" class="ppad" data-pad="2" aria-label="Pad 3"></button><button type="button" class="ppad" data-pad="3" aria-label="Pad 4"></button><button type="button" class="ppad" data-pad="4" aria-label="Pad 5"></button><button type="button" class="ppad" data-pad="5" aria-label="Pad 6"></button><button type="button" class="ppad" data-pad="6" aria-label="Pad 7"></button><button type="button" class="ppad" data-pad="7" aria-label="Pad 8"></button><button type="button" class="ppad" data-pad="8" aria-label="Pad 9"></button><button type="button" class="ppad" data-pad="9" aria-label="Pad 10"></button><button type="button" class="ppad" data-pad="10" aria-label="Pad 11"></button><button type="button" class="ppad" data-pad="11" aria-label="Pad 12"></button><button type="button" class="ppad" data-pad="12" aria-label="Pad 13"></button><button type="button" class="ppad" data-pad="13" aria-label="Pad 14"></button><button type="button" class="ppad" data-pad="14" aria-label="Pad 15"></button><button type="button" class="ppad" data-pad="15" aria-label="Pad 16"></button></div>
+        <div class="plugkeys"><button type="button" class="pkey" data-key="0" aria-label="Key 1"></button><button type="button" class="pkey blk" data-key="1" aria-label="Key 2"></button><button type="button" class="pkey" data-key="2" aria-label="Key 3"></button><button type="button" class="pkey blk" data-key="3" aria-label="Key 4"></button><button type="button" class="pkey" data-key="4" aria-label="Key 5"></button><button type="button" class="pkey" data-key="5" aria-label="Key 6"></button><button type="button" class="pkey blk" data-key="6" aria-label="Key 7"></button><button type="button" class="pkey" data-key="7" aria-label="Key 8"></button><button type="button" class="pkey blk" data-key="8" aria-label="Key 9"></button><button type="button" class="pkey" data-key="9" aria-label="Key 10"></button><button type="button" class="pkey blk" data-key="10" aria-label="Key 11"></button><button type="button" class="pkey" data-key="11" aria-label="Key 12"></button><button type="button" class="pkey" data-key="12" aria-label="Key 13"></button><button type="button" class="pkey blk" data-key="13" aria-label="Key 14"></button><button type="button" class="pkey" data-key="14" aria-label="Key 15"></button><button type="button" class="pkey blk" data-key="15" aria-label="Key 16"></button><button type="button" class="pkey" data-key="16" aria-label="Key 17"></button><button type="button" class="pkey" data-key="17" aria-label="Key 18"></button><button type="button" class="pkey blk" data-key="18" aria-label="Key 19"></button><button type="button" class="pkey" data-key="19" aria-label="Key 20"></button><button type="button" class="pkey blk" data-key="20" aria-label="Key 21"></button><button type="button" class="pkey" data-key="21" aria-label="Key 22"></button><button type="button" class="pkey blk" data-key="22" aria-label="Key 23"></button><button type="button" class="pkey" data-key="23" aria-label="Key 24"></button><button type="button" class="pkey" data-key="24" aria-label="Key 25"></button></div>
+      </div>
+      <h3>Mix</h3>
+      <div class="knobs"><div class="knob" data-for="plugVol" data-label="VOL"></div><div class="knob" data-for="plugPan" data-label="PAN"></div><div class="knob" data-for="plugSend" data-label="FX 1"></div><div class="knob" data-for="plugFx2" data-label="FX 2"></div></div>
+      <p class="note-text credit">Firmwares speak the <a href="https://github.com/Vibe-FM-SDK/vibe-fm-sdk" target="_blank" rel="noopener">VIBE FM SDK</a> interface (Apache-2.0, © 2026 Sven Trogus); this page hosts them with its own player. Firmwares come from their makers, under their own licences: <a href="https://thefirmwarehub.com/" target="_blank" rel="noopener">The Firmware Hub</a> lists many.</p>
+      <div hidden>
+        <select id="plugOn"><option value="off" data-short="OFF">Off</option><option value="on" data-short="ON">On</option></select>
+        <select id="plugNotes"><option value="off" data-short="ITS OWN">Its own: the firmware's sequencer, keys and pads</option><option value="seq1" data-short="SEQ 1">Sequencer 1's melody, as MIDI notes</option></select>
+        <input id="plugVol" type="range" min="0" max="100" step="1" value="80"><input id="plugPan" type="range" min="-100" max="100" step="1" value="0"><input id="plugSend" type="range" min="0" max="100" step="1" value="0"><input id="plugFx2" type="range" min="0" max="100" step="1" value="0">
+      </div>
+    </div>
+  </dialog>
   <dialog id="bfxDrawer" class="drawer" aria-labelledby="bfxTitle">
     <div class="dlg">
       <div class="dlg-head">
@@ -1968,6 +2028,8 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
   // The sub and the noise have their own pan and FX 1 send. The sub's defaults are how it always played (centred, dry).
   // mixVer marks a board saved since then: saves without it get their noise from osc 1's pan and send (see legacyMix).
   Object.assign(state, { subPan: 0, subSend: 0, noisePan: 0, noiseSend: 100, mixVer: 0 });
+  // The plugin slot (a VIBE FM firmware): on or off, whether sequencer 1 plays it, and its mix.
+  Object.assign(state, { plugOn: "off", plugNotes: "seq1", plugVol: 80, plugPan: 0, plugSend: 0, plugFx2: 0 });
   // Skip beat: which steps to drop, and whether a dropped step leaves a gap (silent) or is cut from the reel.
   // Each sequencer has its own. skipPat is the tappable rhythm: one character per step, "x" skips, "." plays.
   Object.assign(state, { skipMode: "silent", skipProb: 0, skipPat: "........", skipX: 0, skipY: 0, skipGold: "off" });
@@ -2104,6 +2166,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
   { const pan = FMT.pan1; // FX 2 reads like FX 1; the new sends are percentages, the new pans read L/C/R
     ["dly", "rev", "cho", "drv", "mfx", "enh"].forEach(k => { FMT[k + "Amt2"] = pct; });
     Object.assign(FMT, { revPre2: ms, choRate2: FMT.choRate, subPan: pan, noisePan: pan, subSend: pct, noiseSend: pct });
+    Object.assign(FMT, { plugVol: pct, plugPan: pan, plugSend: pct, plugFx2: pct });
     ["osc1", "osc2", "osc3", "sub", "noise", "drum", "gm", "bass", "beat"].forEach(c => { FMT[c + "Fx2"] = pct; }); }
 
   // Every setting, in the order the simple view lists them. [value, text, short text for the panel]
@@ -3366,6 +3429,11 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
     const bassTap = ctx.createAnalyser(); bassTap.fftSize = 1024; bassBus.connect(bassTap); addScope($("scopeBass"), bassTap);
     bassMix();
     if (state.bassEngine === "303") load303();
+    plugBus = ctx.createGain(); plugPanN = ctx.createStereoPanner ? ctx.createStereoPanner() : ctx.createGain();
+    plugFxN = ctx.createGain(); plugDryN = ctx.createGain(); plugFx2N = ctx.createGain();
+    plugBus.connect(chanGate("plug", plugPanN)); plugPanN.connect(plugFxN).connect(fxIn); plugPanN.connect(plugDryN).connect(dryIn);
+    plugPanN.connect(plugFx2N).connect(sendMod("plugFx2", fxIn2));
+    plugMix(); plugBoot();
     if (sync.out) applyOutput();
     [0, 1].forEach(i => {
       const osc = ctx.createOscillator(), g = {};
@@ -3574,7 +3642,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
   // entirely and 100% goes all the way through them.
   // Mute and solo: every channel passes a gate (a gain at 1 or 0) on its way to the effects and the dry path.
   // They belong to the session at the desk, not to the sound, so they are not saved with presets.
-  const CHANNELS = ["osc1", "osc2", "osc3", "sub", "noise", "drums", "bass", "gm"];
+  const CHANNELS = ["osc1", "osc2", "osc3", "sub", "noise", "drums", "bass", "gm", "plug"];
   const mixMute = new Set(), mixSolo = new Set(), chanGates = {};
   const chanHeard = ch => !mixMute.has(ch) && (!mixSolo.size || mixSolo.has(ch));
   function chanGate(ch, dest) {
@@ -3709,6 +3777,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
       // Drums are a voice of their own, with their own envelopes, filters, level, pan and send.
       if (drumsOn() && hears("Drums")) { GM[drumKey(semi)][2](t, (accent ? 1 : 0.75) * voiceScale * (1 + 0.8 * modAt("velocity", t)) * (sw ? sw.g : 1)); drumFiltHit(dFilt, t, gate); }
       if (gmOn() && hears("Gm")) playGm(60 + semi + base + state.transpose, t, gate, vel);
+      if (plugPlays() && hears("Plug")) plugNote(60 + semi + base + state.transpose, t, gate, vel);
       if (state.wave !== "off" && hears("1")) voiceOsc(wv("wave"), f1, t, gate, vel * quietFor(wv("wave")) * state.vol1 / 100, env1, panBy(state.pan1, sw), state.send1, 1, state.osc1Fx2);
     }
     if (state.wave2 !== "off" && which !== 1 && hears("2")) voiceOsc(wv("wave2"), freq * Math.pow(2, (state.pitch2 + state.fine2 / 100) / 12), t, gate,
@@ -3924,7 +3993,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
       const spb = 60 / state.tempo / (1 + 0.5 * modAt("tempo", nextTime)); // a tempo mod swings between half and 1.5× speed
       beatAt(nextTime, spb);
       if (!playStepAt(nextTime, spb)) { stop(); return; }
-      bassAt(nextTime, spb); prAt(nextTime, spb);
+      bassAt(nextTime, spb); prAt(nextTime, spb); plugAt(nextTime, spb);
       nextTime += spb;
     }
   }
@@ -4073,13 +4142,13 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
     queue.length = 0;
     if (playing && sync.mode === "lead") sendMidi([0xFC]); // stop
     playing = false; scopeRun(false);
-    $("play").classList.remove("on"); $("playTxt").textContent = "Play"; b303Stop();
+    $("play").classList.remove("on"); $("playTxt").textContent = "Play"; b303Stop(); plugStop();
   }
   // Start over from the "Start at" value and play.
   function restart() {
     stop();
     stream = makeStream(1); stream2 = seq2On() ? makeStream(2) : null; stepCounts = { 1: 0, 2: 0 };
-    morphPos = 0; morphLast = null; beatPos = 0; beatHalf = 0; beatMarks.length = 0; bassReset(); prPos = 0; prHalf = 0; prMarks.length = 0;
+    morphPos = 0; morphLast = null; beatPos = 0; beatHalf = 0; beatMarks.length = 0; bassReset(); prPos = 0; prHalf = 0; prMarks.length = 0; plugPos = 0;
     history.length = 0; preview = false; lastTermShown = null;
     play();
   }
@@ -4581,6 +4650,8 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
       case "fLock": drawFilt(); break;
       case "drumVol": case "drumPan": case "drumSend": case "drumFx2": updateDrumChain(); drawFxTabs(); break;
       case "drums": syncAll(); break;
+      case "plugOn": plugMix(); drawPlug(); drawFxTabs(); if (state.plugOn === "on") plugBoot(); break;
+      case "plugVol": case "plugPan": case "plugSend": case "plugFx2": plugMix(); drawFxTabs(); break;
       case "gm": case "gmInst": syncAll(); if (gmOn()) loadGm(state.gmInst); gmStatus(); break;
       case "gmVol": case "gmPan": case "gmSend": case "gmFx2": updateGmChain(); drawFxTabs(); break;
       case "wave2": syncAll(); syncSeqUI(); break;
@@ -6182,6 +6253,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
       ["noiseSend", () => state.noise !== "off"], ["drumSend", drumsOn], ["bassSend", () => state.bass === "on"], ["gmSend", gmOn], ["beatSend", () => state.beat === "on"]],
   };
   BUS_SENDS[2] = BUS_SENDS[1].map(([k, on], i) => [["osc1Fx2", "osc2Fx2", "osc3Fx2", "subFx2", "noiseFx2", "drumFx2", "bassFx2", "gmFx2", "beatFx2"][i], on]);
+  BUS_SENDS[1].push(["plugSend", () => plugLive()]); BUS_SENDS[2].push(["plugFx2", () => plugLive()]);
   const busInUse = b => FX_KEYS.some(k => state[fk(k, "Amt", b)] > 0) && BUS_SENDS[b].some(([k, on]) => state[k] > 0 && on());
   function drawFxTabs() {
     document.querySelectorAll("[data-fxtab]").forEach(t => {
@@ -7344,7 +7416,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
       const late = Math.max(0, (performance.now() - e.timeStamp) / 1000);
       const at = ctx.currentTime + Math.max(0.01, 0.05 - late);
       beatAt(at, (tickMs * every) / 1000);
-      if (!playStepAt(at, (tickMs * every) / 1000)) stop(); else { bassAt(at, (tickMs * every) / 1000); prAt(at, (tickMs * every) / 1000); }
+      if (!playStepAt(at, (tickMs * every) / 1000)) stop(); else { bassAt(at, (tickMs * every) / 1000); prAt(at, (tickMs * every) / 1000); plugAt(at, (tickMs * every) / 1000); }
     }
     if (ticks % 24 === 0 && tickMs) {
       const bpm = 60000 / (tickMs * 24);
@@ -7564,6 +7636,217 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
     initMidiOut();
   }
 
+  // ---------- plugin slot: a VIBE FM firmware on a channel of its own ----------
+  // vibe-host.js runs the firmware in an AudioWorklet; this side loads it, keeps it (and the files it saves) in this
+  // browser's IndexedDB, plays it sequencer 1's notes, tells it where the piece is, and shows its screen and controls.
+  let plugBus = null, plugPanN = null, plugFxN = null, plugDryN = null, plugFx2N = null;
+  let plug = null, plugModule = null, plugFw = null, plugErr = "", plugInfo = "", plugPos = 0, plugRunning = false, plugBpm = 0;
+  const plugLive = () => state.plugOn === "on" && !!plug && !!plugFw && !plugErr;
+  const plugPlays = () => plugLive() && state.plugNotes === "seq1";
+  const PLUG_DB = "prime-melodies-plugin";
+  function plugDb() {
+    return new Promise((res, rej) => {
+      if (!window.indexedDB) { rej(new Error("this browser keeps no files")); return; }
+      const r = indexedDB.open(PLUG_DB, 1);
+      r.onupgradeneeded = () => { r.result.createObjectStore("fw"); r.result.createObjectStore("files"); };
+      r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+    });
+  }
+  async function plugIdb(store, key, val) { // read when val is undefined, delete when null, else write
+    const db = await plugDb();
+    return new Promise((res, rej) => {
+      const tx = db.transaction(store, val === undefined ? "readonly" : "readwrite"), os = tx.objectStore(store);
+      const r = val === undefined ? os.get(key) : val === null ? os.delete(key) : os.put(val, key);
+      r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+    });
+  }
+  let plugSaving = Promise.resolve(); // the firmware's own files, one write after another
+  function plugKeep(name, data) {
+    const fw = plugFw && plugFw.name; if (!fw) return;
+    plugSaving = plugSaving.then(async () => {
+      const files = (await plugIdb("files", fw)) || {};
+      if (data) files[name] = data; else delete files[name];
+      await plugIdb("files", fw, files);
+    }).catch(e => { plugErr = `Couldn't keep the firmware's files in this browser (${e.message || e}).`; drawPlug(); });
+  }
+  // A .zip from the SDK's build holds the .wasm (and its card); the browser's own inflater opens it.
+  async function plugUnzip(buf) {
+    const b = new Uint8Array(buf), dv = new DataView(buf);
+    let end = -1;
+    for (let i = b.length - 22; i >= Math.max(0, b.length - 65557); i--) if (dv.getUint32(i, true) === 0x06054b50) { end = i; break; }
+    if (end < 0) throw new Error("this isn't a zip file");
+    let p = dv.getUint32(end + 16, true);
+    for (let k = dv.getUint16(end + 10, true); k > 0; k--) {
+      if (dv.getUint32(p, true) !== 0x02014b50) break;
+      const method = dv.getUint16(p + 10, true), size = dv.getUint32(p + 20, true), nl = dv.getUint16(p + 28, true);
+      const name = new TextDecoder().decode(b.subarray(p + 46, p + 46 + nl)), at = dv.getUint32(p + 42, true);
+      p += 46 + nl + dv.getUint16(p + 30, true) + dv.getUint16(p + 32, true);
+      if (!/\.wasm$/i.test(name) || name.startsWith("__MACOSX")) continue;
+      const from = at + 30 + dv.getUint16(at + 26, true) + dv.getUint16(at + 28, true), data = b.subarray(from, from + size);
+      const base = name.replace(/^.*\//, "").replace(/\.wasm$/i, "");
+      if (method === 0) return { name: base, bytes: data.slice().buffer };
+      if (method === 8 && typeof DecompressionStream !== "undefined")
+        return { name: base, bytes: await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer() };
+      throw new Error("this browser can't unpack the .wasm in this zip: unzip it and load the .wasm itself");
+    }
+    throw new Error("there's no .wasm file in this zip");
+  }
+  async function plugLoadFile(file) {
+    if (!file) return;
+    plugErr = ""; plugInfo = "Loading…"; drawPlug();
+    try {
+      const buf = await file.arrayBuffer(), magic = new Uint8Array(buf, 0, 4);
+      const fw = magic[0] === 0x50 && magic[1] === 0x4b ? await plugUnzip(buf) : { name: file.name.replace(/\.wasm$/i, ""), bytes: buf };
+      if (!WebAssembly.validate(fw.bytes)) throw new Error("this file isn't a WebAssembly firmware");
+      fw.name = fw.name.replace(/[^\w .-]/g, "").slice(0, 60) || "firmware";
+      plugFw = fw;
+      await plugIdb("fw", "current", fw).catch(() => { plugInfo = "(This browser won't keep it for next time.)"; });
+      if (state.plugOn !== "on") { $("plugOn").value = "on"; fire($("plugOn"), "change"); } else plugStart();
+    } catch (e) { plugErr = e.message || String(e); plugInfo = ""; drawPlug(); }
+  }
+  // With sound running and the plugin on, start the firmware kept from last time (or the one just loaded).
+  async function plugBoot() {
+    if (!ctx || !plugBus || state.plugOn !== "on") { drawPlug(); return; }
+    if (!plugFw) { try { plugFw = (await plugIdb("fw", "current")) || null; } catch { plugFw = null; } }
+    plugStart();
+  }
+  async function plugStart() {
+    if (!ctx || !plugBus || !plugFw) { drawPlug(); return; }
+    if (!ctx.audioWorklet || typeof AudioWorkletNode === "undefined") { plugErr = "This browser can't run plugins (it has no AudioWorklet)."; drawPlug(); return; }
+    plugErr = ""; plugInfo = "Starting…"; drawPlug();
+    try {
+      plugModule = plugModule || ctx.audioWorklet.addModule("vibe-host.js");
+      await plugModule;
+      if (!plug) {
+        plug = new AudioWorkletNode(ctx, "vibe-host", { numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [2] });
+        plug.connect(plugBus);
+        plug.port.onmessage = e => plugHeard(e.data);
+      }
+      const files = (await plugIdb("files", plugFw.name).catch(() => null)) || {};
+      plug.port.postMessage({ type: "load", bytes: plugFw.bytes.slice(0), files });
+      plug.port.postMessage({ type: "view", on: $("plugDrawer").open });
+      plugRunning = false; plugBpm = 0;
+    } catch (e) { plugModule = null; plugErr = `The plugin player couldn't start (${e.message || e}).`; drawPlug(); }
+  }
+  function plugSend(m) { if (plug && plugFw) plug.port.postMessage(m); }
+  function plugEv(type, id, down, value = 0, midi = 0, at = 0) { plugSend({ type: "ev", ev: [type, id, down, value, midi], at }); }
+  function plugNote(note, t, gate, vel) {
+    const n = Math.max(0, Math.min(127, Math.round(note))), v = Math.max(1, Math.min(127, Math.round(vel * 350)));
+    plugEv(5, 0, 0, 0, 0x90 | (n << 8) | (v << 16), t);
+    plugEv(5, 0, 0, 0, 0x80 | (n << 8), t + Math.max(0.02, gate));
+  }
+  // Each step tells the firmware where the piece is: a step is an eighth note, so a firmware's own sequencer follows.
+  function plugAt(t, spb) {
+    if (!plugLive()) return;
+    const bpm = 60 / (2 * spb);
+    if (Math.abs(bpm - plugBpm) > 0.05) { plugEv(8, 1, 0, bpm, 0, t); plugBpm = bpm; }
+    if (!plugRunning) { plugEv(8, 0, 1, 0, 0, t); plugRunning = true; }
+    plugSend({ type: "pos", at: t, playing: true, bpm, beat: plugPos / 2 });
+    plugPos++;
+  }
+  function plugStop() {
+    if (!plug || !plugRunning) return;
+    plugRunning = false;
+    plugSend({ type: "pos", playing: false });
+    plugEv(8, 0, 0); plugEv(5, 0, 0, 0, 0xB0 | (123 << 8)); // stop, and all notes off
+  }
+  function plugMix(t = ctx ? ctx.currentTime : 0) {
+    if (!plugBus) return;
+    const [a, b, d] = splitSends(state.plugSend, state.plugFx2);
+    plugBus.gain.setTargetAtTime(state.plugOn === "on" ? state.plugVol / 100 : 0, t, 0.02);
+    if (plugPanN.pan) plugPanN.pan.setTargetAtTime(state.plugPan / 100, t, 0.02);
+    plugFxN.gain.setTargetAtTime(a, t, 0.02); plugFx2N.gain.setTargetAtTime(b, t, 0.02); plugDryN.gain.setTargetAtTime(d, t, 0.02);
+  }
+  function plugHeard(m) {
+    if (m.type === "frame") return plugFrame(m);
+    if (m.type === "store") return plugKeep(m.name, m.data);
+    if (m.type === "log") { if (!plugInfo || plugInfo === "Starting…") plugInfo = m.text.slice(0, 120); drawPlug(); return; }
+    if (m.type === "ready") { if (plugInfo === "Starting…") plugInfo = ""; plugErr = ""; drawPlug(); return; }
+    if (m.type === "error") { plugErr = `The firmware stopped: ${m.text}`; plugRunning = false; drawPlug(); return; }
+    if (m.type === "request" && m.what === 3) plugStart(); // the firmware asks to start afresh
+  }
+  let plugImg = null;
+  function plugFrame(m) {
+    const cv = $("plugScreen"), g = cv.getContext("2d");
+    plugImg = plugImg || g.createImageData(480, 320);
+    const px = new Uint16Array(m.px), d = plugImg.data;
+    for (let i = 0, o = 0; i < px.length; i++, o += 4) { const v = px[i]; d[o] = (v >> 11) << 3; d[o + 1] = ((v >> 5) & 63) << 2; d[o + 2] = (v & 31) << 3; d[o + 3] = 255; }
+    g.putImageData(plugImg, 0, 0);
+    const rgb = (c, l) => `rgb(${(c >> 16) & 255} ${(c >> 8) & 255} ${c & 255} / ${Math.max(0.15, Math.min(1, l))})`;
+    if (m.btns) document.querySelectorAll("#plugDev [data-btn]").forEach(b => {
+      const [c, l] = m.btns[+b.dataset.btn] || [0, 0], led = b.querySelector(".led");
+      led.classList.toggle("on", l > 0); led.style.background = l > 0 && c ? rgb(c, l) : "";
+    });
+    if (m.pads) document.querySelectorAll("#plugDev [data-pad]").forEach(b => {
+      const [c, l] = m.pads[+b.dataset.pad] || [0, 0]; b.style.background = l > 0 && c ? rgb(c, l) : "";
+    });
+    if (m.labels) document.querySelectorAll("#plugDev .plugsoft [data-btn]").forEach(b => { const i = +b.dataset.btn; b.querySelector(".pcap").textContent = m.labels[i] || `F${i + 1}`; });
+  }
+  function drawPlug() {
+    if (!$("plugOpen")) return;
+    $("plugOpen").querySelector(".led").classList.toggle("on", plugLive());
+    const st = $("plugStat");
+    st.textContent = plugErr ? plugErr
+      : !plugFw ? "No firmware loaded yet."
+      : `${plugFw.name}${state.plugOn !== "on" ? " (off)" : !ctx ? " (starts with the sound: press Play)" : ""}${plugInfo ? " · " + plugInfo : ""}`;
+    $("plugEject").disabled = !plugFw;
+    $("plugDev").classList.toggle("dim", !plugLive());
+  }
+  async function plugEject() {
+    const fw = plugFw && plugFw.name;
+    plugSend({ type: "unload" }); plugFw = null; plugErr = ""; plugInfo = ""; plugRunning = false;
+    try { await plugIdb("fw", "current", null); if (fw) await plugIdb("files", fw, null); } catch { /* nothing kept: nothing to forget */ }
+    $("plugScreen").getContext("2d").clearRect(0, 0, 480, 320);
+    drawPlug();
+  }
+  function initPlug() {
+    const dlg = $("plugDrawer");
+    $("plugOpen").addEventListener("click", () => { dlg.showModal(); if (plug) plug.port.postMessage({ type: "view", on: true }); drawPlug(); });
+    $("plugClose").addEventListener("click", () => dlg.close());
+    dlg.addEventListener("close", () => { if (plug) plug.port.postMessage({ type: "view", on: false }); drawerFull(dlg, $("plugMax"), false); });
+    $("plugMax").addEventListener("click", () => drawerFull(dlg, $("plugMax"), !dlg.classList.contains("max")));
+    $("plugPick").addEventListener("click", () => $("plugFile").click());
+    $("plugFile").addEventListener("change", () => { const f = $("plugFile").files[0]; $("plugFile").value = ""; ensureAudio(); plugLoadFile(f); });
+    $("plugEject").addEventListener("click", plugEject);
+    dlg.addEventListener("dragover", e => { if (e.dataTransfer && [...e.dataTransfer.items].some(i => i.kind === "file")) { e.preventDefault(); dlg.classList.add("dropping"); } });
+    dlg.addEventListener("dragleave", e => { if (e.target === dlg) dlg.classList.remove("dropping"); });
+    dlg.addEventListener("drop", e => { e.preventDefault(); dlg.classList.remove("dropping"); ensureAudio(); plugLoadFile(e.dataTransfer.files[0]); });
+    // Buttons, pads and keys: pressed and let go, as on the device.
+    const press = (el, down) => {
+      if (el.dataset.btn !== undefined) plugEv(3, +el.dataset.btn, down ? 1 : 0);
+      else if (el.dataset.pad !== undefined) plugEv(1, +el.dataset.pad, down ? 1 : 0, down ? 0.8 : 0);
+      else if (el.dataset.key !== undefined) plugEv(2, +el.dataset.key, down ? 1 : 0, down ? 0.8 : 0);
+      el.classList.toggle("held", down);
+    };
+    const dev = $("plugDev");
+    dev.addEventListener("pointerdown", e => {
+      const el = e.target.closest("[data-btn],[data-pad],[data-key]"); if (!el) return;
+      e.preventDefault(); press(el, true);
+      const up = () => { press(el, false); window.removeEventListener("pointerup", up); window.removeEventListener("pointercancel", up); };
+      window.addEventListener("pointerup", up); window.addEventListener("pointercancel", up);
+    });
+    // Encoders: endless, a detent for every 10 pixels dragged or each scroll step; a click without a drag pushes DATA.
+    dev.querySelectorAll(".penc").forEach(k => {
+      const id = +k.dataset.enc; let y0 = null, moved = 0, turn = 0;
+      const spin = d => { turn += d * 30; k.querySelector("i").style.transform = `rotate(${turn}deg)`; plugEv(4, id, 0, d); };
+      k.addEventListener("pointerdown", e => { e.preventDefault(); y0 = e.clientY; moved = 0; k.setPointerCapture?.(e.pointerId); });
+      k.addEventListener("pointermove", e => { if (y0 === null) return; const d = Math.trunc((y0 - e.clientY) / 10); if (d) { spin(d); y0 -= d * 10; moved += Math.abs(d); } });
+      k.addEventListener("pointerup", () => { if (y0 !== null && !moved && id === 6) { plugEv(3, 24, 1); plugEv(3, 24, 0); } y0 = null; });
+      k.addEventListener("wheel", e => { e.preventDefault(); spin(e.deltaY < 0 ? 1 : -1); }, { passive: false });
+      k.addEventListener("keydown", e => { const d = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 }[e.key]; if (d) { e.preventDefault(); spin(d); } });
+    });
+    // The screen takes clicks and drags as touches (SDK 18): DOWN, MOVE, UP at display pixels.
+    const cv = $("plugScreen"); let touching = false;
+    const at = e => { const r = cv.getBoundingClientRect(); return Math.max(0, Math.min(319, Math.round((e.clientY - r.top) * 320 / r.height))) * 512 + Math.max(0, Math.min(479, Math.round((e.clientX - r.left) * 480 / r.width))); };
+    cv.addEventListener("pointerdown", e => { touching = true; cv.setPointerCapture?.(e.pointerId); plugEv(16, 0, 1, at(e)); });
+    cv.addEventListener("pointermove", e => { if (touching) plugEv(16, 1, 1, at(e)); });
+    const lift = e => { if (!touching) return; touching = false; plugEv(16, 2, 0, at(e)); };
+    cv.addEventListener("pointerup", lift); cv.addEventListener("pointercancel", lift);
+    // The firmware kept from last time: named now, started with the sound.
+    plugIdb("fw", "current").then(fw => { if (fw && !plugFw) plugFw = fw; drawPlug(); }).catch(() => drawPlug());
+    drawPlug();
+  }
+
   // ---------- view toggle (remembered per browser) ----------
   const VIEW_KEY = "prime-melody-view";
   // Three looks: Synth 1 (the panel), Synth 2 (the same panel in black metal) and Simple (a plain list).
@@ -7587,7 +7870,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
   buildControls();
   initKnobs(); initSteppers(); initBanks(); initOutputs();
   $("oeisList").innerHTML = Object.values(OEIS).map(q => `<li><a href="https://oeis.org/${q.a}" target="_blank" rel="noopener">${q.a}</a> <b>${q.label}:</b> ${q.info}</li>`).join("");
-  wireSettings(); wireDialogs(); initFormula(); initText(); initTranspose(); initSettings(); initSeq(); initTargets(); ["skip", "shift", "sway"].forEach(initXY); initSkip(); initShift(); initSway(); initCp(); initFilt(); initMorph(); initPad(); initBeat(); initBass(); initPr(); initMix(); initFxTabs(); initUndo(); initDock(); initView();
+  wireSettings(); wireDialogs(); initFormula(); initText(); initTranspose(); initSettings(); initSeq(); initTargets(); ["skip", "shift", "sway"].forEach(initXY); initSkip(); initShift(); initSway(); initCp(); initFilt(); initMorph(); initPad(); initBeat(); initBass(); initPr(); initPlug(); initMix(); initFxTabs(); initUndo(); initDock(); initView();
   initMemory();
   buildKeyboard();
   updateHint();
