@@ -4512,7 +4512,7 @@ button { touch-action: manipulation; }
       case "beatVol": case "beatSend": case "beatKit": updateBeatChain(); break;
       case "morphTime": case "morphGlide": case "morphCurve": drawMorph(); break;
       case "morphA": case "morphB": case "morphC": case "morphD": morphCache.clear(); drawMorph(); drawPad(); break;
-      case "pad": drawPad(); if (state.pad !== "off") padApply(); break;
+      case "pad": drawPad(); showMorphKnobs(); if (state.pad !== "off") padApply(); break;
       case "bassPre": if (state.bassPre !== "custom" && BASS_PRESETS[state.bassPre]) { state.bassPat = bassPack(BASS_PRESETS[state.bassPre][2]); $("bassPat").value = state.bassPat; } drawBass(); break;
       case "bass": case "bassMode": bassAnchor = null; bassLetGo(); drawBass(); break;
       case "bassSrc": bassIt = null; break;
@@ -5293,7 +5293,7 @@ button { touch-action: manipulation; }
       if (g !== null) lvl[L] = Math.min(lvl[L] ?? Infinity, g);
     });
     // A level that hides a switch is always written, so it comes back to its own value once the switch is done.
-    const keys = [...new Set([...moving, ...moving.map(k => MORPH_LEVEL[k]).filter(Boolean), ...Object.keys(lvl)])];
+    const keys = [...new Set([...moving, ...moving.map(k => MORPH_LEVEL[k]).filter(Boolean), ...Object.keys(lvl)])].filter(k => !padOwns(k));
     const knobs = [];
     let flipped = false;
     keys.forEach(k => {
@@ -5312,19 +5312,40 @@ button { touch-action: manipulation; }
     else knobs.forEach(k => document.querySelectorAll(`.knob[data-for="${k}"]`).forEach(syncKnob));
     if (knobs.length || flipped) showMorphKnobs();
   }
-  // Marks the knobs the morph drives: the red lane covers the lowest to the highest value among the sounds in use.
+  // The knobs the morph drives, each as [lowest, highest it goes, lowest, highest among the sounds in use]. A level that
+  // hides a switch (see MORPH_LEVEL) goes on down to nothing on the move where the switch changes, so its lane does too.
+  // Nothing the pad has in hand.
+  function morphLanes() {
+    const n = morphCount(), out = {}, moving = n >= 2 && state.pad !== "corners" ? morphMoving(n).filter(k => !padOwns(k)) : [];
+    if (!moving.length) return out;
+    const s = Array.from({ length: n }, (_, i) => morphSlot(i).vals), span = k => [Math.min(...s.map(v => v[k])), Math.max(...s.map(v => v[k]))];
+    moving.forEach(k => {
+      if (typeof DEFAULTS[k] === "number") { if (!out[k]) { const [lo, hi] = span(k); out[k] = [lo, hi, lo, hi]; } return; }
+      const L = MORPH_LEVEL[k];
+      if (!L || padOwns(L)) return;
+      const dips = s.some((a, i) => { const b = s[(i + 1) % n]; return a[k] !== b[k] && !(MORPH_WAVES.includes(k) && a[k] !== "off" && b[k] !== "off"); });
+      if (dips) { const [lo, hi] = span(L); out[L] = [Math.min(0, lo), hi, lo, hi]; }
+    });
+    return out;
+  }
+  // A lane round a knob ("morph" or "pad"), r as morphLanes gives it: bright over the values the sounds or the pad set,
+  // dim over the stretch a level only passes through to hide a switch. The dot rides the knob's value.
+  function drawLane(k, cls, ink, [dlo, dhi, lo, hi]) {
+    const input = $(k.dataset.for), min = +input.min, max = +input.max;
+    const ang = x => -135 + 270 * Math.min(1, Math.max(0, (x - min) / (max - min)));
+    const a0 = ang(dlo), b0 = ang(lo) - a0, b1 = Math.max(b0 + 3, ang(hi) - a0), end = Math.max(b1, ang(dhi) - a0);
+    const dim = `color-mix(in srgb, ${ink} 35%, transparent)`;
+    k.querySelector(`.${cls}arc`).style.background =
+      `conic-gradient(from ${a0}deg, ${dim} 0deg ${b0}deg, ${ink} ${b0}deg ${b1}deg, ${dim} ${b1}deg ${end}deg, transparent ${end}deg)`;
+    k.querySelector(`.${cls}dot`).style.transform = `rotate(${ang(+input.value)}deg)`;
+  }
+  // Marks the knobs the morph drives with their red lanes.
   function showMorphKnobs() {
-    const n = morphCount(), moving = new Set(n >= 2 ? morphMoving(n) : []);
+    const lanes = morphLanes();
     document.querySelectorAll(".knob").forEach(k => {
-      const id = k.dataset.for, on = moving.has(id) && typeof DEFAULTS[id] === "number" && !!k.querySelector(".morpharc");
+      const r = lanes[k.dataset.for], on = !!r && !!k.querySelector(".morpharc");
       k.classList.toggle("morphed", on);
-      if (!on) return;
-      const input = $(id), min = +input.min, max = +input.max;
-      const ang = x => -135 + 270 * Math.min(1, Math.max(0, (x - min) / (max - min)));
-      const vals = Array.from({ length: n }, (_, i) => morphSlot(i).vals[id]);
-      const a0 = ang(Math.min(...vals)), span = Math.max(3, ang(Math.max(...vals)) - a0);
-      k.querySelector(".morpharc").style.background = `conic-gradient(from ${a0}deg, var(--morph-ink) 0deg ${span}deg, transparent ${span}deg)`;
-      k.querySelector(".morphdot").style.transform = `rotate(${ang(+input.value)}deg)`;
+      if (on) drawLane(k, "morph", "var(--morph-ink)", r);
     });
   }
   function morphTick() {
@@ -6034,7 +6055,7 @@ button { touch-action: manipulation; }
   function padSetList(list) {
     state.padMap = list.length ? JSON.stringify(list) : "";
     $("padMap").value = state.padMap;
-    markEdited("padMap"); touched();
+    markEdited("padMap"); touched(); showMorphKnobs();
   }
   const padOwns = k => state.pad === "map" && padList().some(m => m[1] === k);
   const padStep = (k, v) => { const el = $(k), step = el && +el.step > 0 ? +el.step : 1; let x = Math.round(v / step) * step;
@@ -6078,21 +6099,19 @@ button { touch-action: manipulation; }
     }
     return out;
   }
-  // The pad's lanes on the knobs: from the lowest to the highest value it can give each one.
+  // The pad's lanes on the knobs, as morphLanes gives them: from the lowest to the highest value it can give each one.
   function padRanges() {
-    const out = {};
-    if (state.pad === "map") padList().forEach(([, k, a, b]) => { out[k] = [Math.min(a, b), Math.max(a, b)]; });
+    const out = {}, grow = (k, vals, low) => { const r = out[k] || [Infinity, -Infinity, Infinity, -Infinity];
+      out[k] = [Math.min(r[0], low, ...vals), Math.max(r[1], ...vals), Math.min(r[2], ...vals), Math.max(r[3], ...vals)]; };
+    if (state.pad === "map") padList().forEach(([, k, a, b]) => grow(k, [a, b], Infinity));
     if (state.pad === "corners") {
       const slots = [0, 1, 2, 3].map(i => morphSlot(i)), first = slots.find(Boolean);
       if (first) SOUND_KEYS.forEach(k => {
         const vals = slots.map(x => (x || first).vals[k]);
         if (vals.every(v => v === vals[0])) return;
-        if (typeof DEFAULTS[k] === "number") { const r = out[k] || [Infinity, -Infinity]; out[k] = [Math.min(r[0], ...vals), Math.max(r[1], ...vals)]; return; }
+        if (typeof DEFAULTS[k] === "number") { grow(k, vals, Infinity); return; }
         const L = MORPH_LEVEL[k]; // a switch that differs takes its level through 0 on the way
-        if (L && !(MORPH_WAVES.includes(k) && !vals.includes("off"))) {
-          const lv = slots.map(x => (x || first).vals[L]), r = out[L] || [Infinity, -Infinity];
-          out[L] = [Math.min(r[0], 0, ...lv), Math.max(r[1], ...lv)];
-        }
+        if (L && !(MORPH_WAVES.includes(k) && !vals.includes("off"))) grow(L, slots.map(x => (x || first).vals[L]), 0);
       });
     }
     return out;
@@ -6121,14 +6140,9 @@ button { touch-action: manipulation; }
   function showPadKnobs() {
     const ranges = padRanges();
     document.querySelectorAll(".knob").forEach(k => {
-      const id = k.dataset.for, r = ranges[id], on = !!r && !!k.querySelector(".padarc");
+      const r = ranges[k.dataset.for], on = !!r && !!k.querySelector(".padarc");
       k.classList.toggle("padded", on);
-      if (!on) return;
-      const input = $(id), min = +input.min, max = +input.max;
-      const ang = x => -135 + 270 * Math.min(1, Math.max(0, (x - min) / (max - min)));
-      const a0 = ang(r[0]), span = Math.max(3, ang(r[1]) - a0);
-      k.querySelector(".padarc").style.background = `conic-gradient(from ${a0}deg, var(--pad-ink) 0deg ${span}deg, transparent ${span}deg)`;
-      k.querySelector(".paddot").style.transform = `rotate(${ang(+input.value)}deg)`;
+      if (on) drawLane(k, "pad", "var(--pad-ink)", r);
     });
   }
   function drawPadDot() {
