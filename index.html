@@ -855,12 +855,16 @@ dialog.drawer.plugdrawer.dropping { box-shadow: inset 0 0 0 3px var(--scr-amber)
 }
 
 /* ---------- the mixer drawer: in from the left, one strip per channel ---------- */
-dialog.drawer.mixdrawer { margin: 0 auto 0 0; width: min(1040px, 100vw); border-radius: 0 12px 12px 0; }
-dialog.drawer.mixdrawer[open] { animation: slideinleft 0.18s ease-out; }
-@keyframes slideinleft { from { transform: translateX(-40px); opacity: 0; } }
+dialog.drawer.mixdrawer { margin: auto 0 0 0; width: 100vw; max-width: 100vw; height: fit-content; max-height: 100dvh; border-radius: 12px 12px 0 0; }
+dialog.drawer.mixdrawer .dlg { height: auto; }
+dialog.drawer.mixdrawer[open] { animation: slideinup 0.18s ease-out; }
+@keyframes slideinup { from { transform: translateY(40px); opacity: 0; } }
+dialog.drawer.mixdrawer.max { height: 100dvh; margin: 0; border-radius: 0; animation: none; }
+dialog.drawer.mixdrawer.max .dlg { height: 100%; grid-template-rows: auto auto minmax(0, 1fr); }
+dialog.drawer.mixdrawer.max .mxrow { align-self: center; }
 @media (prefers-reduced-motion: reduce) { dialog.drawer.mixdrawer[open] { animation: none; } }
 .mxrow { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; align-items: stretch; }
-.mxs { flex: 1 0 78px; min-width: 78px; display: grid; grid-template-rows: auto auto auto minmax(220px, 1fr) auto; gap: 8px; justify-items: center;
+.mxs { flex: 1 0 78px; min-width: 78px; display: grid; grid-template-rows: auto auto auto 1fr auto; gap: 8px; justify-items: center;
   padding: 8px 4px; border: 1px solid var(--seam); border-radius: 6px; background: rgba(0, 0, 0, 0.18); }
 .mxs.silenced { opacity: 0.55; }
 .mxs.mxmaster { border-color: #4A3A20; background: rgba(255, 182, 72, 0.05); }
@@ -870,8 +874,19 @@ dialog.drawer.mixdrawer[open] { animation: slideinleft 0.18s ease-out; }
 .msrow.mxms .ms { width: 28px; }
 .mxk { display: grid !important; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 4px !important; }
 .mxk .mxgap { display: block; height: 52px; }
-.mxfader { display: flex; gap: 6px; align-items: stretch; justify-content: center; height: 100%; min-height: 220px; }
-.fader { writing-mode: vertical-lr; direction: rtl; width: 26px; height: 100%; margin: 0; accent-color: var(--scr-amber); cursor: ns-resize; }
+.mxfader { --fh: 160px; align-self: end; display: flex; gap: 6px; align-items: stretch; justify-content: center; height: var(--fh); }
+/* a console fader: a slot with a scale either side and a solid cap with a line across it */
+.fader { --v: 0.8; position: relative; width: 38px; height: 100%; flex: none; cursor: ns-resize; touch-action: none; outline: none;
+  background: repeating-linear-gradient(to top, rgba(255, 255, 255, 0.28) 0 1px, transparent 1px 10%) left 0 bottom 10px / 7px calc(100% - 19px) no-repeat,
+    repeating-linear-gradient(to top, rgba(255, 255, 255, 0.28) 0 1px, transparent 1px 10%) right 0 bottom 10px / 7px calc(100% - 19px) no-repeat; }
+.fader::before { content: ""; position: absolute; left: calc(50% - 2px); width: 4px; top: 8px; bottom: 8px; border-radius: 2px; background: #050607; box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.9), 0 0 0 1px rgba(255, 255, 255, 0.06); }
+.fcap { position: absolute; left: 4px; right: 4px; height: 22px; bottom: calc(var(--v) * (100% - 22px)); border-radius: 3px;
+  background: linear-gradient(180deg, #6A707C 0%, #3A3E47 45%, #23262C 55%, #3A3E47 100%); border: 1px solid #0B0C0F;
+  box-shadow: 0 3px 5px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.25); }
+.fcap::after { content: ""; position: absolute; left: 3px; right: 3px; top: calc(50% - 1px); height: 2px; background: #F1EFEA; }
+.mxmaster .fcap::after { background: var(--scr-amber); }
+.fader:focus-visible .fcap { outline: 2px solid var(--scr-amber); outline-offset: 1px; }
+.fader.held .fcap { filter: brightness(1.25); }
 .mxmeter { position: relative; width: 10px; border-radius: 3px; overflow: hidden; background: #07080A; box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.8);
   /* marks at 0, −6, −12, −24 and −48 dB */
   background-image: linear-gradient(to top, transparent calc(90.9% - 1px), rgba(255, 255, 255, 0.35) calc(90.9% - 1px) 90.9%, transparent 90.9%),
@@ -1560,7 +1575,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
     <div class="dlg">
       <div class="dlg-head">
         <h2 id="mixTitle">Mixer</h2>
-        <div class="dlg-actions"><button id="mixClose" class="hw" type="button">Close</button></div>
+        <div class="dlg-actions"><button id="mixMax" class="hw" type="button" aria-pressed="false" title="Fill the screen with the mixer">⤢ Full screen</button><button id="mixClose" class="hw" type="button">Close</button></div>
       </div>
       <p class="note-text">Every channel side by side: its fader and level in dB, pan, and sends to FX 1 and FX 2. Each meter shows that channel's signal before pan and the master volume, in dB below full scale; the lower number is its loudest peak lately (red over 0 dB).</p>
       <div class="mxrow">
@@ -1568,77 +1583,77 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
           <div class="mxname"><span class="led"></span><span>Osc 1</span></div>
           <div class="msrow mxms" data-mix="osc1"><button type="button" class="hw ms" data-mute="osc1" aria-pressed="false" title="Mute Osc 1. Alt-click unmutes every channel">M</button><button type="button" class="hw ms" data-solo="osc1" aria-pressed="false" title="Solo Osc 1: hear only it. Shift-click to solo several; Alt-click clears every solo">S</button></div>
           <div class="knobs tiny mxk"><div class="knob" data-for="osc1Fx2" data-label="FX 2"></div><div class="knob" data-for="send1" data-label="FX 1"></div><div class="knob" data-for="pan1" data-label="PAN"></div></div>
-          <div class="mxfader"><input type="range" class="fader" data-fader="vol1" aria-label="Osc 1 level"><div class="mxmeter" aria-hidden="true"><i class="rms"></i><i class="pk"></i><b class="hold"></b></div></div>
+          <div class="mxfader"><div class="fader" role="slider" tabindex="0" data-fader="vol1" aria-label="Osc 1 level" aria-orientation="vertical"><i class="fcap"></i></div><div class="mxmeter" aria-hidden="true"><i class="rms"></i><i class="pk"></i><b class="hold"></b></div></div>
           <div class="mxdb"><output class="mxv" title="The fader's level">0.0 dB</output><output class="mxp" title="The loudest peak just now (dBFS). Click to clear">−∞</output></div>
         </div>
         <div class="mxs" data-mx="osc2" data-vol="vol2">
           <div class="mxname"><span class="led"></span><span>Osc 2</span></div>
           <div class="msrow mxms" data-mix="osc2"><button type="button" class="hw ms" data-mute="osc2" aria-pressed="false" title="Mute Osc 2. Alt-click unmutes every channel">M</button><button type="button" class="hw ms" data-solo="osc2" aria-pressed="false" title="Solo Osc 2: hear only it. Shift-click to solo several; Alt-click clears every solo">S</button></div>
           <div class="knobs tiny mxk"><div class="knob" data-for="osc2Fx2" data-label="FX 2"></div><div class="knob" data-for="send2" data-label="FX 1"></div><div class="knob" data-for="pan2" data-label="PAN"></div></div>
-          <div class="mxfader"><input type="range" class="fader" data-fader="vol2" aria-label="Osc 2 level"><div class="mxmeter" aria-hidden="true"><i class="rms"></i><i class="pk"></i><b class="hold"></b></div></div>
+          <div class="mxfader"><div class="fader" role="slider" tabindex="0" data-fader="vol2" aria-label="Osc 2 level" aria-orientation="vertical"><i class="fcap"></i></div><div class="mxmeter" aria-hidden="true"><i class="rms"></i><i class="pk"></i><b class="hold"></b></div></div>
           <div class="mxdb"><output class="mxv" title="The fader's level">0.0 dB</output><output class="mxp" title="The loudest peak just now (dBFS). Click to clear">−∞</output></div>
         </div>
         <div class="mxs" data-mx="osc3" data-vol="vol3">
           <div class="mxname"><span class="led"></span><span>Osc 3</span></div>
           <div class="msrow mxms" data-mix="osc3"><button type="button" class="hw ms" data-mute="osc3" aria-pressed="false" title="Mute Osc 3. Alt-click unmutes every channel">M</button><button type="button" class="hw ms" data-solo="osc3" aria-pressed="false" title="Solo Osc 3: hear only it. Shift-click to solo several; Alt-click clears every solo">S</button></div>
           <div class="knobs tiny mxk"><div class="knob" data-for="osc3Fx2" data-label="FX 2"></div><div class="knob" data-for="send3" data-label="FX 1"></div><div class="knob" data-for="pan3" data-label="PAN"></div></div>
-          <div class="mxfader"><input type="range" class="fader" data-fader="vol3" aria-label="Osc 3 level"><div class="mxmeter" aria-hidden="true"><i class="rms"></i><i class="pk"></i><b class="hold"></b></div></div>
+          <div class="mxfader"><div class="fader" role="slider" tabindex="0" data-fader="vol3" aria-label="Osc 3 level" aria-orientation="vertical"><i class="fcap"></i></div><div class="mxmeter" aria-hidden="true"><i class="rms"></i><i class="pk"></i><b class="hold"></b></div></div>
           <div class="mxdb"><output class="mxv" title="The fader's level">0.0 dB</output><output class="mxp" title="The loudest peak just now (dBFS). Click to clear">−∞</output></div>
         </div>
         <div class="mxs" data-mx="sub" data-vol="subVol">
           <div class="mxname"><span class="led"></span><span>Sub</span></div>
           <div class="msrow mxms" data-mix="sub"><button type="button" class="hw ms" data-mute="sub" aria-pressed="false" title="Mute Sub. Alt-click unmutes every channel">M</button><button type="button" class="hw ms" data-solo="sub" aria-pressed="false" title="Solo Sub: hear only it. Shift-click to solo several; Alt-click clears every solo">S</button></div>
           <div class="knobs tiny mxk"><div class="knob" data-for="subFx2" data-label="FX 2"></div><div class="knob" data-for="subSend" data-label="FX 1"></div><div class="knob" data-for="subPan" data-label="PAN"></div></div>
-          <div class="mxfader"><input type="range" class="fader" data-fader="subVol" aria-label="Sub level"><div class="mxmeter" aria-hidden="true"><i class="rms"></i><i class="pk"></i><b class="hold"></b></div></div>
+          <div class="mxfader"><div class="fader" role="slider" tabindex="0" data-fader="subVol" aria-label="Sub level" aria-orientation="vertical"><i class="fcap"></i></div><div class="mxmeter" aria-hidden="true"><i class="rms"></i><i class="pk"></i><b class="hold"></b></div></div>
           <div class="mxdb"><output class="mxv" title="The fader's level">0.0 dB</output><output class="mxp" title="The loudest peak just now (dBFS). Click to clear">−∞</output></div>
         </div>
         <div class="mxs" data-mx="noise" data-vol="noiseVol">
           <div class="mxname"><span class="led"></span><span>Noise</span></div>
           <div class="msrow mxms" data-mix="noise"><button type="button" class="hw ms" data-mute="noise" aria-pressed="false" title="Mute Noise. Alt-click unmutes every channel">M</button><button type="button" class="hw ms" data-solo="noise" aria-pressed="false" title="Solo Noise: hear only it. Shift-click to solo several; Alt-click clears every solo">S</button></div>
           <div class="knobs tiny mxk"><div class="knob" data-for="noiseFx2" data-label="FX 2"></div><div class="knob" data-for="noiseSend" data-label="FX 1"></div><div class="knob" data-for="noisePan" data-label="PAN"></div></div>
-          <div class="mxfader"><input type="range" class="fader" data-fader="noiseVol" aria-label="Noise level"><div class="mxmeter" aria-hidden="true"><i class="rms"></i><i class="pk"></i><b class="hold"></b></div></div>
+          <div class="mxfader"><div class="fader" role="slider" tabindex="0" data-fader="noiseVol" aria-label="Noise level" aria-orientation="vertical"><i class="fcap"></i></div><div class="mxmeter" aria-hidden="true"><i class="rms"></i><i class="pk"></i><b class="hold"></b></div></div>
           <div class="mxdb"><output class="mxv" title="The fader's level">0.0 dB</output><output class="mxp" title="The loudest peak just now (dBFS). Click to clear">−∞</output></div>
         </div>
         <div class="mxs" data-mx="drums" data-vol="drumVol">
           <div class="mxname"><span class="led"></span><span>Drums</span></div>
           <div class="msrow mxms" data-mix="drums"><button type="button" class="hw ms" data-mute="drums" aria-pressed="false" title="Mute Drums. Alt-click unmutes every channel">M</button><button type="button" class="hw ms" data-solo="drums" aria-pressed="false" title="Solo Drums: hear only it. Shift-click to solo several; Alt-click clears every solo">S</button></div>
           <div class="knobs tiny mxk"><div class="knob" data-for="drumFx2" data-label="FX 2"></div><div class="knob" data-for="drumSend" data-label="FX 1"></div><div class="knob" data-for="drumPan" data-label="PAN"></div></div>
-          <div class="mxfader"><input type="range" class="fader" data-fader="drumVol" aria-label="Drums level"><div class="mxmeter" aria-hidden="true"><i class="rms"></i><i class="pk"></i><b class="hold"></b></div></div>
+          <div class="mxfader"><div class="fader" role="slider" tabindex="0" data-fader="drumVol" aria-label="Drums level" aria-orientation="vertical"><i class="fcap"></i></div><div class="mxmeter" aria-hidden="true"><i class="rms"></i><i class="pk"></i><b class="hold"></b></div></div>
           <div class="mxdb"><output class="mxv" title="The fader's level">0.0 dB</output><output class="mxp" title="The loudest peak just now (dBFS). Click to clear">−∞</output></div>
         </div>
         <div class="mxs" data-mx="beat" data-vol="beatVol">
           <div class="mxname"><span class="led"></span><span>Drum machine</span></div>
           <div class="msrow mxms" data-mix="beat"><button type="button" class="hw ms" data-mute="beat" aria-pressed="false" title="Mute Drum machine. Alt-click unmutes every channel">M</button><button type="button" class="hw ms" data-solo="beat" aria-pressed="false" title="Solo Drum machine: hear only it. Shift-click to solo several; Alt-click clears every solo">S</button></div>
           <div class="knobs tiny mxk"><div class="knob" data-for="beatFx2" data-label="FX 2"></div><div class="knob" data-for="beatSend" data-label="FX 1"></div><span class="mxgap" aria-hidden="true"></span></div>
-          <div class="mxfader"><input type="range" class="fader" data-fader="beatVol" aria-label="Drum machine level"><div class="mxmeter" aria-hidden="true"><i class="rms"></i><i class="pk"></i><b class="hold"></b></div></div>
+          <div class="mxfader"><div class="fader" role="slider" tabindex="0" data-fader="beatVol" aria-label="Drum machine level" aria-orientation="vertical"><i class="fcap"></i></div><div class="mxmeter" aria-hidden="true"><i class="rms"></i><i class="pk"></i><b class="hold"></b></div></div>
           <div class="mxdb"><output class="mxv" title="The fader's level">0.0 dB</output><output class="mxp" title="The loudest peak just now (dBFS). Click to clear">−∞</output></div>
         </div>
         <div class="mxs" data-mx="bass" data-vol="bassVol">
           <div class="mxname"><span class="led"></span><span>Bass</span></div>
           <div class="msrow mxms" data-mix="bass"><button type="button" class="hw ms" data-mute="bass" aria-pressed="false" title="Mute Bass. Alt-click unmutes every channel">M</button><button type="button" class="hw ms" data-solo="bass" aria-pressed="false" title="Solo Bass: hear only it. Shift-click to solo several; Alt-click clears every solo">S</button></div>
           <div class="knobs tiny mxk"><div class="knob" data-for="bassFx2" data-label="FX 2"></div><div class="knob" data-for="bassSend" data-label="FX 1"></div><div class="knob" data-for="bassPan" data-label="PAN"></div></div>
-          <div class="mxfader"><input type="range" class="fader" data-fader="bassVol" aria-label="Bass level"><div class="mxmeter" aria-hidden="true"><i class="rms"></i><i class="pk"></i><b class="hold"></b></div></div>
+          <div class="mxfader"><div class="fader" role="slider" tabindex="0" data-fader="bassVol" aria-label="Bass level" aria-orientation="vertical"><i class="fcap"></i></div><div class="mxmeter" aria-hidden="true"><i class="rms"></i><i class="pk"></i><b class="hold"></b></div></div>
           <div class="mxdb"><output class="mxv" title="The fader's level">0.0 dB</output><output class="mxp" title="The loudest peak just now (dBFS). Click to clear">−∞</output></div>
         </div>
         <div class="mxs" data-mx="gm" data-vol="gmVol">
           <div class="mxname"><span class="led"></span><span>Instrument</span></div>
           <div class="msrow mxms" data-mix="gm"><button type="button" class="hw ms" data-mute="gm" aria-pressed="false" title="Mute Instrument. Alt-click unmutes every channel">M</button><button type="button" class="hw ms" data-solo="gm" aria-pressed="false" title="Solo Instrument: hear only it. Shift-click to solo several; Alt-click clears every solo">S</button></div>
           <div class="knobs tiny mxk"><div class="knob" data-for="gmFx2" data-label="FX 2"></div><div class="knob" data-for="gmSend" data-label="FX 1"></div><div class="knob" data-for="gmPan" data-label="PAN"></div></div>
-          <div class="mxfader"><input type="range" class="fader" data-fader="gmVol" aria-label="Instrument level"><div class="mxmeter" aria-hidden="true"><i class="rms"></i><i class="pk"></i><b class="hold"></b></div></div>
+          <div class="mxfader"><div class="fader" role="slider" tabindex="0" data-fader="gmVol" aria-label="Instrument level" aria-orientation="vertical"><i class="fcap"></i></div><div class="mxmeter" aria-hidden="true"><i class="rms"></i><i class="pk"></i><b class="hold"></b></div></div>
           <div class="mxdb"><output class="mxv" title="The fader's level">0.0 dB</output><output class="mxp" title="The loudest peak just now (dBFS). Click to clear">−∞</output></div>
         </div>
         <div class="mxs" data-mx="plug" data-vol="plugVol">
           <div class="mxname"><span class="led"></span><span>Plugin</span></div>
           <div class="msrow mxms" data-mix="plug"><button type="button" class="hw ms" data-mute="plug" aria-pressed="false" title="Mute Plugin. Alt-click unmutes every channel">M</button><button type="button" class="hw ms" data-solo="plug" aria-pressed="false" title="Solo Plugin: hear only it. Shift-click to solo several; Alt-click clears every solo">S</button></div>
           <div class="knobs tiny mxk"><div class="knob" data-for="plugFx2" data-label="FX 2"></div><div class="knob" data-for="plugSend" data-label="FX 1"></div><div class="knob" data-for="plugPan" data-label="PAN"></div></div>
-          <div class="mxfader"><input type="range" class="fader" data-fader="plugVol" aria-label="Plugin level"><div class="mxmeter" aria-hidden="true"><i class="rms"></i><i class="pk"></i><b class="hold"></b></div></div>
+          <div class="mxfader"><div class="fader" role="slider" tabindex="0" data-fader="plugVol" aria-label="Plugin level" aria-orientation="vertical"><i class="fcap"></i></div><div class="mxmeter" aria-hidden="true"><i class="rms"></i><i class="pk"></i><b class="hold"></b></div></div>
           <div class="mxdb"><output class="mxv" title="The fader's level">0.0 dB</output><output class="mxp" title="The loudest peak just now (dBFS). Click to clear">−∞</output></div>
         </div>
         <div class="mxs mxmaster" data-mx="master" data-vol="vol">
           <div class="mxname"><span class="led"></span><span>Master</span></div>
           <div class="msrow mxms"></div>
           <div class="knobs tiny mxk"><span class="mxgap" aria-hidden="true"></span><span class="mxgap" aria-hidden="true"></span><span class="mxgap" aria-hidden="true"></span></div>
-          <div class="mxfader"><input type="range" class="fader" data-fader="vol" aria-label="Master level"><div class="mxmeter" aria-hidden="true"><i class="rms"></i><i class="pk"></i><b class="hold"></b></div></div>
+          <div class="mxfader"><div class="fader" role="slider" tabindex="0" data-fader="vol" aria-label="Master level" aria-orientation="vertical"><i class="fcap"></i></div><div class="mxmeter" aria-hidden="true"><i class="rms"></i><i class="pk"></i><b class="hold"></b></div></div>
           <div class="mxdb"><output class="mxv" title="The fader's level">0.0 dB</output><output class="mxp" title="The loudest peak just now (dBFS). Click to clear">−∞</output></div>
         </div>
       </div>
@@ -8001,7 +8016,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
     const now = performance.now();
     dlg.querySelectorAll(".mxs").forEach(st => {
       const ch = st.dataset.mx, key = st.dataset.vol, f = st.querySelector(".fader"), m = st._m || (st._m = { r: -Infinity, p: -Infinity, hold: -Infinity, at: 0 });
-      if (document.activeElement !== f && +f.value !== state[key]) f.value = state[key]; // morphs, undo and presets move it too
+      faderShow(f); // morphs, undo and presets move it too
       st.querySelector(".mxv").textContent = `${dbText(faderDb(key))} dB`;
       st.querySelector(".mxname .led").classList.toggle("on", mixLive(ch));
       let pk = 0, sum = 0;
@@ -8024,17 +8039,55 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
     });
     mixRaf = requestAnimationFrame(drawMixer);
   }
+  // A fader drags relative to where it was grabbed (no jump); clicking the slot moves it there. Shift drags finely,
+  // the wheel and the arrow keys nudge it, a double click puts it back where it starts.
+  function faderShow(f) {
+    const el = $(f.dataset.fader), min = +el.min, max = +el.max, v = state[f.dataset.fader];
+    f.style.setProperty("--v", String((v - min) / (max - min)));
+    f.setAttribute("aria-valuemin", el.min); f.setAttribute("aria-valuemax", el.max); f.setAttribute("aria-valuenow", String(v));
+  }
+  function initFader(f) {
+    const key = f.dataset.fader, el = $(key), min = +el.min, max = +el.max, step = +el.step || 1, CAP = 22;
+    const set = v => {
+      v = Math.round(Math.min(max, Math.max(min, v)) / step) * step;
+      if (v !== +el.value) { el.value = v; fire(el, "input"); }
+      faderShow(f);
+    };
+    const span = () => f.getBoundingClientRect().height - CAP;
+    let drag = null;
+    f.addEventListener("pointerdown", e => {
+      if (e.button) return;
+      e.preventDefault(); f.focus({ preventScroll: true }); // focusing must not scroll the drawer under the pointer
+      if (!e.target.closest(".fcap")) { const r = f.getBoundingClientRect(); set(min + (1 - (e.clientY - r.top - CAP / 2) / span()) * (max - min)); }
+      drag = { y: e.clientY, v: state[key] };
+      f.setPointerCapture(e.pointerId); f.classList.add("held");
+    });
+    f.addEventListener("pointermove", e => {
+      if (!drag) return;
+      set(drag.v + (drag.y - e.clientY) / span() * (max - min) * (e.shiftKey ? 0.25 : 1));
+    });
+    const end = () => { drag = null; f.classList.remove("held"); };
+    f.addEventListener("pointerup", end); f.addEventListener("pointercancel", end);
+    f.addEventListener("wheel", e => { e.preventDefault(); set(state[key] - Math.sign(e.deltaY) * step * (e.shiftKey ? 1 : 2)); }, { passive: false });
+    f.addEventListener("keydown", e => {
+      const big = (max - min) / 10, by = { ArrowUp: step, ArrowRight: step, ArrowDown: -step, ArrowLeft: -step, PageUp: big, PageDown: -big }[e.key];
+      if (by !== undefined) set(state[key] + by);
+      else if (e.key === "Home") set(min);
+      else if (e.key === "End") set(max);
+      else return;
+      e.preventDefault();
+    });
+    f.addEventListener("dblclick", () => set(DEFAULTS[key]));
+    faderShow(f);
+  }
   function initMixer() {
     const dlg = $("mixDrawer");
-    dlg.querySelectorAll(".fader").forEach(f => {
-      const el = $(f.dataset.fader);
-      f.min = el.min; f.max = el.max; f.step = el.step; f.value = state[f.dataset.fader];
-      f.addEventListener("input", () => { el.value = f.value; fire(el, "input"); });
-      f.addEventListener("dblclick", () => { el.value = DEFAULTS[f.dataset.fader]; fire(el, "input"); }); // back to where it starts
-    });
+    dlg.querySelectorAll(".fader").forEach(initFader);
     dlg.querySelectorAll(".mxp").forEach(o => o.addEventListener("click", () => { const st = o.closest(".mxs"); if (st._m) st._m.hold = -Infinity; }));
     $("mixOpen").addEventListener("click", () => { dlg.showModal(); drawMix(); if (!mixRaf) mixRaf = requestAnimationFrame(drawMixer); });
     $("mixClose").addEventListener("click", () => dlg.close());
+    $("mixMax").addEventListener("click", () => drawerFull(dlg, $("mixMax"), !dlg.classList.contains("max")));
+    dlg.addEventListener("close", () => drawerFull(dlg, $("mixMax"), false));
   }
 
   // ---------- view toggle (remembered per browser) ----------
