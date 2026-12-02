@@ -5482,6 +5482,14 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
     $("shareClose").addEventListener("click", () => $("shareDlg").close());
     $("aboutOpen").addEventListener("click", () => $("about").showModal());
     $("aboutClose").addEventListener("click", () => $("about").close());
+    // A click on the dimmed page around a drawer (or Settings, or About) closes it. The press has to start out there
+    // too, so a knob or fader dragged past the drawer's edge doesn't close it.
+    document.querySelectorAll("dialog.drawer, #settingsDlg, #about").forEach(d => {
+      const outside = e => { const r = d.getBoundingClientRect(); return e.target === d && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom); };
+      let downOut = false;
+      d.addEventListener("pointerdown", e => { downOut = outside(e); });
+      d.addEventListener("click", e => { if (downOut && outside(e)) d.close(); downOut = false; });
+    });
   }
 
   // ---------- text boxes (the Sequencer one and the simple view one mirror each other) ----------
