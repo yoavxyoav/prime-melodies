@@ -4054,8 +4054,16 @@ else globalThis.Dw303Voice = Dw303Voice;
       const phase = sequencer.clock.source() === ClockSource.Midi ? Math.min(event.phase, 1.0 - 1.0e-6) : event.phase;
       const beat = (event.index + phase) / (triplet ? 3.0 : 4.0);
       if (this.restart || resync) {
-        this.origin = beat;
         this.playing = this.mode === Mode.PatternPlay || this.mode === Mode.TrackWrite ? this.chain.first : this.selection.pattern;
+        this.origin = beat;
+        // Prime Melodies addition (off unless the engine's hostGrid is set): under host sync a restart keeps the
+        // host's pattern grid, counted from beat 0, instead of starting the pattern at the restart beat. The
+        // pattern then picks up mid-way, in step with the host, after a pause or a seek.
+        if (this.hostGrid && sequencer.clock.source() === ClockSource.Host && beat >= 0) {
+          const first = memory.bank.patterns[this.playing];
+          const span = clampU8(first.length, 1, 16) / (first.triplet ? 3.0 : 4.0);
+          this.origin = Math.floor((beat + 1.0e-9) / span) * span;
+        }
         this.lastPosition = null;
         this.rebuildChain();
         this.restart = false;
@@ -4442,6 +4450,7 @@ else globalThis.Dw303Voice = Dw303Voice;
     constructor(voice, sampleRate) {
       this.voice = voice;
       this.params = { tempo: f32(120), sync: f32(1), run: 0 };
+      this.hostGrid = false; // Prime Melodies: see Editor.tick
       this.sequencer = new Sequencer();
       this.memory = factoryMemory();
       this.editor = new Editor();
@@ -4565,6 +4574,7 @@ else globalThis.Dw303Voice = Dw303Voice;
       for (let frame = 0; frame < frames; frame++) {
         while (next < list.length && list[next].frame === frame) this.applyEvent(list[next++]);
         const sequencing = this.sequencer.clock.isRunning();
+        this.editor.hostGrid = this.hostGrid;
         let command = this.editor.tick(this.sequencer, this.memory);
         const preview = !sequencing && this.previewCount > 0;
         if (this.previewCount > 0) {
@@ -4795,6 +4805,7 @@ class Dw303Processor extends AudioWorkletProcessor {
     const S = typeof Dw303Seq !== 'undefined' ? Dw303Seq : null;
     this.S = S;
     this.engine = S ? new S.Dw303Engine(this.voice, sampleRate) : null;
+    if (this.engine) this.engine.hostGrid = true; // patterns keep the page's bar grid through pauses (Editor.tick)
     if (this.engine) {
       this.engine.onMemory = () => {
         this.memoryDirty = true;

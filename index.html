@@ -1406,7 +1406,9 @@ button { touch-action: manipulation; }
         <h2 id="bassTitle">Bass</h2>
         <div class="dlg-actions"><button id="bassMax" class="hw" type="button" aria-pressed="false" title="Fill the screen with the bass">⤢ Full screen</button><button id="bassRandom" class="hw" type="button" title="A new random bass part">Random</button><button id="bassClose" class="hw" type="button">Close</button></div>
       </div>
-      <p class="note-text">A one-note synth bass on the sequencer's clock, with a sound and a part of its own.</p>
+      <div class="bank grid2" data-for="bassEngine" data-label="Engine"></div>
+      <p id="bassEngineNote" class="note-text"></p>
+      <p class="note-text">A one-note bass on the sequencer's clock, with a sound and a part of its own.</p>
       <div class="bank grid2" data-for="bass" data-label="Bass"></div>
       <p id="bassFor" class="note-text"></p>
       <div id="bassModeBox"><div class="bank grid4" data-for="bassMode" data-label="Notes from"></div></div>
@@ -1429,8 +1431,6 @@ button { touch-action: manipulation; }
       </div>
       <div class="stepper" data-for="bassRate" data-label="Bass steps per note"></div>
       <h3>Sound</h3>
-      <div class="bank grid2" data-for="bassEngine" data-label="Engine"></div>
-      <p id="bassEngineNote" class="note-text"></p>
       <div id="bassSynthBox" class="bassbox">
       <div class="bank grid3" data-for="bassWave" data-label="Wave"></div>
       <div class="knobs"><div class="knob" data-for="bassOct" data-label="OCTAVE"></div><div class="knob" data-for="bassSub" data-label="SUB"></div><div class="knob" data-for="bassCut" data-label="CUTOFF"></div><div class="knob" data-for="bassRes" data-label="RESO"></div></div>
@@ -1453,7 +1453,7 @@ button { touch-action: manipulation; }
         <select id="bassRollLen"><option value="16" data-short="16 STEPS">16 steps</option><option value="32" data-short="32 STEPS">32 steps</option><option value="64" data-short="64 STEPS">64 steps</option></select>
         <select id="bassWave"><option value="sawtooth" data-short="SAW">Sawtooth</option><option value="square" data-short="SQR">Square</option><option value="triangle" data-short="TRI">Triangle</option></select>
         <input id="bassPat" type="hidden" value=""><input id="bassRoll" type="hidden" value="">
-        <select id="bassEngine"><option value="synth" data-short="SYNTH">The bass synth</option><option value="303" data-short="DW-303">DW-303 circuit model</option></select>
+        <select id="bassEngine"><option value="synth" data-short="NATIVE">Native: the bass synth built in here</option><option value="303" data-short="DW-303">DW-303 circuit model</option></select>
         <select id="bass3Wave"><option value="saw" data-short="SAW">Sawtooth</option><option value="square" data-short="SQUARE">Square</option></select><input id="bass3Mode" type="range" min="0" max="3" step="1" value="2"><input id="bass3Grp" type="range" min="0" max="6" step="1" value="0"><input id="bass3Mem" type="hidden" value=""><select id="bass3Q"><option value="full" data-short="FULL">Full</option><option value="eco" data-short="ECONOMY">Economy</option></select>
         <input id="bass3Tune" type="range" min="0" max="100" step="1" value="50"><input id="bass3Cut" type="range" min="0" max="100" step="1" value="50"><input id="bass3Res" type="range" min="0" max="100" step="1" value="50"><input id="bass3Env" type="range" min="0" max="100" step="1" value="50"><input id="bass3Dec" type="range" min="0" max="100" step="1" value="50"><input id="bass3Acc" type="range" min="0" max="100" step="1" value="50"><input id="bass3Vol" type="range" min="0" max="100" step="1" value="70">
         <input id="bassOct" type="range" min="-1" max="1" step="1" value="0"><input id="bassSub" type="range" min="0" max="100" step="1" value="40"><input id="bassCut" type="range" min="0" max="100" step="1" value="35"><input id="bassRes" type="range" min="0" max="100" step="1" value="30"><input id="bassEnv" type="range" min="0" max="100" step="1" value="50">
@@ -3840,8 +3840,7 @@ button { touch-action: manipulation; }
   }
   function schedule() {
     while (nextTime < ctx.currentTime + 0.12) {
-      if (b303SeqSent && ctx.currentTime - b303Tx > 0.5) b303Transport();
-    const spb = 60 / state.tempo / (1 + 0.5 * modAt("tempo", nextTime)); // a tempo mod swings between half and 1.5× speed
+      const spb = 60 / state.tempo / (1 + 0.5 * modAt("tempo", nextTime)); // a tempo mod swings between half and 1.5× speed
       beatAt(nextTime, spb);
       if (!playStepAt(nextTime, spb)) { stop(); return; }
       bassAt(nextTime, spb); prAt(nextTime, spb);
@@ -3978,7 +3977,7 @@ button { touch-action: manipulation; }
     if (seq2On() && !stream2) stream2 = makeStream(2);
     if (preview) { history.length = 0; preview = false; }
     playing = true; scopeRun(true);
-    $("play").classList.add("on"); $("playTxt").textContent = "Pause"; b303Transport(true);
+    $("play").classList.add("on"); $("playTxt").textContent = "Pause";
     if (sync.mode === "follow") return; // steps arrive with Live's MIDI clock (see onClock)
     if (sync.mode === "lead") sendMidi([0xFA]); // start
     nextTime = ctx.currentTime + 0.06;
@@ -3993,7 +3992,7 @@ button { touch-action: manipulation; }
     queue.length = 0;
     if (playing && sync.mode === "lead") sendMidi([0xFC]); // stop
     playing = false; scopeRun(false);
-    $("play").classList.remove("on"); $("playTxt").textContent = "Play"; b303Transport();
+    $("play").classList.remove("on"); $("playTxt").textContent = "Play"; b303Stop();
   }
   // Start over from the "Start at" value and play.
   function restart() {
@@ -4483,7 +4482,7 @@ button { touch-action: manipulation; }
   // ---------- wiring: every control writes its value into state, then its side effect runs ----------
   function onSetting(k) {
     switch (k) {
-      case "tempo": drawEnvelope(); updateDelayTime(); d3Draw(); b303Transport(); break;
+      case "tempo": drawEnvelope(); updateDelayTime(); d3Draw(); break;
       case "atk": case "dec": case "sus": case "rel":
       case "a2atk": case "a2dec": case "a2sus": case "a2rel": case "cpAtk": case "cpDec": case "cpSus": case "cpRel": drawEnvelope(); break;
       case "cpEnv": drawCp(); break;
@@ -4518,7 +4517,7 @@ button { touch-action: manipulation; }
       case "bassPre": if (state.bassPre !== "custom" && BASS_PRESETS[state.bassPre]) { state.bassPat = bassPack(BASS_PRESETS[state.bassPre][2]); $("bassPat").value = state.bassPat; } drawBass(); break;
       case "bass": case "bassMode": bassAnchor = null; bassLetGo(); b303Sync(); drawBass(); break;
       case "bassSrc": bassIt = null; break;
-      case "bassRate": bassHalf = 0; drawBass(); b303Transport(); break;
+      case "bassRate": bassHalf = 0; drawBass(); break;
       case "bassKick": case "bassPat": case "bassRoll": case "bassRollLen": drawBass(); break;
       case "bassVol": case "bassPan": case "bassSend": bassMix(); break;
       case "bassEngine": bassLetGo(); if (state.bassEngine === "303") { if (state.bass !== "on") { $("bass").value = "on"; $("bass").dispatchEvent(new Event("change", { bubbles: true })); } if (ctx) load303(); } b303Sync(); drawBass(); break;
@@ -5865,23 +5864,26 @@ button { touch-action: manipulation; }
       state.bass3Mem = m.delta; $("bass3Mem").value = m.delta; markEdited("bass3Mem");
     } else if (m.type === "error") b303Err = `The DW-303 refused its saved patterns (${m.code || m.error}).`;
   }
-  // The 303's clock is the piece's: Play and Stop, and its beat, at one 303 step per bass step.
-  let b303T0 = 0, b303B0 = 0, b303Bpm = 0, b303Tx = 0;
-  const b303BpmNow = () => state.tempo * (+state.bassRate || 2) / 4;
-  const b303BeatAt = t => b303B0 + (t - b303T0) * b303Bpm / 60;
-  function b303Transport(start) {
-    if (!b303 || !b303SeqSent || !ctx) return;
-    const now = ctx.currentTime, bpm = b303BpmNow();
-    if (start) { b303T0 = now + 0.06; b303B0 = 0; b303Bpm = bpm; }
-    else if (bpm !== b303Bpm) { b303B0 = b303BeatAt(now); b303T0 = now; b303Bpm = bpm; }
-    b303Tx = now;
-    b303Send({ type: "transport", playing, bpm: b303Bpm || bpm, beat: playing ? b303BeatAt(now) : 0, at: now });
+  // The 303's clock is the piece's own: every bass step tells it which step it is and when, from the same count
+  // (bassPos) the bass grid and the drums keep, so it stays with them through pauses, tempo changes and tempo mods.
+  // A 303 step is a sixteenth, a quarter of its beat.
+  function b303Steps(t, spb) {
+    const rate = +state.bassRate || 2;
+    if (rate < 1) { if (bassHalf++ % 2 === 0) b303Step(bassPos++, t, spb * 2); return; }
+    const d = spb / rate;
+    for (let k = 0; k < rate; k++) b303Step(bassPos++, t + k * d, d);
+  }
+  function b303Step(pos, t, d) {
+    if (b303SeqSent) b303Send({ type: "transport", playing: true, bpm: 60 / (4 * d), beat: pos / 4, at: t });
+  }
+  function b303Stop() {
+    if (b303SeqSent && ctx) b303Send({ type: "transport", playing: false, at: ctx.currentTime });
   }
   // Who is in charge of the 303: its own sequencer when it's the engine and the bass is on.
   function b303Sync() {
     if (!b303) return;
     const on = state.bassEngine === "303" && bassOn();
-    if (on !== b303SeqSent) { b303Send({ type: "seq", on }); b303SeqSent = on; if (on) { b303ModeSent = b303GrpSent = null; b303Transport(playing); } }
+    if (on !== b303SeqSent) { b303Send({ type: "seq", on }); b303SeqSent = on; if (on) { b303ModeSent = b303GrpSent = null; if (!playing) b303Stop(); } }
     if (!on) return;
     if (state.bass3Mem !== b303MemSent) { b303MemSent = state.bass3Mem; b303Send({ type: "memory", data: state.bass3Mem, delta: true }); }
     if (+state.bass3Mode !== b303ModeSent) { b303ModeSent = +state.bass3Mode; b303Send({ type: "selector", name: "mode", value: b303ModeSent }); }
@@ -5939,7 +5941,8 @@ button { touch-action: manipulation; }
   }
   // One sequencer step: ½, 1, 2 or 4 bass steps, the odd ones late by the drum machine's swing when it is playing.
   function bassAt(t, spb) {
-    if (!bassOn() || !bassBus || state.bassEngine === "303") return;
+    if (!bassOn() || !bassBus) return;
+    if (state.bassEngine === "303") { b303Steps(t, spb); return; }
     if (state.bassKick === "on" && state.bassMode !== "roll" && beatOn()) return; // the kick drum plays it (bassKick)
     const rate = +state.bassRate || 2;
     if (rate < 1) { if (bassHalf++ % 2 === 0) bassStep(bassPos++, t, spb * 2); return; }
