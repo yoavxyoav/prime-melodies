@@ -473,39 +473,40 @@ body.simple .scope { border-color: var(--s-line); box-shadow: none; --scope-ink:
 @media (max-width: 640px), (orientation: landscape) and (max-height: 500px) {
   .scope { display: none; }
 }
-.osccol > .oscscope { grid-column: 1 / -1; }
-.osccol.stack { grid-template-columns: minmax(0, 1fr); }
-/* Knob rows sit on one 3-column grid, so PITCH/FINE line up over VOL/PAN and the row fills its column. */
-.oscside .knobs.tiny, .osccol.stack .knobs.tiny { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); justify-items: center; gap: 2px; }
-/* M and S sit in a knob row's third place, right above FX, stacked. */
+/* ---------- the oscillator row: one strip per channel, a header (LED, name, live trace) over its controls ---------- */
+.oscgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.oscgrid > .strip.full { grid-column: 1 / -1; }
+.strip { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 6px 7px 8px; border: 1px solid var(--seam); border-radius: 6px; background: rgba(0, 0, 0, 0.12); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03); }
+.strip.silenced { opacity: 0.55; }
+.chhead { display: flex; align-items: center; gap: 6px; min-width: 0; padding: 4px 7px; border-radius: 4px; background: var(--scr-bg); box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.7); }
+.chname { font: 700 0.74rem/1 var(--display); letter-spacing: 0.14em; text-transform: uppercase; color: var(--silk); white-space: nowrap; }
+.chhead .oscscope { flex: 1 1 auto; min-width: 10px; height: 14px; padding: 0; border: 0; background: none; box-shadow: none; }
+/* Top of a strip: its source list, then (oscillators only) PITCH and FINE, then M over S. */
+.chtop { display: grid; grid-template-columns: minmax(0, 1fr) 34px; gap: 6px; align-items: start; }
+.strip.full .chtop { grid-template-columns: minmax(58px, max-content) minmax(0, 1fr) 34px; }
+.chtop > .bank > .mini { display: none; } /* the strip's header already names it */
+.strip .bank.vstack .brow .hw { justify-content: flex-start; padding: 4px 7px; }
+.chtop > .msrow { align-self: start; }
+.chpf { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); justify-items: center; }
+/* Bottom of a strip: VOL, PAN, FX 1, FX 2, lined up along the bottom of every channel. */
+.chmix { margin-top: auto; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); justify-items: center; gap: 2px; }
+.module.osc .strip .chmix .knob, .module.osc .strip .chpf .knob { width: 100%; min-width: 0; }
+.strip .chmix .kval { min-width: 0; width: 100%; padding-inline: 0; overflow: hidden; letter-spacing: 0; }
+.strip.half .bank .brow .hw { min-height: 24px; padding: 4px 5px; gap: 4px; font-size: 0.58rem; letter-spacing: 0.04em; min-width: 0; overflow: hidden; }
+.strip.half .stepper .lcd, .strip.half .stepper output { font-size: 0.58rem; letter-spacing: 0.02em; }
+.strip.half .skipbtn { font-size: 0.58rem; letter-spacing: 0.04em; padding: 5px 4px; gap: 4px; overflow: hidden; white-space: nowrap; }
+.subwave > .mini { text-align: center; }
 .msrow { display: flex; flex-direction: column; justify-content: center; gap: 3px; min-width: 0; width: 100%; max-width: 40px; justify-self: center; align-self: center; }
-.osccol.half { display: flex; flex-direction: column; align-items: stretch; gap: 6px; }
-.osccol.half > .chanmix { margin-top: auto; display: grid; gap: 4px; } /* the mix knobs line up along the bottom of every channel */
 .msrow .ms { padding: 3px 0; justify-content: center; font: 700 0.62rem var(--display); letter-spacing: 0; }
 .msrow .ms[data-mute][aria-pressed="true"] { color: #FF4A3D; box-shadow: inset 0 0 0 1px #FF4A3D; }
 .msrow .ms[data-mute].bysolo { color: #FF4A3D; opacity: 0.55; box-shadow: inset 0 0 0 1px rgba(255, 74, 61, 0.5); } /* silenced by another channel's solo */
 .msrow .ms[data-solo][aria-pressed="true"] { color: var(--scr-amber); box-shadow: inset 0 0 0 1px var(--scr-amber); }
-.osccol.silenced { opacity: 0.55; }
-.osccol .knobs.tiny.one { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; }
-.osccol .knobs.tiny.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); justify-items: center; gap: 2px; }
-/* Sub and noise: their two lists side by side, the sub wave and both levels under them. */
-.osccol.subcol { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 6px; }
-.osccol.subcol > .bank.vstack { grid-column: auto; min-width: 0; }
-.osccol.subcol > .oscscope, .osccol.subcol > .knobs { grid-column: 1 / -1; }
-.subleft { display: grid; gap: 4px; align-content: start; min-width: 0; }
-/* The sub wave fills the row the sub list leaves free next to the noise list: three small buttons, no label. */
-.subwave > .mini { display: none; }
-@media (max-width: 640px) { .osccol.subcol { grid-template-columns: minmax(0, 1fr); } }
 .subwave .brow { gap: 3px; }
 .subwave .brow .hw { padding: 4px 2px; gap: 3px; font-size: 0.56rem; letter-spacing: 0.04em; min-width: 0; }
 .gmstat { font: 600 0.56rem var(--body); letter-spacing: 0.12em; text-transform: uppercase; color: var(--silk-dim); min-height: 1.2em; }
 
 /* ---------- module rows ---------- */
 .modules { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.95fr) minmax(0, 1.3fr); gap: 9px; }
-.oscgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-.oscside { display: grid; gap: 6px; align-content: start; min-width: 0; }
-.osccol { display: grid; gap: 6px; align-content: start; min-width: 0; }
-.osccol .bank.vstack .brow .hw { justify-content: flex-start; padding: 4px 7px; }
 .knobs.tiny { gap: 2px; justify-content: space-between; flex-wrap: nowrap; }
 .knobs.tiny .knob { --d: 22px; width: 38px; gap: 2px; }
 .knobs.tiny .dial { margin-top: 5px; }
@@ -689,39 +690,19 @@ body.simple .dlg .msg { color: var(--s-accent2); }
   .modules .seq { grid-area: seq; }
   .modules .env { grid-area: env; }
   .modules .osc { grid-area: osc; }
-  .oscgrid { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px 18px; }
-  .oscgrid > .osccol.full { grid-column: span 2; } /* the three oscillators on one row, the six half-width channels under them */
-  .osccol.stack > .oscside { grid-column: 1; padding-top: 0; }
-  /* Each oscillator: a narrow column of waveform buttons, its knobs beside it. */
-  .osccol { grid-template-columns: max-content minmax(0, 1fr); column-gap: 8px; align-items: start; }
-  .osccol > .bank.vstack { grid-column: 1; min-width: 64px; }
-  .osccol > .oscside { grid-column: 2; padding-top: 16px; }
-  .oscside .knobs.tiny { justify-content: flex-start; gap: 4px; }
 }
 @media (max-width: 1350px) { .model, .power { display: none; } }
-/* From 900px: one row of eleven tracks, each oscillator two of them and each of the five channels one. */
-@media (min-width: 900px) {
-  .oscgrid { grid-template-columns: repeat(11, minmax(0, 1fr)); }
-  .oscgrid > .osccol.half { grid-column: span 1; }
-  .osccol.half .knobs.tiny { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; }
-  .osccol.half .knobs.tiny .knob { width: 100%; min-width: 0; --d: 22px; }
-  .osccol.half .knobs.tiny .kval { min-width: 0; width: 100%; font-size: 0.46rem; letter-spacing: 0; padding-inline: 0; overflow: hidden; }
-  .osccol.half .knobs.tiny .klabel { font-size: 0.5rem; }
-  .osccol.half .bank .brow .hw { min-height: 24px; padding: 4px 3px; gap: 3px; font-size: 0.56rem; letter-spacing: 0.03em; min-width: 0; overflow: hidden; }
-  .osccol.half .stepper .lcd, .osccol.half .stepper output { font-size: 0.56rem; letter-spacing: 0.02em; }
-  .osccol.half .skipbtn { font-size: 0.56rem; letter-spacing: 0.03em; padding: 5px 3px; gap: 3px; overflow: hidden; white-space: nowrap; }
+/* Tablets: the three oscillators on one row, the five channels on the next. */
+@media (min-width: 640px) {
+  .oscgrid { grid-template-columns: repeat(15, minmax(0, 1fr)); }
+  .oscgrid > .strip.full { grid-column: span 5; }
+  .oscgrid > .strip.half { grid-column: span 3; }
 }
-/* Six sources in one row get narrow below 1500px: slimmer waveform buttons and knobs so three knobs still fit. */
-@media (min-width: 900px) and (max-width: 1499px) {
-  .oscgrid { column-gap: 10px; }
-  .osccol { column-gap: 6px; }
-  .osccol > .bank.vstack { min-width: 52px; }
-  .osccol .bank.vstack .brow .hw { padding: 4px 5px; }
-  .oscside .knobs.tiny { gap: 2px; }
-  .oscside .knobs.tiny .knob { width: 32px; }
-  .oscside .knobs.tiny .kval { min-width: 0; width: 100%; }
-  .oscside > * { min-width: 0; }
-  .oscside .skipbtn { font-size: 0.56rem; letter-spacing: 0.03em; padding: 5px 4px; gap: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Desktop: all eight strips on one row, each oscillator about twice a channel's width. */
+@media (min-width: 1300px) {
+  .oscgrid { grid-template-columns: repeat(3, minmax(0, 1.75fr)) repeat(5, minmax(0, 1fr)); gap: 8px; }
+  .oscgrid > .strip.full, .oscgrid > .strip.half { grid-column: auto; }
+  .module.osc .strip.half .knobs.tiny .knob { --d: 22px; } /* four knobs share a narrow strip */
 }
 /* Wide desktop: the two amp envelopes sit side by side, each a wide screen over its four knobs. */
 @media (min-width: 1200px) {
@@ -842,6 +823,36 @@ button { touch-action: manipulation; }
 }
 @media (hover: none) { body:not(.simple) .hw:hover { background: linear-gradient(180deg, #4A505D, #363B46); } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+/* ---------- the look switch: Synth 1, Synth 2, Simple ---------- */
+.viewsw { display: inline-flex; gap: 0; }
+.viewsw .hw { border-radius: 0; margin-left: -1px; }
+.viewsw .hw:first-child { border-radius: 5px 0 0 5px; margin-left: 0; }
+.viewsw .hw:last-child { border-radius: 0 5px 5px 0; }
+.viewsw .hw[aria-pressed="true"] { color: var(--scr-amber); background: linear-gradient(180deg, #2A2E37, #1E2128); box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.6); }
+body.simple .viewsw .hw[aria-pressed="true"] { color: var(--s-surface); background: var(--s-accent); border-color: var(--s-accent); box-shadow: none; }
+
+/* ---------- Synth 2: the same panel in brushed black metal, with glowing red LEDs and copper cheeks ---------- */
+body.synth2 { --room: #0A0A0B; --panel: #19191A; --module: #131314; --seam: #030303; --silk: #EDEDED; --silk-dim: #A2A2A2;
+  --led-on: #FF2B1C; --led-off: #2B0D0A; --scr-bg: #070504; }
+body.synth2 .panel { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.008 0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0.11 0 0 0 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"), linear-gradient(180deg, #252527, #19191A 40%, #111112); }
+body.synth2 .cheek { background: repeating-linear-gradient(178deg, rgba(0, 0, 0, 0.2) 0 2px, transparent 2px 9px), linear-gradient(90deg, #4E1904, #C4561C 46%, #6E2508); }
+body.synth2 .module { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.008 0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0.11 0 0 0 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"), linear-gradient(180deg, #1C1C1D, #101011); border-color: #000; border-radius: 6px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 2px 8px rgba(0, 0, 0, 0.65); }
+body.synth2 .mlabel { font-size: 1.05rem; font-weight: 600; letter-spacing: 0.26em; color: #F3F3F3; text-shadow: 0 1px 0 #000; }
+body.synth2 .mlabel::before { content: ""; flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--led-on);
+  box-shadow: 0 0 6px 2px rgba(255, 43, 28, 0.7), inset 0 -1px 2px rgba(255, 255, 255, 0.45); }
+body.synth2 .mlabel::after { background: #8A8A8A; opacity: 0.45; }
+body.synth2 .mini { color: #CFCFCF; }
+body.synth2 .klabel { color: #EDEDED; }
+body.synth2 .hw { color: #E8E8E8; background: linear-gradient(180deg, #303032, #1B1B1D); border-color: #000; box-shadow: 0 2px 0 #000, inset 0 1px 0 rgba(255, 255, 255, 0.11); }
+body.synth2 .hw:hover { background: linear-gradient(180deg, #38383B, #212123); }
+body.synth2 .led.on, body.synth2 .hw.on .led { box-shadow: 0 0 5px 2px rgba(255, 43, 28, 0.8), 0 0 14px rgba(255, 43, 28, 0.45), inset 0 -1px 2px rgba(255, 255, 255, 0.45); }
+body.synth2 .cap { background: radial-gradient(circle at 35% 28%, #4C4C4F, #131314 60%, #050505);
+  box-shadow: 0 0 0 2px #29292B, 0 0 0 3px #000, 0 4px 9px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.2); }
+body.synth2 .strip { background: rgba(0, 0, 0, 0.3); border-color: #000; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05); }
+body.synth2 .chhead { background: linear-gradient(180deg, #0F0F10, #060607); }
+body.synth2 .chname { font-size: 0.92rem; font-weight: 600; color: #F5F5F5; }
+body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180deg, #121213, #0A0A0B); }
 </style>
 
 <main class="room">
@@ -856,7 +867,9 @@ button { touch-action: manipulation; }
         <button id="undoBtn" class="hw" type="button" title="Undo the last change (⌘Z / Ctrl+Z)" disabled>Undo</button>
         <button id="settingsOpen" class="hw" type="button">Settings</button>
         <button id="aboutOpen" class="hw" type="button">About</button>
-        <button id="viewToggle" class="hw" type="button">Simple view</button>
+        <div id="viewSwitch" class="viewsw" role="group" aria-label="Look">
+          <button type="button" class="hw" data-view="synth" aria-pressed="false" title="The synth panel">Synth 1</button><button type="button" class="hw" data-view="synth2" aria-pressed="false" title="The synth panel in brushed black metal">Synth 2</button><button type="button" class="hw" data-view="simple" aria-pressed="false" title="A plain list of every setting">Simple</button>
+        </div>
         <div class="membar">
           <div class="mem" data-kind="patch"></div>
           <div class="mem" data-kind="sound"></div>
@@ -899,6 +912,7 @@ button { touch-action: manipulation; }
             <input id="start" type="number" min="1" max="2000000" value="2">
           </label>
           <button id="bfxOpen" class="hw skipbtn" type="button"><span class="led"></span>Beat manipulation…</button>
+          <button id="cpOpen" class="hw skipbtn" type="button" title="Osc 3 plays a counter line against the melody"><span class="led"></span>Counterpoint…</button>
           <button id="morphOpen" class="hw skipbtn" type="button"><span class="led"></span>Sound morph…</button>
           <button id="padOpen" class="hw skipbtn" type="button"><span class="led"></span>XY pad…</button>
           <button id="beatOpen" class="hw skipbtn" type="button"><span class="led"></span>Drum machine…</button>
@@ -983,118 +997,78 @@ button { touch-action: manipulation; }
         <section class="module osc">
           <h2 class="mlabel">Oscillators</h2>
           <div class="oscgrid">
-            <div class="osccol full">
-              <div class="oscscope"><canvas id="scopeOsc1" role="img" aria-label="Osc 1 waveform"></canvas></div>
-              <div class="bank vstack" data-for="wave" data-label="Osc 1"></div>
-              <div class="oscside osc1dim">
-                <div class="knobs tiny">
-                  <div class="knob" data-for="pitch1" data-label="PITCH"></div>
-                  <div class="knob" data-for="fine1" data-label="FINE"></div>
-                  <div class="msrow" data-mix="osc1"><button type="button" class="hw ms" data-mute="osc1" aria-pressed="false" title="Mute Osc 1. Alt-click unmutes every channel">M</button><button type="button" class="hw ms" data-solo="osc1" aria-pressed="false" title="Solo Osc 1: hear only it. Shift-click to solo several; Alt-click clears every solo">S</button></div>
-                </div>
-                <div class="knobs tiny">
-                  <div class="knob" data-for="vol1" data-label="VOL"></div>
-                  <div class="knob" data-for="pan1" data-label="PAN"></div>
-                  <div class="knob" data-for="send1" data-label="FX"></div>
-                </div>
+            <div class="strip full" data-strip="osc1">
+              <div class="chhead"><span class="led"></span><span class="chname">Osc 1</span><div class="oscscope"><canvas id="scopeOsc1" role="img" aria-label="Osc 1 waveform"></canvas></div></div>
+              <div class="chtop">
+                <div class="bank vstack" data-for="wave" data-label="Osc 1"></div>
+                <div class="knobs tiny chpf osc1dim"><div class="knob" data-for="pitch1" data-label="PITCH"></div><div class="knob" data-for="fine1" data-label="FINE"></div></div>
+                <div class="msrow" data-mix="osc1"><button type="button" class="hw ms" data-mute="osc1" aria-pressed="false" title="Mute Osc 1. Alt-click unmutes every channel">M</button><button type="button" class="hw ms" data-solo="osc1" aria-pressed="false" title="Solo Osc 1: hear only it. Shift-click to solo several; Alt-click clears every solo">S</button></div>
               </div>
+              <div class="knobs tiny chmix osc1dim"><div class="knob" data-for="vol1" data-label="VOL"></div><div class="knob" data-for="pan1" data-label="PAN"></div><div class="knob" data-for="send1" data-label="FX 1"></div><div class="knob" data-for="osc1Fx2" data-label="FX 2"></div></div>
             </div>
-            <div class="osccol full">
-              <div class="oscscope"><canvas id="scopeOsc2" role="img" aria-label="Osc 2 waveform"></canvas></div>
-              <div class="bank vstack" data-for="wave2" data-label="Osc 2"></div>
-              <div class="oscside osc2dim">
-                <div class="knobs tiny">
-                  <div class="knob" data-for="pitch2" data-label="PITCH"></div>
-                  <div class="knob" data-for="fine2" data-label="FINE"></div>
-                  <div class="msrow" data-mix="osc2"><button type="button" class="hw ms" data-mute="osc2" aria-pressed="false" title="Mute Osc 2. Alt-click unmutes every channel">M</button><button type="button" class="hw ms" data-solo="osc2" aria-pressed="false" title="Solo Osc 2: hear only it. Shift-click to solo several; Alt-click clears every solo">S</button></div>
-                </div>
-                <div class="knobs tiny">
-                  <div class="knob" data-for="vol2" data-label="VOL"></div>
-                  <div class="knob" data-for="pan2" data-label="PAN"></div>
-                  <div class="knob" data-for="send2" data-label="FX"></div>
-                </div>
+            <div class="strip full" data-strip="osc2">
+              <div class="chhead"><span class="led"></span><span class="chname">Osc 2</span><div class="oscscope"><canvas id="scopeOsc2" role="img" aria-label="Osc 2 waveform"></canvas></div></div>
+              <div class="chtop">
+                <div class="bank vstack" data-for="wave2" data-label="Osc 2"></div>
+                <div class="knobs tiny chpf osc2dim"><div class="knob" data-for="pitch2" data-label="PITCH"></div><div class="knob" data-for="fine2" data-label="FINE"></div></div>
+                <div class="msrow" data-mix="osc2"><button type="button" class="hw ms" data-mute="osc2" aria-pressed="false" title="Mute Osc 2. Alt-click unmutes every channel">M</button><button type="button" class="hw ms" data-solo="osc2" aria-pressed="false" title="Solo Osc 2: hear only it. Shift-click to solo several; Alt-click clears every solo">S</button></div>
               </div>
+              <div class="knobs tiny chmix osc2dim"><div class="knob" data-for="vol2" data-label="VOL"></div><div class="knob" data-for="pan2" data-label="PAN"></div><div class="knob" data-for="send2" data-label="FX 1"></div><div class="knob" data-for="osc2Fx2" data-label="FX 2"></div></div>
             </div>
-            <div class="osccol full">
-              <div class="oscscope"><canvas id="scopeOsc3" role="img" aria-label="Osc 3 waveform"></canvas></div>
-              <div class="bank vstack" data-for="wave3" data-label="Osc 3"></div>
-              <div class="oscside">
-                <div class="knobs tiny osc3dim">
-                  <div class="knob" data-for="pitch3" data-label="PITCH"></div>
-                  <div class="knob" data-for="fine3" data-label="FINE"></div>
-                  <div class="msrow" data-mix="osc3"><button type="button" class="hw ms" data-mute="osc3" aria-pressed="false" title="Mute Osc 3. Alt-click unmutes every channel">M</button><button type="button" class="hw ms" data-solo="osc3" aria-pressed="false" title="Solo Osc 3: hear only it. Shift-click to solo several; Alt-click clears every solo">S</button></div>
-                </div>
-                <div class="knobs tiny osc3dim">
-                  <div class="knob" data-for="vol3" data-label="VOL"></div>
-                  <div class="knob" data-for="pan3" data-label="PAN"></div>
-                  <div class="knob" data-for="send3" data-label="FX"></div>
-                </div>
-                <button id="cpOpen" class="hw skipbtn" type="button" title="Osc 3 plays a counter line against the melody"><span class="led"></span>Counterpoint…</button>
+            <div class="strip full" data-strip="osc3">
+              <div class="chhead"><span class="led"></span><span class="chname">Osc 3</span><div class="oscscope"><canvas id="scopeOsc3" role="img" aria-label="Osc 3 waveform"></canvas></div></div>
+              <div class="chtop">
+                <div class="bank vstack" data-for="wave3" data-label="Osc 3"></div>
+                <div class="knobs tiny chpf osc3dim"><div class="knob" data-for="pitch3" data-label="PITCH"></div><div class="knob" data-for="fine3" data-label="FINE"></div></div>
+                <div class="msrow" data-mix="osc3"><button type="button" class="hw ms" data-mute="osc3" aria-pressed="false" title="Mute Osc 3. Alt-click unmutes every channel">M</button><button type="button" class="hw ms" data-solo="osc3" aria-pressed="false" title="Solo Osc 3: hear only it. Shift-click to solo several; Alt-click clears every solo">S</button></div>
               </div>
+              <div class="knobs tiny chmix osc3dim"><div class="knob" data-for="vol3" data-label="VOL"></div><div class="knob" data-for="pan3" data-label="PAN"></div><div class="knob" data-for="send3" data-label="FX 1"></div><div class="knob" data-for="osc3Fx2" data-label="FX 2"></div></div>
             </div>
-            <div class="osccol stack half">
-              <div class="oscscope"><canvas id="scopeSub" role="img" aria-label="Sub waveform"></canvas></div>
-              <div class="bank vstack" data-for="sub" data-label="Sub"></div>
-              <div class="bank grid3 subdim subwave" data-for="subWave" data-label="Sub wave"></div>
-              <div class="chanmix">
-                <div class="knobs tiny"><span class="kgap"></span><span class="kgap"></span><div class="msrow" data-mix="sub"><button type="button" class="hw ms" data-mute="sub" aria-pressed="false" title="Mute the sub. Alt-click unmutes every channel">M</button><button type="button" class="hw ms" data-solo="sub" aria-pressed="false" title="Solo the sub: hear only it. Shift-click to solo several; Alt-click clears every solo">S</button></div></div>
-                <div class="knobs tiny">
-                  <div class="knob subdim" data-for="subVol" data-label="SUB"></div>
-                  <span class="kgap"></span><span class="kgap"></span>
-                </div>
+            <div class="strip half" data-strip="sub">
+              <div class="chhead"><span class="led"></span><span class="chname">Sub</span><div class="oscscope"><canvas id="scopeSub" role="img" aria-label="Sub waveform"></canvas></div></div>
+              <div class="chtop">
+                <div class="bank vstack" data-for="sub" data-label="Sub"></div>
+                <div class="msrow" data-mix="sub"><button type="button" class="hw ms" data-mute="sub" aria-pressed="false" title="Mute the sub. Alt-click unmutes every channel">M</button><button type="button" class="hw ms" data-solo="sub" aria-pressed="false" title="Solo the sub: hear only it. Shift-click to solo several; Alt-click clears every solo">S</button></div>
               </div>
+              <div class="bank grid3 subdim subwave" data-for="subWave" data-label="Waveform"></div>
+              <div class="knobs tiny chmix subdim"><div class="knob" data-for="subVol" data-label="VOL"></div><div class="knob" data-for="subPan" data-label="PAN"></div><div class="knob" data-for="subSend" data-label="FX 1"></div><div class="knob" data-for="subFx2" data-label="FX 2"></div></div>
             </div>
-            <div class="osccol stack half">
-              <div class="oscscope"><canvas id="scopeNoise" role="img" aria-label="Noise waveform"></canvas></div>
-              <div class="bank vstack" data-for="noise" data-label="Noise"></div>
-              <div class="chanmix">
-                <div class="knobs tiny"><span class="kgap"></span><span class="kgap"></span><div class="msrow" data-mix="noise"><button type="button" class="hw ms" data-mute="noise" aria-pressed="false" title="Mute the noise. Alt-click unmutes every channel">M</button><button type="button" class="hw ms" data-solo="noise" aria-pressed="false" title="Solo the noise: hear only it. Shift-click to solo several; Alt-click clears every solo">S</button></div></div>
-                <div class="knobs tiny">
-                  <div class="knob noisedim" data-for="noiseVol" data-label="NOISE"></div>
-                  <span class="kgap"></span><span class="kgap"></span>
-                </div>
+            <div class="strip half" data-strip="noise">
+              <div class="chhead"><span class="led"></span><span class="chname">Noise</span><div class="oscscope"><canvas id="scopeNoise" role="img" aria-label="Noise waveform"></canvas></div></div>
+              <div class="chtop">
+                <div class="bank vstack" data-for="noise" data-label="Noise"></div>
+                <div class="msrow" data-mix="noise"><button type="button" class="hw ms" data-mute="noise" aria-pressed="false" title="Mute the noise. Alt-click unmutes every channel">M</button><button type="button" class="hw ms" data-solo="noise" aria-pressed="false" title="Solo the noise: hear only it. Shift-click to solo several; Alt-click clears every solo">S</button></div>
               </div>
+              <div class="knobs tiny chmix noisedim"><div class="knob" data-for="noiseVol" data-label="VOL"></div><div class="knob" data-for="noisePan" data-label="PAN"></div><div class="knob" data-for="noiseSend" data-label="FX 1"></div><div class="knob" data-for="noiseFx2" data-label="FX 2"></div></div>
             </div>
-            <div class="osccol stack half">
-              <div class="oscscope"><canvas id="scopeDrums" role="img" aria-label="Drums waveform"></canvas></div>
-              <div class="bank vstack" data-for="drums" data-label="Drums"></div>
+            <div class="strip half" data-strip="drums">
+              <div class="chhead"><span class="led"></span><span class="chname">Drums</span><div class="oscscope"><canvas id="scopeDrums" role="img" aria-label="Drums waveform"></canvas></div></div>
+              <div class="chtop">
+                <div class="bank vstack" data-for="drums" data-label="Drums"></div>
+                <div class="msrow" data-mix="drums"><button type="button" class="hw ms" data-mute="drums" aria-pressed="false" title="Mute the drums. Alt-click unmutes every channel">M</button><button type="button" class="hw ms" data-solo="drums" aria-pressed="false" title="Solo the drums: hear only it. Shift-click to solo several; Alt-click clears every solo">S</button></div>
+              </div>
               <div class="stepper kitsel drumdim" data-for="kit" data-label="Drum kit"></div>
-              <div class="chanmix">
-                <div class="knobs tiny"><span class="kgap"></span><span class="kgap"></span><div class="msrow" data-mix="drums"><button type="button" class="hw ms" data-mute="drums" aria-pressed="false" title="Mute the drums. Alt-click unmutes every channel">M</button><button type="button" class="hw ms" data-solo="drums" aria-pressed="false" title="Solo the drums: hear only it. Shift-click to solo several; Alt-click clears every solo">S</button></div></div>
-                <div class="knobs tiny drumdim">
-                  <div class="knob" data-for="drumVol" data-label="VOL"></div>
-                  <div class="knob" data-for="drumPan" data-label="PAN"></div>
-                  <div class="knob" data-for="drumSend" data-label="FX"></div>
-                </div>
-              </div>
+              <div class="knobs tiny chmix drumdim"><div class="knob" data-for="drumVol" data-label="VOL"></div><div class="knob" data-for="drumPan" data-label="PAN"></div><div class="knob" data-for="drumSend" data-label="FX 1"></div><div class="knob" data-for="drumFx2" data-label="FX 2"></div></div>
             </div>
-            <div class="osccol stack half">
-              <div class="oscscope"><canvas id="scopeBass" role="img" aria-label="Bass waveform"></canvas></div>
-              <div class="bank grid2" data-for="bass" data-label="Bass"></div>
+            <div class="strip half" data-strip="bass">
+              <div class="chhead"><span class="led"></span><span class="chname">Bass</span><div class="oscscope"><canvas id="scopeBass" role="img" aria-label="Bass waveform"></canvas></div></div>
+              <div class="chtop">
+                <div class="bank vstack" data-for="bass" data-label="Bass"></div>
+                <div class="msrow" data-mix="bass"><button type="button" class="hw ms" data-mute="bass" aria-pressed="false" title="Mute the bass. Alt-click unmutes every channel">M</button><button type="button" class="hw ms" data-solo="bass" aria-pressed="false" title="Solo the bass: hear only it. Shift-click to solo several; Alt-click clears every solo">S</button></div>
+              </div>
               <div class="stepper kitsel bassdim" data-for="bassMode" data-label="Notes from"></div>
               <button id="bassOpen" class="hw skipbtn" type="button"><span class="led"></span>Bass…</button>
-              <div class="chanmix">
-                <div class="knobs tiny"><span class="kgap"></span><span class="kgap"></span><div class="msrow" data-mix="bass"><button type="button" class="hw ms" data-mute="bass" aria-pressed="false" title="Mute the bass. Alt-click unmutes every channel">M</button><button type="button" class="hw ms" data-solo="bass" aria-pressed="false" title="Solo the bass: hear only it. Shift-click to solo several; Alt-click clears every solo">S</button></div></div>
-                <div class="knobs tiny bassdim">
-                  <div class="knob" data-for="bassVol" data-label="VOL"></div>
-                  <div class="knob" data-for="bassPan" data-label="PAN"></div>
-                  <div class="knob" data-for="bassSend" data-label="FX"></div>
-                </div>
-              </div>
+              <div class="knobs tiny chmix bassdim"><div class="knob" data-for="bassVol" data-label="VOL"></div><div class="knob" data-for="bassPan" data-label="PAN"></div><div class="knob" data-for="bassSend" data-label="FX 1"></div><div class="knob" data-for="bassFx2" data-label="FX 2"></div></div>
             </div>
-            <div class="osccol stack half">
-              <div class="oscscope"><canvas id="scopeGm" role="img" aria-label="General MIDI instrument waveform"></canvas></div>
-              <div class="bank grid2" data-for="gm" data-label="Instrument"></div>
+            <div class="strip half" data-strip="gm">
+              <div class="chhead"><span class="led"></span><span class="chname">Instrument</span><div class="oscscope"><canvas id="scopeGm" role="img" aria-label="General MIDI instrument waveform"></canvas></div></div>
+              <div class="chtop">
+                <div class="bank vstack" data-for="gm" data-label="Instrument"></div>
+                <div class="msrow" data-mix="gm"><button type="button" class="hw ms" data-mute="gm" aria-pressed="false" title="Mute the GM instrument. Alt-click unmutes every channel">M</button><button type="button" class="hw ms" data-solo="gm" aria-pressed="false" title="Solo the GM instrument: hear only it. Shift-click to solo several; Alt-click clears every solo">S</button></div>
+              </div>
               <div class="stepper kitsel gmdim" data-for="gmInst" data-label="Program"></div>
               <div id="gmStat" class="gmstat gmdim" aria-live="polite"></div>
-              <div class="chanmix">
-                <div class="knobs tiny"><span class="kgap"></span><span class="kgap"></span><div class="msrow" data-mix="gm"><button type="button" class="hw ms" data-mute="gm" aria-pressed="false" title="Mute the GM instrument. Alt-click unmutes every channel">M</button><button type="button" class="hw ms" data-solo="gm" aria-pressed="false" title="Solo the GM instrument: hear only it. Shift-click to solo several; Alt-click clears every solo">S</button></div></div>
-                <div class="knobs tiny gmdim">
-                  <div class="knob" data-for="gmVol" data-label="VOL"></div>
-                  <div class="knob" data-for="gmPan" data-label="PAN"></div>
-                  <div class="knob" data-for="gmSend" data-label="FX"></div>
-                </div>
-              </div>
+              <div class="knobs tiny chmix gmdim"><div class="knob" data-for="gmVol" data-label="VOL"></div><div class="knob" data-for="gmPan" data-label="PAN"></div><div class="knob" data-for="gmSend" data-label="FX 1"></div><div class="knob" data-for="gmFx2" data-label="FX 2"></div></div>
             </div>
           </div>
         </section>
@@ -1771,9 +1745,9 @@ button { touch-action: manipulation; }
       <p><b>Amp envelope</b> shapes each note's loudness: Attack, Decay, Sustain level, Release. <span id="gateHint"></span></p>
       <p><b>GM drums:</b> instead of a pitched note, each note plays a General MIDI drum or percussion sound, all 47 of them (kick, snares, toms, hi-hats, cymbals, congas, bongos, cowbell, guiro, triangle…), made inside the page. The kit decides which drum each scale note plays; more octaves reach more drums. The envelopes, filter and pitch or cutoff modulators don't apply to drums, but volume, tremolo, pan and the effects do.</p>
       <p><b>Two sequencers:</b> normally one sequencer plays both oscillators. Turn on <b>SEQ 2 FEEDS OSC 2</b> (under the readout) and sequencer 2 plays osc 2 on its own, with its own source, formula, start, scale, mapping, arpeggio, octaves and notes at once, step for step with sequencer 1, which then plays osc 1 (or the drums). SEQ 1 and SEQ 2 choose which one the Sequencer panel edits; tempo and transpose are shared. On the roll, sequencer 2's notes are outlines. A pattern loads into, and saves from, the sequencer being edited; a patch holds both.</p>
-      <p><b>Oscillators:</b> Osc 1 and Osc 2 play together, each with its own amp envelope and its own small knobs: <b>VOL</b> (volume), <b>PAN</b> (left to right) and <b>FX</b> (how much of it goes through the effects; 0% skips them). Osc 2 can be shifted by whole semitones (<b>PITCH</b>) and detuned by cents (<b>FINE</b>) for a fatter sound. It also plays over GM drums, so drums and a bass line can come from the same numbers.</p>
+      <p><b>Oscillators:</b> Osc 1 and Osc 2 play together, each with its own amp envelope and its own small knobs: <b>VOL</b> (volume), <b>PAN</b> (left to right), <b>FX 1</b> and <b>FX 2</b> (how much of it goes through each effects chain; 0% skips it). Osc 2 can be shifted by whole semitones (<b>PITCH</b>) and detuned by cents (<b>FINE</b>) for a fatter sound. It also plays over GM drums, so drums and a bass line can come from the same numbers.</p>
       <p><b>Osc 3</b> adds a third oscillator that plays with osc 1, on osc 1's amp envelope, with its own pitch, fine tune, level, pan and send. Two saws detuned a few cents either side of osc 1 make a thick, wide lead. <b>Sub</b> doubles osc 1 one or two octaves down, on osc 1's envelope, for weight in the low end; it starts centred and kept out of the effects, and has its own pan and sends. In a chord only the lowest note gets the sub. <b>Drums</b> are a voice of their own: seq 1's notes become General MIDI drum hits from the chosen kit, with their own level, pan and send, alongside osc 1 (turn osc 1 off for drums alone). <b>GM instrument</b> plays seq 1's notes on a real sampled instrument, any of the 128 General MIDI programs (pianos, organs, guitars, strings, brass, winds, synths, ethnic instruments and sound effects), alongside osc 1; each instrument downloads the first time you pick it (a few MB). The samples are from the <b>Fluid R3 General MIDI SoundFont</b> by Frank Wen (MIT license), as rendered by Benjamin Gleitzman's MIDI.js soundfonts (Creative Commons Attribution 3.0). <b>Noise</b> adds hiss on every step, on osc 1's envelope and through the filter, with its own pan and sends: <b>white</b> is bright, <b>pink</b> is even like rain, <b>brown</b> is a deep rumble like wind. A little on a slow attack sounds like breath; a short burst through the filter envelope sounds like a snare.</p>
-      <p><b>Counterpoint</b> (the button under osc 3) makes osc 3 answer the melody instead of doubling it: osc 3 plays a second line worked out from sequencer 1, note by note, in the same scale, while osc 1 and osc 2 carry on as before (locked or unlocked). <b>Free</b> picks each note by the old rules of counterpoint: move against the melody when possible, prefer 3rds and 6ths, move by small steps, and never run in parallel 5ths or octaves. <b>Parallel</b> stays a fixed distance away, like a harmony part. <b>Contrary</b> is the melody upside down. <b>Oblique</b> holds a note until it clashes, then moves. <b>Canon</b> is the melody itself, 1 to 8 steps later, like a round. Choose above or below, the distance (a 3rd up to an octave, in scale steps) and how often it moves. Turning it on wakes osc 3 if it was off. The counter line follows osc 1's amp envelope, or has its own (Envelope, in the drawer). On the roll the counter line is dashed outlines.</p>
+      <p><b>Counterpoint</b> (the button under Beat manipulation) makes osc 3 answer the melody instead of doubling it: osc 3 plays a second line worked out from sequencer 1, note by note, in the same scale, while osc 1 and osc 2 carry on as before (locked or unlocked). <b>Free</b> picks each note by the old rules of counterpoint: move against the melody when possible, prefer 3rds and 6ths, move by small steps, and never run in parallel 5ths or octaves. <b>Parallel</b> stays a fixed distance away, like a harmony part. <b>Contrary</b> is the melody upside down. <b>Oblique</b> holds a note until it clashes, then moves. <b>Canon</b> is the melody itself, 1 to 8 steps later, like a round. Choose above or below, the distance (a 3rd up to an octave, in scale steps) and how often it moves. Turning it on wakes osc 3 if it was off. The counter line follows osc 1's amp envelope, or has its own (Envelope, in the drawer). On the roll the counter line is dashed outlines.</p>
       <p><b>Drum machine</b> (under Sound morph) is a drum track of its own: a step grid like the classic rhythm machines, 14 rows by up to 16 steps, in time with the sequencer but not played by the numbers. Pick one of 21 basic patterns, tap steps on and off, or let Random write a new part for the whole kit or (⚄) for one drum. Six kits: <b>808-style</b>, <b>909-style</b>, <b>CR-78-style</b>, <b>acoustic</b>, <b>lo-fi</b> and <b>minimal</b>. Every sound is made in the browser from oscillators and noise; no recordings of the original machines are used. TR-808, TR-909 and CR-78 are trademarks of Roland Corporation, named only to describe the style; Prime Melodies is not affiliated with or endorsed by Roland. ⤢ Full screen fills the screen with the grid; on a phone, turn it sideways to see all 16 steps.</p>
       <p><b>Filter:</b> every note runs through its own low-pass, high-pass or band-pass filter. Cutoff runs from 40 Hz to 18 kHz, Reso boosts the frequencies right at the cutoff, and Env amount sweeps the cutoff up by as much as 6 octaves, following the filter envelope. With the <b>lock</b> on, filter 1 shapes all three oscillators. Unlock it and osc 2 and osc 3 get filters 2 and 3 (they start as copies of filter 1); <b>1 2 3</b> picks which one the knobs edit. The sub and the noise always use filter 1, and the filter envelope is shared. The <b>drum</b> button sends the drums (the drum voice and the drum machine) through filter 1 too, its envelope restarting on every hit.</p>
       <p><b>Mod 1 and Mod 2</b> are low-frequency oscillators (0.1 to 20 Hz). Point each at pitch (vibrato), filter cutoff (wah and wobble), volume (tremolo) or pan (left-right movement), and set how fast and how deep.</p>
@@ -3614,7 +3588,7 @@ button { touch-action: manipulation; }
       document.querySelectorAll(`[data-mute="${ch}"]`).forEach(b => { b.setAttribute("aria-pressed", String(mixMute.has(ch))); b.classList.toggle("bysolo", bySolo); });
       document.querySelectorAll(`[data-solo="${ch}"]`).forEach(b => b.setAttribute("aria-pressed", String(mixSolo.has(ch))));
       const row = document.querySelector(`.msrow[data-mix="${ch}"]`);
-      if (row) row.closest(".osccol").classList.toggle("silenced", !on);
+      if (row) row.closest(".strip").classList.toggle("silenced", !on);
     });
   }
   function applyMix() {
@@ -4240,6 +4214,10 @@ button { touch-action: manipulation; }
     $("gmInst").disabled = !gmOn();
     gmStatus();
     document.querySelectorAll(".noisedim").forEach(el => el.classList.toggle("dim", state.noise === "off"));
+    // Each channel's header LED lights while that channel is switched on (the sub also needs osc 1, which it follows).
+    const live = { osc1: state.wave !== "off", osc2: state.wave2 !== "off", osc3: state.wave3 !== "off", sub: state.sub !== "off" && state.wave !== "off",
+      noise: state.noise !== "off", drums: drumsOn(), bass: state.bass === "on", gm: gmOn() };
+    document.querySelectorAll(".strip[data-strip]").forEach(c => c.querySelector(".chhead .led").classList.toggle("on", !!live[c.dataset.strip]));
     document.querySelectorAll(".knob").forEach(syncKnob);
     document.querySelectorAll(".stepper").forEach(syncStepper);
     document.querySelectorAll(".bank").forEach(syncBank);
@@ -6110,6 +6088,7 @@ button { touch-action: manipulation; }
   function drawBass() {
     if (!$("bassOpen")) return;
     $("bassOpen").querySelector(".led").classList.toggle("on", bassOn());
+    document.querySelector('.strip[data-strip="bass"] .chhead .led')?.classList.toggle("on", bassOn());
     document.querySelectorAll(".bassdim").forEach(el => el.classList.toggle("dim", !bassOn()));
     if (!$("bassDrawer").open) return;
     const m = state.bassMode, kick = state.bassKick === "on" && m !== "roll";
@@ -7587,17 +7566,21 @@ button { touch-action: manipulation; }
 
   // ---------- view toggle (remembered per browser) ----------
   const VIEW_KEY = "prime-melody-view";
-  function setView(simple) {
-    document.body.classList.toggle("simple", simple);
-    $("viewToggle").textContent = simple ? "Synth view" : "Simple view";
-    try { localStorage.setItem(VIEW_KEY, simple ? "simple" : "synth"); } catch { /* storage blocked: the view just isn't remembered */ }
+  // Three looks: Synth 1 (the panel), Synth 2 (the same panel in black metal) and Simple (a plain list).
+  const VIEWS = ["synth", "synth2", "simple"];
+  function setView(view) {
+    if (!VIEWS.includes(view)) view = "synth";
+    document.body.classList.toggle("simple", view === "simple");
+    document.body.classList.toggle("synth2", view === "synth2");
+    document.querySelectorAll("#viewSwitch [data-view]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.view === view)));
+    try { localStorage.setItem(VIEW_KEY, view); } catch { /* storage blocked: the view just isn't remembered */ }
     sizeKeyboard(); draw();
   }
   function initView() {
     let pref = null;
     try { pref = localStorage.getItem(VIEW_KEY); } catch { /* storage blocked: start in synth view */ }
-    setView(pref === "simple");
-    $("viewToggle").addEventListener("click", () => setView(!document.body.classList.contains("simple")));
+    setView(pref);
+    $("viewSwitch").addEventListener("click", e => { const b = e.target.closest("[data-view]"); if (b) setView(b.dataset.view); });
   }
 
   // ---------- boot ----------
