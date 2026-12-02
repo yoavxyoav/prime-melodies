@@ -6191,8 +6191,10 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
   function b303Step(pos, t, d) {
     if (b303SeqSent) b303Send({ type: "transport", playing: true, bpm: 60 / (4 * d), beat: pos / 4, at: t });
   }
+  // The steps are sent a little ahead of time, so some are still waiting in the 303 when the piece stops: they are
+  // dropped first, or they would start it running again after the stop.
   function b303Stop() {
-    if (b303SeqSent && ctx) b303Send({ type: "transport", playing: false, at: ctx.currentTime });
+    if (b303SeqSent && ctx) { b303Send({ type: "clear" }); b303Send({ type: "transport", playing: false, at: ctx.currentTime }); }
   }
   // Who is in charge of the 303: its own sequencer when it's the engine and the bass is on.
   function b303Sync() {
@@ -6400,12 +6402,11 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
   };
   BUS_SENDS[2] = BUS_SENDS[1].map(([k, on], i) => [["osc1Fx2", "osc2Fx2", "osc3Fx2", "subFx2", "noiseFx2", "drumFx2", "bassFx2", "gmFx2", "beatFx2"][i], on]);
   BUS_SENDS[1].push(["plugSend", () => plugLive()]); BUS_SENDS[2].push(["plugFx2", () => plugLive()]);
-  const busInUse = b => FX_KEYS.some(k => state[fk(k, "Amt", b)] > 0) && BUS_SENDS[b].some(([k, on]) => state[k] > 0 && on());
   function drawFxTabs() {
     document.querySelectorAll("[data-fxtab]").forEach(t => {
       const b = +t.dataset.fxtab;
       t.setAttribute("aria-selected", String(b === fxTabNow));
-      t.querySelector(".led").classList.toggle("on", b === fxTabNow || busInUse(b)); // lit like any pressed button, and while a chain is heard
+      t.querySelector(".led").classList.toggle("on", b === fxTabNow); // lit on the tab that is showing, like any pressed button
     });
     document.querySelectorAll("[data-fxpanel]").forEach(p => { p.hidden = +p.dataset.fxpanel !== fxTabNow; });
   }
