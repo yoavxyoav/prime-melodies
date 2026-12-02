@@ -158,6 +158,12 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
 .fx .srow { grid-template-columns: minmax(0, 1fr); width: 100%; }
 .fx .srow .hw { display: none; }
 .fx select.lcd { font-size: 0.7rem; padding: 4px 2px; }
+.fxgrid[hidden] { display: none; }
+.fxhead { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.fxhead .mlabel { flex: 1 1 auto; min-width: 0; }
+.fxtabs { display: flex; gap: 4px; flex: none; }
+.fxtabs .hw { padding: 3px 8px; font-size: 0.62rem; gap: 5px; }
+.fxtabs [aria-selected="true"] { color: var(--scr-amber); box-shadow: inset 0 0 0 1px var(--scr-amber); }
 .tbtns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .transport .play { font-size: 0.9rem; padding: 9px; }
 .lcdfield { display: grid; gap: 4px; min-width: 0; }
@@ -911,14 +917,28 @@ button { touch-action: manipulation; }
           </div>
         </section>
         <section class="module fx">
-          <h2 class="mlabel">Effects</h2>
-          <div class="fxgrid">
+          <div class="fxhead">
+            <h2 class="mlabel">Effects</h2>
+            <div class="fxtabs" role="tablist" aria-label="Which effects chain the knobs edit">
+              <button type="button" class="hw" role="tab" data-fxtab="1" aria-selected="true" title="FX 1: the chain every channel's FX 1 knob sends to"><span class="led"></span>FX 1</button>
+              <button type="button" class="hw" role="tab" data-fxtab="2" aria-selected="false" title="FX 2: a second chain, fed by every channel's FX 2 knob"><span class="led"></span>FX 2</button>
+            </div>
+          </div>
+          <div class="fxgrid" data-fxpanel="1">
             <div class="fxcol"><div class="stepper" data-for="dlyType" data-label="Delay"></div><div class="knob" data-for="dlyAmt" data-label="AMOUNT"></div><div class="knob dlytdim" data-for="dlyDiv" data-label="TIME"></div></div>
             <div class="fxcol"><div class="stepper" data-for="revType" data-label="Reverb"></div><div class="knob" data-for="revAmt" data-label="AMOUNT"></div><div class="knob" data-for="revPre" data-label="PRE-DELAY"></div></div>
             <div class="fxcol"><div class="stepper" data-for="choType" data-label="Chorus"></div><div class="knob" data-for="choAmt" data-label="AMOUNT"></div><div class="knob" data-for="choRate" data-label="SPEED"></div></div>
             <div class="fxcol"><div class="stepper" data-for="drvType" data-label="Drive"></div><div class="knob" data-for="drvAmt" data-label="AMOUNT"></div></div>
             <div class="fxcol"><div class="stepper" data-for="mfxType" data-label="Mod FX"></div><div class="knob" data-for="mfxAmt" data-label="AMOUNT"></div></div>
             <div class="fxcol"><div class="stepper" data-for="enhType" data-label="Enhance"></div><div class="knob" data-for="enhAmt" data-label="AMOUNT"></div></div>
+          </div>
+          <div class="fxgrid" data-fxpanel="2" hidden>
+            <div class="fxcol"><div class="stepper" data-for="dlyType2" data-label="Delay"></div><div class="knob" data-for="dlyAmt2" data-label="AMOUNT"></div><div class="knob dlytdim2" data-for="dlyDiv2" data-label="TIME"></div></div>
+            <div class="fxcol"><div class="stepper" data-for="revType2" data-label="Reverb"></div><div class="knob" data-for="revAmt2" data-label="AMOUNT"></div><div class="knob" data-for="revPre2" data-label="PRE-DELAY"></div></div>
+            <div class="fxcol"><div class="stepper" data-for="choType2" data-label="Chorus"></div><div class="knob" data-for="choAmt2" data-label="AMOUNT"></div><div class="knob" data-for="choRate2" data-label="SPEED"></div></div>
+            <div class="fxcol"><div class="stepper" data-for="drvType2" data-label="Drive"></div><div class="knob" data-for="drvAmt2" data-label="AMOUNT"></div></div>
+            <div class="fxcol"><div class="stepper" data-for="mfxType2" data-label="Mod FX"></div><div class="knob" data-for="mfxAmt2" data-label="AMOUNT"></div></div>
+            <div class="fxcol"><div class="stepper" data-for="enhType2" data-label="Enhance"></div><div class="knob" data-for="enhAmt2" data-label="AMOUNT"></div></div>
           </div>
         </section>
         </div>
@@ -1349,8 +1369,10 @@ button { touch-action: manipulation; }
       <h3>Mix</h3>
       <label class="lcdfield skipchance" for="beatVol"><span class="mini">Level <output data-for="beatVol"></output></span>
         <input id="beatVol" type="range" min="0" max="100" step="1" value="80"></label>
-      <label class="lcdfield skipchance" for="beatSend"><span class="mini">Effects send <output data-for="beatSend"></output></span>
+      <label class="lcdfield skipchance" for="beatSend"><span class="mini">FX 1 send <output data-for="beatSend"></output></span>
         <input id="beatSend" type="range" min="0" max="100" step="1" value="30"></label>
+      <label class="lcdfield skipchance" for="beatFx2"><span class="mini">FX 2 send <output data-for="beatFx2"></output></span>
+        <input id="beatFx2" type="range" min="0" max="100" step="1" value="0"></label>
 
       <div hidden>
         <select id="beat"><option value="off" data-short="OFF">Off</option><option value="on" data-short="ON">On</option></select>
@@ -1442,7 +1464,7 @@ button { touch-action: manipulation; }
         <div class="knobs"><div class="knob" data-for="bassOct" data-label="OCTAVE"></div></div>
       </div>
       <h3>Mix</h3>
-      <div class="knobs"><div class="knob" data-for="bassVol" data-label="VOL"></div><div class="knob" data-for="bassPan" data-label="PAN"></div><div class="knob" data-for="bassSend" data-label="FX"></div></div>
+      <div class="knobs"><div class="knob" data-for="bassVol" data-label="VOL"></div><div class="knob" data-for="bassPan" data-label="PAN"></div><div class="knob" data-for="bassSend" data-label="FX 1"></div><div class="knob" data-for="bassFx2" data-label="FX 2"></div></div>
       <div hidden>
         <select id="bass"><option value="off" data-short="OFF">Off</option><option value="on" data-short="ON">On</option></select>
         <select id="bassMode"><option value="anchor" data-short="ANCHOR">Anchor: the melody's note each bar</option><option value="root" data-short="ROOT">Root: the scale's home note</option><option value="numbers" data-short="NUMBERS">Numbers: a source of its own</option><option value="roll" data-short="PIANO ROLL">Piano roll: a drawn part</option></select>
@@ -1457,7 +1479,7 @@ button { touch-action: manipulation; }
         <select id="bass3Wave"><option value="saw" data-short="SAW">Sawtooth</option><option value="square" data-short="SQUARE">Square</option></select><input id="bass3Mode" type="range" min="0" max="3" step="1" value="2"><input id="bass3Grp" type="range" min="0" max="6" step="1" value="0"><input id="bass3Mem" type="hidden" value=""><select id="bass3Q"><option value="full" data-short="FULL">Full</option><option value="eco" data-short="ECONOMY">Economy</option></select>
         <input id="bass3Tune" type="range" min="0" max="100" step="1" value="50"><input id="bass3Cut" type="range" min="0" max="100" step="1" value="50"><input id="bass3Res" type="range" min="0" max="100" step="1" value="50"><input id="bass3Env" type="range" min="0" max="100" step="1" value="50"><input id="bass3Dec" type="range" min="0" max="100" step="1" value="50"><input id="bass3Acc" type="range" min="0" max="100" step="1" value="50"><input id="bass3Vol" type="range" min="0" max="100" step="1" value="70">
         <input id="bassOct" type="range" min="-1" max="1" step="1" value="0"><input id="bassSub" type="range" min="0" max="100" step="1" value="40"><input id="bassCut" type="range" min="0" max="100" step="1" value="35"><input id="bassRes" type="range" min="0" max="100" step="1" value="30"><input id="bassEnv" type="range" min="0" max="100" step="1" value="50">
-        <input id="bassDec" type="range" min="30" max="1500" step="10" value="250"><input id="bassGlide" type="range" min="0" max="500" step="5" value="60"><input id="bassDrive" type="range" min="0" max="100" step="1" value="0"><input id="bassVol" type="range" min="0" max="100" step="1" value="80"><input id="bassPan" type="range" min="-100" max="100" step="1" value="0"><input id="bassSend" type="range" min="0" max="100" step="1" value="15">
+        <input id="bassDec" type="range" min="30" max="1500" step="10" value="250"><input id="bassGlide" type="range" min="0" max="500" step="5" value="60"><input id="bassDrive" type="range" min="0" max="100" step="1" value="0"><input id="bassVol" type="range" min="0" max="100" step="1" value="80"><input id="bassPan" type="range" min="-100" max="100" step="1" value="0"><input id="bassSend" type="range" min="0" max="100" step="1" value="15"><input id="bassFx2" type="range" min="0" max="100" step="1" value="0">
       </div>
     </div>
   </dialog>
@@ -1750,13 +1772,13 @@ button { touch-action: manipulation; }
       <p><b>GM drums:</b> instead of a pitched note, each note plays a General MIDI drum or percussion sound, all 47 of them (kick, snares, toms, hi-hats, cymbals, congas, bongos, cowbell, guiro, triangle…), made inside the page. The kit decides which drum each scale note plays; more octaves reach more drums. The envelopes, filter and pitch or cutoff modulators don't apply to drums, but volume, tremolo, pan and the effects do.</p>
       <p><b>Two sequencers:</b> normally one sequencer plays both oscillators. Turn on <b>SEQ 2 FEEDS OSC 2</b> (under the readout) and sequencer 2 plays osc 2 on its own, with its own source, formula, start, scale, mapping, arpeggio, octaves and notes at once, step for step with sequencer 1, which then plays osc 1 (or the drums). SEQ 1 and SEQ 2 choose which one the Sequencer panel edits; tempo and transpose are shared. On the roll, sequencer 2's notes are outlines. A pattern loads into, and saves from, the sequencer being edited; a patch holds both.</p>
       <p><b>Oscillators:</b> Osc 1 and Osc 2 play together, each with its own amp envelope and its own small knobs: <b>VOL</b> (volume), <b>PAN</b> (left to right) and <b>FX</b> (how much of it goes through the effects; 0% skips them). Osc 2 can be shifted by whole semitones (<b>PITCH</b>) and detuned by cents (<b>FINE</b>) for a fatter sound. It also plays over GM drums, so drums and a bass line can come from the same numbers.</p>
-      <p><b>Osc 3</b> adds a third oscillator that plays with osc 1, on osc 1's amp envelope, with its own pitch, fine tune, level, pan and send. Two saws detuned a few cents either side of osc 1 make a thick, wide lead. <b>Sub</b> doubles osc 1 one or two octaves down, on osc 1's envelope, centred and kept out of the effects, for weight in the low end. In a chord only the lowest note gets the sub. <b>Drums</b> are a voice of their own: seq 1's notes become General MIDI drum hits from the chosen kit, with their own level, pan and send, alongside osc 1 (turn osc 1 off for drums alone). <b>GM instrument</b> plays seq 1's notes on a real sampled instrument, any of the 128 General MIDI programs (pianos, organs, guitars, strings, brass, winds, synths, ethnic instruments and sound effects), alongside osc 1; each instrument downloads the first time you pick it (a few MB). The samples are from the <b>Fluid R3 General MIDI SoundFont</b> by Frank Wen (MIT license), as rendered by Benjamin Gleitzman's MIDI.js soundfonts (Creative Commons Attribution 3.0). <b>Noise</b> adds hiss on every step, on osc 1's envelope and through the filter: <b>white</b> is bright, <b>pink</b> is even like rain, <b>brown</b> is a deep rumble like wind. A little on a slow attack sounds like breath; a short burst through the filter envelope sounds like a snare.</p>
+      <p><b>Osc 3</b> adds a third oscillator that plays with osc 1, on osc 1's amp envelope, with its own pitch, fine tune, level, pan and send. Two saws detuned a few cents either side of osc 1 make a thick, wide lead. <b>Sub</b> doubles osc 1 one or two octaves down, on osc 1's envelope, for weight in the low end; it starts centred and kept out of the effects, and has its own pan and sends. In a chord only the lowest note gets the sub. <b>Drums</b> are a voice of their own: seq 1's notes become General MIDI drum hits from the chosen kit, with their own level, pan and send, alongside osc 1 (turn osc 1 off for drums alone). <b>GM instrument</b> plays seq 1's notes on a real sampled instrument, any of the 128 General MIDI programs (pianos, organs, guitars, strings, brass, winds, synths, ethnic instruments and sound effects), alongside osc 1; each instrument downloads the first time you pick it (a few MB). The samples are from the <b>Fluid R3 General MIDI SoundFont</b> by Frank Wen (MIT license), as rendered by Benjamin Gleitzman's MIDI.js soundfonts (Creative Commons Attribution 3.0). <b>Noise</b> adds hiss on every step, on osc 1's envelope and through the filter, with its own pan and sends: <b>white</b> is bright, <b>pink</b> is even like rain, <b>brown</b> is a deep rumble like wind. A little on a slow attack sounds like breath; a short burst through the filter envelope sounds like a snare.</p>
       <p><b>Counterpoint</b> (the button under osc 3) makes osc 3 answer the melody instead of doubling it: osc 3 plays a second line worked out from sequencer 1, note by note, in the same scale, while osc 1 and osc 2 carry on as before (locked or unlocked). <b>Free</b> picks each note by the old rules of counterpoint: move against the melody when possible, prefer 3rds and 6ths, move by small steps, and never run in parallel 5ths or octaves. <b>Parallel</b> stays a fixed distance away, like a harmony part. <b>Contrary</b> is the melody upside down. <b>Oblique</b> holds a note until it clashes, then moves. <b>Canon</b> is the melody itself, 1 to 8 steps later, like a round. Choose above or below, the distance (a 3rd up to an octave, in scale steps) and how often it moves. Turning it on wakes osc 3 if it was off. The counter line follows osc 1's amp envelope, or has its own (Envelope, in the drawer). On the roll the counter line is dashed outlines.</p>
       <p><b>Drum machine</b> (under Sound morph) is a drum track of its own: a step grid like the classic rhythm machines, 14 rows by up to 16 steps, in time with the sequencer but not played by the numbers. Pick one of 21 basic patterns, tap steps on and off, or let Random write a new part for the whole kit or (⚄) for one drum. Six kits: <b>808-style</b>, <b>909-style</b>, <b>CR-78-style</b>, <b>acoustic</b>, <b>lo-fi</b> and <b>minimal</b>. Every sound is made in the browser from oscillators and noise; no recordings of the original machines are used. TR-808, TR-909 and CR-78 are trademarks of Roland Corporation, named only to describe the style; Prime Melodies is not affiliated with or endorsed by Roland. ⤢ Full screen fills the screen with the grid; on a phone, turn it sideways to see all 16 steps.</p>
       <p><b>Filter:</b> every note runs through its own low-pass, high-pass or band-pass filter. Cutoff runs from 40 Hz to 18 kHz, Reso boosts the frequencies right at the cutoff, and Env amount sweeps the cutoff up by as much as 6 octaves, following the filter envelope. With the <b>lock</b> on, filter 1 shapes all three oscillators. Unlock it and osc 2 and osc 3 get filters 2 and 3 (they start as copies of filter 1); <b>1 2 3</b> picks which one the knobs edit. The sub and the noise always use filter 1, and the filter envelope is shared. The <b>drum</b> button sends the drums (the drum voice and the drum machine) through filter 1 too, its envelope restarting on every hit.</p>
       <p><b>Mod 1 and Mod 2</b> are low-frequency oscillators (0.1 to 20 Hz). Point each at pitch (vibrato), filter cutoff (wah and wobble), volume (tremolo) or pan (left-right movement), and set how fast and how deep.</p>
       <p><b>Transpose</b> (in Transport) moves every pitched note up or down: ±1 for a semitone, Oct for twelve. Double-click the number to reset it. Drums don't move.</p>
-      <p><b>Effects</b> run on everything sent to them, in the order drive, mod, chorus, delay, reverb, enhance. <b>Drive:</b> overdrive (warm and smooth, in the spirit of the classic green overdrive pedal), fuzz (thick and buzzy, with the scooped mids of a big fuzz box), octave fuzz (folds the wave over so the octave above rings out), tape saturation (gentle squash and warmth) or bitcrusher (the sound cut into a few coarse steps, like an old sampler). The more drive, the harder it clips; the level stays about the same. <b>Mod FX:</b> phaser (sweeping notches), ring modulator (multiplies the sound by a tone an octave above the key, for bells and metal), robot (the same at 30 Hz, the old TV-robot voice), rotary speaker (the spinning organ cabinet: lows and highs swirl separately) or auto-wah (a filter that snaps open on every step and closes over it). <b>Chorus:</b> chorus, ensemble (three voices, wider) or flanger (a sweeping jet sound); <b>speed</b> sweeps it from a quarter to four times its usual rate. <b>Delay:</b> slapback (one quick echo), echo, ping-pong (echoes bounce left and right) or tape (echoes get darker and wobble). Its <b>Time</b> is a number of steps, so it follows the tempo (1½ steps, a dotted feel, unless you change it), or a fixed number of milliseconds that ignores the tempo; slapback is always 90 ms. <b>Reverb:</b> room, plate, hall or space, from shortest to longest; <b>pre-delay</b> waits up to 250 ms before the reverb starts, so the note stays clear in front of it. <b>Enhance:</b> exciter (adds new harmonics to the highs, for sparkle), bass warmth (adds harmonics above the bass, so it is heard even on small speakers), stereo widener (spreads the mids and highs; the bass stays in the middle) or glue (a gentle bus compressor that pulls the notes together). Amount sets how much of each you hear; 0 turns it off.</p>
+      <p><b>Effects</b> come as two chains, <b>FX 1</b> and <b>FX 2</b>, side by side, each with all six effects and its own settings (the tabs in the Effects panel). Every channel has an FX 1 and an FX 2 knob: how much of it goes through each chain; what is left plays dry. FX 2 is silent until a channel sends to it. Each chain runs in the order drive, mod, chorus, delay, reverb, enhance. <b>Drive:</b> overdrive (warm and smooth, in the spirit of the classic green overdrive pedal), fuzz (thick and buzzy, with the scooped mids of a big fuzz box), octave fuzz (folds the wave over so the octave above rings out), tape saturation (gentle squash and warmth) or bitcrusher (the sound cut into a few coarse steps, like an old sampler). The more drive, the harder it clips; the level stays about the same. <b>Mod FX:</b> phaser (sweeping notches), ring modulator (multiplies the sound by a tone an octave above the key, for bells and metal), robot (the same at 30 Hz, the old TV-robot voice), rotary speaker (the spinning organ cabinet: lows and highs swirl separately) or auto-wah (a filter that snaps open on every step and closes over it). <b>Chorus:</b> chorus, ensemble (three voices, wider) or flanger (a sweeping jet sound); <b>speed</b> sweeps it from a quarter to four times its usual rate. <b>Delay:</b> slapback (one quick echo), echo, ping-pong (echoes bounce left and right) or tape (echoes get darker and wobble). Its <b>Time</b> is a number of steps, so it follows the tempo (1½ steps, a dotted feel, unless you change it), or a fixed number of milliseconds that ignores the tempo; slapback is always 90 ms. <b>Reverb:</b> room, plate, hall or space, from shortest to longest; <b>pre-delay</b> waits up to 250 ms before the reverb starts, so the note stays clear in front of it. <b>Enhance:</b> exciter (adds new harmonics to the highs, for sparkle), bass warmth (adds harmonics above the bass, so it is heard even on small speakers), stereo widener (spreads the mids and highs; the bass stays in the middle) or glue (a gentle bus compressor that pulls the notes together). Amount sets how much of each you hear; 0 turns it off.</p>
       <h3>Sounds, patterns and patches</h3>
       <p>A <b>sound</b> is how it sounds: oscillator, envelopes, filter, modulators and effects. A <b>pattern</b> is the maths: source (and your formula), start, scale, mapping, arpeggio, octaves, notes at once, tempo and transpose. A <b>patch</b> is the whole board, sound and pattern together (and volume). Mix any sound with any pattern. Pick from a list or step with ◀ ▶; + saves what you have now under a name, and ✕ deletes one of yours (click it twice). <b>Randomize</b>, next to Patch, rolls a whole new board (it keeps your volume); it is not the same as Random f(n), which only invents a formula. <b>Undo</b> (or ⌘Z / Ctrl+Z) steps back through your changes, a knob drag counting as one. <b>Skip beat</b> (in Transport) drops steps by chance, by a repeating random rhythm, or every Xth and Yth step, either leaving a gap or cutting them out. <b>Settings</b> picks the audio output, syncs with Ableton Live over MIDI clock, and exports or imports your saved sounds, patterns and patches as a file. <b>Share</b> makes a link that carries the whole board, so whoever opens it hears exactly what you hear. Change a knob after loading and the name shows "edited". Saved items live in this browser only.</p>
       <h3>Controls</h3>
@@ -1964,6 +1986,14 @@ button { touch-action: manipulation; }
     dlyType: "echo", dlyAmt: 0, dlyDiv: "s1.5", revType: "hall", revAmt: 0, revPre: 0, choType: "chorus", choAmt: 0, choRate: 50,
     drvType: "overdrive", drvAmt: 0, mfxType: "phaser", mfxAmt: 0, enhType: "exciter", enhAmt: 0,
   };
+  // FX 2: a second effects chain, parallel to the first, with the same six effects. Its keys are FX 1's with a 2 on the
+  // end (revAmt2, dlyDiv2…). Every channel has a send to it (<channel>Fx2), all at 0, so FX 2 is silent until used.
+  Object.assign(state, { dlyType2: "echo", dlyAmt2: 0, dlyDiv2: "s1.5", revType2: "hall", revAmt2: 0, revPre2: 0, choType2: "chorus", choAmt2: 0, choRate2: 50,
+    drvType2: "overdrive", drvAmt2: 0, mfxType2: "phaser", mfxAmt2: 0, enhType2: "exciter", enhAmt2: 0,
+    osc1Fx2: 0, osc2Fx2: 0, osc3Fx2: 0, subFx2: 0, noiseFx2: 0, drumFx2: 0, gmFx2: 0 });
+  // The sub and the noise have their own pan and FX 1 send. The sub's defaults are how it always played (centred, dry).
+  // mixVer marks a board saved since then: saves without it get their noise from osc 1's pan and send (see legacyMix).
+  Object.assign(state, { subPan: 0, subSend: 0, noisePan: 0, noiseSend: 100, mixVer: 0 });
   // Skip beat: which steps to drop, and whether a dropped step leaves a gap (silent) or is cut from the reel.
   // Each sequencer has its own. skipPat is the tappable rhythm: one character per step, "x" skips, "." plays.
   Object.assign(state, { skipMode: "silent", skipProb: 0, skipPat: "........", skipX: 0, skipY: 0, skipGold: "off" });
@@ -2020,7 +2050,7 @@ button { touch-action: manipulation; }
     prLen: 32, prRate: "2" });
   Object.assign(state, { bass: "off", bassMode: "anchor", bassPre: "pulse", bassPat: bassPack(BASS_PRESETS.pulse[2]), bassRate: "2", bassKick: "off", bassSrc: "fib",
     bassRoll: "", bassRollLen: 32, bassWave: "sawtooth", bassOct: 0, bassSub: 40, bassCut: 35, bassRes: 30, bassEnv: 50, bassDec: 250, bassGlide: 60, bassDrive: 0,
-    bassVol: 80, bassPan: 0, bassSend: 15 });
+    bassVol: 80, bassPan: 0, bassSend: 15, bassFx2: 0 });
   // bassEngine picks the sound: "synth" (the bass voice here) or "303", the DW-303 circuit model in dw303.js (its own
   // file, under its own licence), loaded the first time it is picked. Its knobs are panel rotations, 0-100.
   Object.assign(state, { bassEngine: "synth", bass3Tune: 50, bass3Cut: 50, bass3Res: 50, bass3Env: 50, bass3Dec: 50, bass3Acc: 50, bass3Wave: "saw", bass3Vol: 70, bass3Q: "full", bass3Mode: 2, bass3Grp: 0, bass3Mem: "" });
@@ -2066,9 +2096,10 @@ button { touch-action: manipulation; }
   }
   // Drum machine: beat on/off, the pattern it came from (or "custom"), the grid, how many steps loop, drum steps per
   // sequencer step, swing (0-100: how late the off steps come), and its own level and effects send.
-  Object.assign(state, { beat: "off", beatPre: "rock", beatPat: beatPack(BEAT_PRESETS.rock[3]), beatLen: 16, beatRate: "2", beatSwing: 0, beatVol: 80, beatSend: 30, beatKit: "808" });
+  Object.assign(state, { beat: "off", beatPre: "rock", beatPat: beatPack(BEAT_PRESETS.rock[3]), beatLen: 16, beatRate: "2", beatSwing: 0, beatVol: 80, beatSend: 30, beatFx2: 0, beatKit: "808" });
   const DEFAULTS = Object.freeze({ ...state }); // a patch only needs the keys it changes
   const KEYS = Object.keys(state);
+  state.mixVer = 1; // the board is always current; DEFAULTS keeps 0, so every save and link carries the 1
 
   // Knob/slider values are 0-100 where the real quantity is logarithmic.
   const cutoffHz = v => 40 * Math.pow(450, v / 100);  // 40 Hz .. 18 kHz
@@ -2096,6 +2127,10 @@ button { touch-action: manipulation; }
     f2amt: v => `${(v * 0.06).toFixed(1)} OCT`, f3amt: v => `${(v * 0.06).toFixed(1)} OCT`,
     cpAtk: ms, cpDec: ms, cpSus: pct, cpRel: ms,
   };
+  { const pan = FMT.pan1; // FX 2 reads like FX 1; the new sends are percentages, the new pans read L/C/R
+    ["dly", "rev", "cho", "drv", "mfx", "enh"].forEach(k => { FMT[k + "Amt2"] = pct; });
+    Object.assign(FMT, { revPre2: ms, choRate2: FMT.choRate, subPan: pan, noisePan: pan, subSend: pct, noiseSend: pct });
+    ["osc1", "osc2", "osc3", "sub", "noise", "drum", "gm", "bass", "beat"].forEach(c => { FMT[c + "Fx2"] = pct; }); }
 
   // Every setting, in the order the simple view lists them. [value, text, short text for the panel]
   // What a modulator can move. The first group moves the sound continuously; the last group is read once per note.
@@ -2111,13 +2146,33 @@ button { touch-action: manipulation; }
     ["volume", "Volume (tremolo)", "VOLUME"],
     ["pan", "Pan", "PAN"],
     ["spread", "Stereo spread (the oscillators swap sides)", "SPREAD"],
-    ["dlyAmt", "Delay amount", "DELAY AMT"],
-    ["dlyTime", "Delay time (tape warble)", "DELAY TIME"],
-    ["revAmt", "Reverb amount", "REVERB AMT"],
-    ["choAmt", "Chorus amount", "CHORUS AMT"],
-    ["drvAmt", "Drive amount (fades the drive in and out)", "DRIVE AMT"],
-    ["mfxAmt", "Mod effect amount (fades it in and out)", "MOD FX AMT"],
-    ["enhAmt", "Enhancer amount (fades it in and out)", "ENHANCE AMT"],
+    ["dlyAmt", "FX 1 delay amount", "FX1 DELAY AMT"],
+    ["dlyTime", "FX 1 delay time (tape warble)", "FX1 DELAY TIME"],
+    ["revAmt", "FX 1 reverb amount", "FX1 REVERB AMT"],
+    ["choAmt", "FX 1 chorus amount", "FX1 CHORUS AMT"],
+    ["drvAmt", "FX 1 drive amount (fades the drive in and out)", "FX1 DRIVE AMT"],
+    ["mfxAmt", "FX 1 mod effect amount (fades it in and out)", "FX1 MOD FX AMT"],
+    ["enhAmt", "FX 1 enhancer amount (fades it in and out)", "FX1 ENHANCE AMT"],
+    ["dlyAmt2", "FX 2 delay amount", "FX2 DELAY AMT"],
+    ["dlyTime2", "FX 2 delay time (tape warble)", "FX2 DELAY TIME"],
+    ["revAmt2", "FX 2 reverb amount", "FX2 REVERB AMT"],
+    ["choAmt2", "FX 2 chorus amount", "FX2 CHORUS AMT"],
+    ["drvAmt2", "FX 2 drive amount (fades the drive in and out)", "FX2 DRIVE AMT"],
+    ["mfxAmt2", "FX 2 mod effect amount (fades it in and out)", "FX2 MOD FX AMT"],
+    ["enhAmt2", "FX 2 enhancer amount (fades it in and out)", "FX2 ENHANCE AMT"],
+    ["subPan", "Sub pan", "SUB PAN"],
+    ["subSend", "Sub FX 1 send", "SUB FX1 SEND"],
+    ["subFx2", "Sub FX 2 send", "SUB FX2 SEND"],
+    ["noisePan", "Noise pan", "NOISE PAN"],
+    ["noiseSend", "Noise FX 1 send", "NOISE FX1 SEND"],
+    ["noiseFx2", "Noise FX 2 send", "NOISE FX2 SEND"],
+    ["osc1Fx2", "Osc 1 FX 2 send", "OSC1 FX2 SEND"],
+    ["osc2Fx2", "Osc 2 FX 2 send", "OSC2 FX2 SEND"],
+    ["osc3Fx2", "Osc 3 FX 2 send", "OSC3 FX2 SEND"],
+    ["drumFx2", "Drums FX 2 send", "DRUMS FX2 SEND"],
+    ["bassFx2", "Bass FX 2 send", "BASS FX2 SEND"],
+    ["gmFx2", "Instrument FX 2 send", "INSTR FX2 SEND"],
+    ["beatFx2", "Drum machine FX 2 send", "DRUM MACH FX2 SEND"],
     ["tempo", "Tempo (speeds up and slows down)", "TEMPO"],
     ["gate", "Note length, per note", "NOTE LENGTH"],
     ["velocity", "Velocity: how hard each note hits", "VELOCITY"],
@@ -2128,10 +2183,15 @@ button { touch-action: manipulation; }
   const MOD2_TARGETS = [...MOD_TARGETS, ["rate1", "Mod 1 rate", "MOD 1 RATE"]];
   // A modulator can aim at several targets at once: l1dest holds them comma-separated ("pitch,cutoff"), or "off".
   const MOD_GROUPS = [["Pitch and tone", ["pitch", "pitch1", "pitch2", "cutoff", "res"]], ["Level and space", ["volume", "mix", "level2", "pan", "spread"]],
-    ["Effects", ["dlyAmt", "dlyTime", "revAmt", "choAmt", "drvAmt", "mfxAmt", "enhAmt"]], ["Per note", ["tempo", "gate", "velocity", "decay", "famt"]], ["The other modulator", ["rate1"]]];
+    ["FX 1", ["dlyAmt", "dlyTime", "revAmt", "choAmt", "drvAmt", "mfxAmt", "enhAmt"]], ["FX 2", ["dlyAmt2", "dlyTime2", "revAmt2", "choAmt2", "drvAmt2", "mfxAmt2", "enhAmt2"]],
+    ["Sends and pans", ["subPan", "subSend", "subFx2", "noisePan", "noiseSend", "noiseFx2", "osc1Fx2", "osc2Fx2", "osc3Fx2", "drumFx2", "bassFx2", "gmFx2", "beatFx2"]], ["Per note", ["tempo", "gate", "velocity", "decay", "famt"]], ["The other modulator", ["rate1"]]];
   const MOD_CHIP = { pitch: "Pitch (both)", pitch1: "Osc 1 pitch", pitch2: "Osc 2 pitch", cutoff: "Cutoff", res: "Resonance", volume: "Volume",
-    mix: "Osc 1 ↔ 2 mix", level2: "Osc 2 level", pan: "Pan", spread: "Stereo spread", dlyAmt: "Delay amount", dlyTime: "Delay time",
-    revAmt: "Reverb amount", choAmt: "Chorus amount", drvAmt: "Drive amount", mfxAmt: "Mod FX amount", enhAmt: "Enhance amount", tempo: "Tempo", gate: "Note length", velocity: "Velocity", decay: "Decay", famt: "Filter env", rate1: "Mod 1 rate" };
+    mix: "Osc 1 ↔ 2 mix", level2: "Osc 2 level", pan: "Pan", spread: "Stereo spread", dlyAmt: "FX 1 delay amount", dlyTime: "FX 1 delay time",
+    revAmt: "FX 1 reverb amount", choAmt: "FX 1 chorus amount", drvAmt: "FX 1 drive amount", mfxAmt: "FX 1 mod FX amount", enhAmt: "FX 1 enhance amount",
+    dlyAmt2: "FX 2 delay amount", dlyTime2: "FX 2 delay time", revAmt2: "FX 2 reverb amount", choAmt2: "FX 2 chorus amount", drvAmt2: "FX 2 drive amount",
+    mfxAmt2: "FX 2 mod FX amount", enhAmt2: "FX 2 enhance amount", subPan: "Sub pan", subSend: "Sub FX 1 send", subFx2: "Sub FX 2 send",
+    noisePan: "Noise pan", noiseSend: "Noise FX 1 send", noiseFx2: "Noise FX 2 send", osc1Fx2: "Osc 1 FX 2 send", osc2Fx2: "Osc 2 FX 2 send",
+    osc3Fx2: "Osc 3 FX 2 send", drumFx2: "Drums FX 2 send", bassFx2: "Bass FX 2 send", gmFx2: "Instrument FX 2 send", beatFx2: "Drum machine FX 2 send", tempo: "Tempo", gate: "Note length", velocity: "Velocity", decay: "Decay", famt: "Filter env", rate1: "Mod 1 rate" };
   const MOD_INFO = Object.fromEntries(MOD2_TARGETS.map(([v, t, sh]) => [v, { t, sh, chip: MOD_CHIP[v] }]));
   const targetsFor = i => (i === 1 ? MOD2_TARGETS : MOD_TARGETS).map(o => o[0]).filter(v => v !== "off");
   const cleanDests = (v, i) => {
@@ -2162,16 +2222,19 @@ button { touch-action: manipulation; }
     { id: "drums", label: "Drums (General MIDI, played by seq 1)", options: [["off", "Off", "OFF"], ["on", "On", "ON"]] },
     { id: "drumVol", label: "Drums volume", range: [0, 100, 1] },
     { id: "drumPan", label: "Drums pan", range: [-100, 100, 1] },
-    { id: "drumSend", label: "Drums effects send", range: [0, 100, 1] },
+    { id: "drumSend", label: "Drums FX 1 send", range: [0, 100, 1] },
+    { id: "drumFx2", label: "Drums FX 2 send", range: [0, 100, 1] },
     { id: "gm", label: "General MIDI instrument (sampled, played by seq 1)", options: [["off", "Off", "OFF"], ["on", "On", "ON"]] },
     { id: "gmInst", label: "Instrument (General MIDI program)", options: [["acoustic_grand_piano", "1 Acoustic grand piano", "ACOUSTIC GRAND PIANO"], ["bright_acoustic_piano", "2 Bright acoustic piano", "BRIGHT ACOUSTIC PIANO"], ["electric_grand_piano", "3 Electric grand piano", "ELECTRIC GRAND PIANO"], ["honkytonk_piano", "4 Honky-tonk piano", "HONKY-TONK PIANO"], ["electric_piano_1", "5 Electric piano 1", "ELECTRIC PIANO 1"], ["electric_piano_2", "6 Electric piano 2", "ELECTRIC PIANO 2"], ["harpsichord", "7 Harpsichord", "HARPSICHORD"], ["clavinet", "8 Clavinet", "CLAVINET"], ["celesta", "9 Celesta", "CELESTA"], ["glockenspiel", "10 Glockenspiel", "GLOCKENSPIEL"], ["music_box", "11 Music box", "MUSIC BOX"], ["vibraphone", "12 Vibraphone", "VIBRAPHONE"], ["marimba", "13 Marimba", "MARIMBA"], ["xylophone", "14 Xylophone", "XYLOPHONE"], ["tubular_bells", "15 Tubular bells", "TUBULAR BELLS"], ["dulcimer", "16 Dulcimer", "DULCIMER"], ["drawbar_organ", "17 Drawbar organ", "DRAWBAR ORGAN"], ["percussive_organ", "18 Percussive organ", "PERCUSSIVE ORGAN"], ["rock_organ", "19 Rock organ", "ROCK ORGAN"], ["church_organ", "20 Church organ", "CHURCH ORGAN"], ["reed_organ", "21 Reed organ", "REED ORGAN"], ["accordion", "22 Accordion", "ACCORDION"], ["harmonica", "23 Harmonica", "HARMONICA"], ["tango_accordion", "24 Tango accordion", "TANGO ACCORDION"], ["acoustic_guitar_nylon", "25 Acoustic guitar nylon", "ACOUSTIC GUITAR NYLON"], ["acoustic_guitar_steel", "26 Acoustic guitar steel", "ACOUSTIC GUITAR STEEL"], ["electric_guitar_jazz", "27 Electric guitar jazz", "ELECTRIC GUITAR JAZZ"], ["electric_guitar_clean", "28 Electric guitar clean", "ELECTRIC GUITAR CLEAN"], ["electric_guitar_muted", "29 Electric guitar muted", "ELECTRIC GUITAR MUTED"], ["overdriven_guitar", "30 Overdriven guitar", "OVERDRIVEN GUITAR"], ["distortion_guitar", "31 Distortion guitar", "DISTORTION GUITAR"], ["guitar_harmonics", "32 Guitar harmonics", "GUITAR HARMONICS"], ["acoustic_bass", "33 Acoustic bass", "ACOUSTIC BASS"], ["electric_bass_finger", "34 Electric bass finger", "ELECTRIC BASS FINGER"], ["electric_bass_pick", "35 Electric bass pick", "ELECTRIC BASS PICK"], ["fretless_bass", "36 Fretless bass", "FRETLESS BASS"], ["slap_bass_1", "37 Slap bass 1", "SLAP BASS 1"], ["slap_bass_2", "38 Slap bass 2", "SLAP BASS 2"], ["synth_bass_1", "39 Synth bass 1", "SYNTH BASS 1"], ["synth_bass_2", "40 Synth bass 2", "SYNTH BASS 2"], ["violin", "41 Violin", "VIOLIN"], ["viola", "42 Viola", "VIOLA"], ["cello", "43 Cello", "CELLO"], ["contrabass", "44 Contrabass", "CONTRABASS"], ["tremolo_strings", "45 Tremolo strings", "TREMOLO STRINGS"], ["pizzicato_strings", "46 Pizzicato strings", "PIZZICATO STRINGS"], ["orchestral_harp", "47 Orchestral harp", "ORCHESTRAL HARP"], ["timpani", "48 Timpani", "TIMPANI"], ["string_ensemble_1", "49 String ensemble 1", "STRING ENSEMBLE 1"], ["string_ensemble_2", "50 String ensemble 2", "STRING ENSEMBLE 2"], ["synth_strings_1", "51 Synth strings 1", "SYNTH STRINGS 1"], ["synth_strings_2", "52 Synth strings 2", "SYNTH STRINGS 2"], ["choir_aahs", "53 Choir aahs", "CHOIR AAHS"], ["voice_oohs", "54 Voice oohs", "VOICE OOHS"], ["synth_choir", "55 Synth choir", "SYNTH CHOIR"], ["orchestra_hit", "56 Orchestra hit", "ORCHESTRA HIT"], ["trumpet", "57 Trumpet", "TRUMPET"], ["trombone", "58 Trombone", "TROMBONE"], ["tuba", "59 Tuba", "TUBA"], ["muted_trumpet", "60 Muted trumpet", "MUTED TRUMPET"], ["french_horn", "61 French horn", "FRENCH HORN"], ["brass_section", "62 Brass section", "BRASS SECTION"], ["synth_brass_1", "63 Synth brass 1", "SYNTH BRASS 1"], ["synth_brass_2", "64 Synth brass 2", "SYNTH BRASS 2"], ["soprano_sax", "65 Soprano sax", "SOPRANO SAX"], ["alto_sax", "66 Alto sax", "ALTO SAX"], ["tenor_sax", "67 Tenor sax", "TENOR SAX"], ["baritone_sax", "68 Baritone sax", "BARITONE SAX"], ["oboe", "69 Oboe", "OBOE"], ["english_horn", "70 English horn", "ENGLISH HORN"], ["bassoon", "71 Bassoon", "BASSOON"], ["clarinet", "72 Clarinet", "CLARINET"], ["piccolo", "73 Piccolo", "PICCOLO"], ["flute", "74 Flute", "FLUTE"], ["recorder", "75 Recorder", "RECORDER"], ["pan_flute", "76 Pan flute", "PAN FLUTE"], ["blown_bottle", "77 Blown bottle", "BLOWN BOTTLE"], ["shakuhachi", "78 Shakuhachi", "SHAKUHACHI"], ["whistle", "79 Whistle", "WHISTLE"], ["ocarina", "80 Ocarina", "OCARINA"], ["lead_1_square", "81 Lead 1 square", "LEAD 1 SQUARE"], ["lead_2_sawtooth", "82 Lead 2 sawtooth", "LEAD 2 SAWTOOTH"], ["lead_3_calliope", "83 Lead 3 calliope", "LEAD 3 CALLIOPE"], ["lead_4_chiff", "84 Lead 4 chiff", "LEAD 4 CHIFF"], ["lead_5_charang", "85 Lead 5 charang", "LEAD 5 CHARANG"], ["lead_6_voice", "86 Lead 6 voice", "LEAD 6 VOICE"], ["lead_7_fifths", "87 Lead 7 fifths", "LEAD 7 FIFTHS"], ["lead_8_bass__lead", "88 Lead 8 bass  lead", "LEAD 8 BASS  LEAD"], ["pad_1_new_age", "89 Pad 1 new age", "PAD 1 NEW AGE"], ["pad_2_warm", "90 Pad 2 warm", "PAD 2 WARM"], ["pad_3_polysynth", "91 Pad 3 polysynth", "PAD 3 POLYSYNTH"], ["pad_4_choir", "92 Pad 4 choir", "PAD 4 CHOIR"], ["pad_5_bowed", "93 Pad 5 bowed", "PAD 5 BOWED"], ["pad_6_metallic", "94 Pad 6 metallic", "PAD 6 METALLIC"], ["pad_7_halo", "95 Pad 7 halo", "PAD 7 HALO"], ["pad_8_sweep", "96 Pad 8 sweep", "PAD 8 SWEEP"], ["fx_1_rain", "97 FX 1 rain", "FX 1 RAIN"], ["fx_2_soundtrack", "98 FX 2 soundtrack", "FX 2 SOUNDTRACK"], ["fx_3_crystal", "99 FX 3 crystal", "FX 3 CRYSTAL"], ["fx_4_atmosphere", "100 FX 4 atmosphere", "FX 4 ATMOSPHERE"], ["fx_5_brightness", "101 FX 5 brightness", "FX 5 BRIGHTNESS"], ["fx_6_goblins", "102 FX 6 goblins", "FX 6 GOBLINS"], ["fx_7_echoes", "103 FX 7 echoes", "FX 7 ECHOES"], ["fx_8_scifi", "104 FX 8 scifi", "FX 8 SCIFI"], ["sitar", "105 Sitar", "SITAR"], ["banjo", "106 Banjo", "BANJO"], ["shamisen", "107 Shamisen", "SHAMISEN"], ["koto", "108 Koto", "KOTO"], ["kalimba", "109 Kalimba", "KALIMBA"], ["bagpipe", "110 Bagpipe", "BAGPIPE"], ["fiddle", "111 Fiddle", "FIDDLE"], ["shanai", "112 Shanai", "SHANAI"], ["tinkle_bell", "113 Tinkle bell", "TINKLE BELL"], ["agogo", "114 Agogo", "AGOGO"], ["steel_drums", "115 Steel drums", "STEEL DRUMS"], ["woodblock", "116 Woodblock", "WOODBLOCK"], ["taiko_drum", "117 Taiko drum", "TAIKO DRUM"], ["melodic_tom", "118 Melodic tom", "MELODIC TOM"], ["synth_drum", "119 Synth drum", "SYNTH DRUM"], ["reverse_cymbal", "120 Reverse cymbal", "REVERSE CYMBAL"], ["guitar_fret_noise", "121 Guitar fret noise", "GUITAR FRET NOISE"], ["breath_noise", "122 Breath noise", "BREATH NOISE"], ["seashore", "123 Seashore", "SEASHORE"], ["bird_tweet", "124 Bird tweet", "BIRD TWEET"], ["telephone_ring", "125 Telephone ring", "TELEPHONE RING"], ["helicopter", "126 Helicopter", "HELICOPTER"], ["applause", "127 Applause", "APPLAUSE"], ["gunshot", "128 Gunshot", "GUNSHOT"]] },
     { id: "gmVol", label: "Instrument volume", range: [0, 100, 1] },
     { id: "gmPan", label: "Instrument pan", range: [-100, 100, 1] },
-    { id: "gmSend", label: "Instrument effects send", range: [0, 100, 1] },
+    { id: "gmSend", label: "Instrument FX 1 send", range: [0, 100, 1] },
+    { id: "gmFx2", label: "Instrument FX 2 send", range: [0, 100, 1] },
     { id: "kit", label: "Drum kit", options: [["standard", "Standard kit", "STANDARD"], ["electronic", "Electronic kit", "ELECTRONIC"], ["latin", "Latin percussion", "LATIN"], ["hand", "Hand percussion", "HAND PERC"], ["cymbals", "Cymbals and metal", "CYMBALS"], ["full", "Full GM map (35–81)", "FULL GM"]] },
     { id: "vol1", label: "Osc 1 volume", range: [0, 100, 1] },
     { id: "pan1", label: "Osc 1 pan", range: [-100, 100, 1] },
-    { id: "send1", label: "Osc 1 effects send", range: [0, 100, 1] },
+    { id: "send1", label: "Osc 1 FX 1 send", range: [0, 100, 1] },
+    { id: "osc1Fx2", label: "Osc 1 FX 2 send", range: [0, 100, 1] },
     { id: "atk", label: "Attack", range: [0, 1000, 5] },
     { id: "dec", label: "Decay", range: [0, 1500, 10] },
     { id: "sus", label: "Sustain", range: [0, 100, 1] },
@@ -2182,7 +2245,8 @@ button { touch-action: manipulation; }
     { id: "fine2", label: "Osc 2 fine tune", range: [-50, 50, 1] },
     { id: "vol2", label: "Osc 2 volume", range: [0, 100, 1] },
     { id: "pan2", label: "Osc 2 pan", range: [-100, 100, 1] },
-    { id: "send2", label: "Osc 2 effects send", range: [0, 100, 1] },
+    { id: "send2", label: "Osc 2 FX 1 send", range: [0, 100, 1] },
+    { id: "osc2Fx2", label: "Osc 2 FX 2 send", range: [0, 100, 1] },
     { id: "a2atk", label: "Osc 2 attack", range: [0, 1000, 5] },
     { id: "a2dec", label: "Osc 2 decay", range: [0, 1500, 10] },
     { id: "a2sus", label: "Osc 2 sustain", range: [0, 100, 1] },
@@ -2193,12 +2257,19 @@ button { touch-action: manipulation; }
     { id: "fine3", label: "Osc 3 fine tune", range: [-50, 50, 1] },
     { id: "vol3", label: "Osc 3 volume", range: [0, 100, 1] },
     { id: "pan3", label: "Osc 3 pan", range: [-100, 100, 1] },
-    { id: "send3", label: "Osc 3 effects send", range: [0, 100, 1] },
+    { id: "send3", label: "Osc 3 FX 1 send", range: [0, 100, 1] },
+    { id: "osc3Fx2", label: "Osc 3 FX 2 send", range: [0, 100, 1] },
     { id: "sub", label: "Sub oscillator", options: [["off", "Off", "OFF"], ["1", "One octave down", "−1 OCT"], ["2", "Two octaves down", "−2 OCT"]] },
     { id: "subWave", label: "Sub waveform", options: [["sine", "Pure (sine)", "SIN"], ["triangle", "Soft (triangle)", "TRI"], ["square", "Hollow (square)", "SQR"]] },
     { id: "subVol", label: "Sub volume", range: [0, 100, 1] },
+    { id: "subPan", label: "Sub pan", range: [-100, 100, 1] },
+    { id: "subSend", label: "Sub FX 1 send", range: [0, 100, 1] },
+    { id: "subFx2", label: "Sub FX 2 send", range: [0, 100, 1] },
     { id: "noise", label: "Noise", options: [["off", "Off", "OFF"], ["white", "White (bright hiss)", "WHITE"], ["pink", "Pink (even, like rain)", "PINK"], ["brown", "Brown (deep rumble, like wind)", "BROWN"]] },
     { id: "noiseVol", label: "Noise volume", range: [0, 100, 1] },
+    { id: "noisePan", label: "Noise pan", range: [-100, 100, 1] },
+    { id: "noiseSend", label: "Noise FX 1 send", range: [0, 100, 1] },
+    { id: "noiseFx2", label: "Noise FX 2 send", range: [0, 100, 1] },
     { group: "Counterpoint (osc 3 answers the melody)" },
     { id: "cp", label: "Counterpoint", options: [["off", "Off", "OFF"], ["on", "On", "ON"]] },
     { id: "cpMode", label: "Style", options: [["free", "Free: follows the rules of counterpoint", "FREE"], ["parallel", "Parallel: always the same interval away", "PARALLEL"], ["contrary", "Contrary: a mirror image of the melody", "CONTRARY"], ["oblique", "Oblique: holds still until it clashes", "OBLIQUE"], ["canon", "Canon: the melody again, a few steps later", "CANON"]] },
@@ -2240,7 +2311,7 @@ button { touch-action: manipulation; }
     { id: "l2shape", label: "Mod 2 shape", options: MOD_SHAPES },
     { id: "l2rate", label: "Mod 2 rate", range: [0, 100, 1] },
     { id: "l2depth", label: "Mod 2 depth", range: [0, 100, 1] },
-    { group: "Effects" },
+    { group: "Effects · FX 1" },
     { id: "dlyType", label: "Delay type", options: [["slap", "Slapback", "SLAP"], ["echo", "Echo", "ECHO"], ["pingpong", "Ping-pong", "PING-PONG"], ["tape", "Tape echo", "TAPE"]] },
     { id: "dlyAmt", label: "Delay amount", range: [0, 100, 1] },
     { id: "dlyDiv", label: "Delay time: in steps (follows the tempo) or in milliseconds", options: [["s0.5", "Half a step", "\u00bd STEP"], ["s1", "1 step", "1 STEP"], ["s1.5", "1\u00bd steps (dotted)", "1\u00bd STEPS"], ["s2", "2 steps", "2 STEPS"], ["s3", "3 steps", "3 STEPS"], ["s4", "4 steps", "4 STEPS"], ["m80", "80 ms", "80 MS"], ["m150", "150 ms", "150 MS"], ["m250", "250 ms", "250 MS"], ["m400", "400 ms", "400 MS"], ["m600", "600 ms", "600 MS"], ["m900", "900 ms", "900 MS"]] },
@@ -2256,7 +2327,11 @@ button { touch-action: manipulation; }
     { id: "mfxAmt", label: "Mod effect amount", range: [0, 100, 1] },
     { id: "enhType", label: "Enhancer", options: [["exciter", "Exciter (sparkle on top)", "EXCITER"], ["warmth", "Bass warmth (harmonics below)", "WARMTH"], ["wide", "Stereo widener", "WIDE"], ["glue", "Glue compressor", "GLUE"]] },
     { id: "enhAmt", label: "Enhancer amount", range: [0, 100, 1] },
+    { group: "Effects · FX 2 (a second chain; each channel's FX 2 send feeds it)" },
   ];
+  // FX 2's controls are FX 1's, each key and label with a 2 on it.
+  { const at = CONTROLS.findIndex(c => c.id === "dlyType"), fx2 = CONTROLS.slice(at, at + 15).map(c => ({ ...c, id: c.id + "2", label: "FX 2 " + c.label[0].toLowerCase() + c.label.slice(1) }));
+    CONTROLS.push(...fx2); }
   function buildControls() {
     const grid = $("sgrid");
     CONTROLS.forEach(c => {
@@ -2793,7 +2868,7 @@ button { touch-action: manipulation; }
 
   // ---------- audio: voice = osc -> filter -> amp; master -> tremolo -> pan -> chorus -> delay -> reverb -> out; two LFOs ----------
   let ctx = null, master = null, trem = null, panner = null, timer = null, nextTime = 0, stream = null, stream2 = null;
-  let fxIn = null, dryIn = null; // each oscillator splits between these: through the effects, or around them
+  let fxIn = null, dryIn = null, fxIn2 = null; // each channel splits between these: through FX 1, around both chains, through FX 2
   let playing = false, preview = true;
   const queue = [], history = [], lfos = [];
   let current = null;
@@ -2802,7 +2877,12 @@ button { touch-action: manipulation; }
   const lfoKey = (i, k) => state[`l${i + 1}${k}`];
   // How far each LFO swings its target: cents for pitch and cutoff, dB for resonance, gain for levels, -1..1 for pan,
   // seconds for delay time, Hz for Mod 1's rate. Per-note targets have no audio link, so they swing nothing here.
-  const GAIN_TARGETS = ["volume", "mix", "level2", "dlyAmt", "revAmt", "choAmt", "drvAmt", "mfxAmt", "enhAmt"];
+  // The send targets move one channel's send to FX 1 or FX 2 (smods), between silent and where its knob is.
+  const SEND_TARGETS = ["subSend", "subFx2", "noiseSend", "noiseFx2", "osc1Fx2", "osc2Fx2", "osc3Fx2", "drumFx2", "bassFx2", "gmFx2", "beatFx2"];
+  const GAIN_TARGETS = ["volume", "mix", "level2", "dlyAmt", "revAmt", "choAmt", "drvAmt", "mfxAmt", "enhAmt",
+    "dlyAmt2", "revAmt2", "choAmt2", "drvAmt2", "mfxAmt2", "enhAmt2", ...SEND_TARGETS];
+  // An effects target names its effect, what it moves and its chain: "revAmt2" is FX 2's reverb amount.
+  const fxTarget = dest => { const m = /^(drv|mfx|cho|dly|rev|enh)(Amt|Time)(2?)$/.exec(dest); return m && { k: m[1], what: m[2], b: m[3] ? 2 : 1 }; };
   // Drive, mod FX and enhance can replace the clean sound outright, so turning only their wet level down could leave
   // silence. A modulator crossfades them instead: the whole effect (wm) against a clean copy around it (byp).
   const FADE_FX = ["drv", "mfx", "enh"];
@@ -2815,8 +2895,8 @@ button { touch-action: manipulation; }
       case "pitch": case "pitch1": case "pitch2": return 1200 * d * d; // up to an octave either way; small depths stay subtle
       case "cutoff": return 4800 * d;    // up to 4 octaves either way
       case "res": return 12 * d;
-      case "pan": case "spread": return d;
-      case "dlyTime": return 0.015 * d;
+      case "pan": case "spread": case "subPan": case "noisePan": return d;
+      case "dlyTime": case "dlyTime2": return 0.015 * d;
       case "rate1": return 0.9 * d * lfoHz(state.l1rate);
       default: return 0;
     }
@@ -2827,8 +2907,11 @@ button { touch-action: manipulation; }
     if (!ctx) return;
     const t = ctx.currentTime;
     trem.gain.setTargetAtTime(1 - swingOf("volume"), t, 0.02);
-    FX_KEYS.forEach(k => fx[k].wm.gain.setTargetAtTime(1 - swingOf(k + "Amt"), t, 0.02));
-    FADE_FX.forEach(k => fx[k].byp.gain.setTargetAtTime(swingOf(k + "Amt"), t, 0.02));
+    FX_BUSES.forEach(b => {
+      FX_KEYS.forEach(k => fxOf(b)[k].wm.gain.setTargetAtTime(1 - swingOf(fk(k, "Amt", b)), t, 0.02));
+      FADE_FX.forEach(k => fxOf(b)[k].byp.gain.setTargetAtTime(swingOf(fk(k, "Amt", b)), t, 0.02));
+    });
+    Object.entries(smods).forEach(([dest, g]) => g.gain.setTargetAtTime(1 - swingOf(dest), t, 0.02));
   }
   // Pitch, cutoff, resonance, levels and spread are per voice, so new notes attach themselves in voiceOsc.
   // Volume, pan, the effects and Mod 1's rate are global and connect here. Each target has its own pair of gains
@@ -2844,9 +2927,11 @@ button { touch-action: manipulation; }
       if (!on) return;
       if (dest === "volume") g.amt.connect(trem.gain);
       if (dest === "pan" && panner) g.amt.connect(panner.pan);
-      if (GAIN_TARGETS.includes(dest) && dest.endsWith("Amt")) g.amt.connect(fx[dest.slice(0, 3)].wm.gain);
-      if (FADE_FX.includes(dest.slice(0, 3)) && dest.endsWith("Amt")) g.inv.connect(fx[dest.slice(0, 3)].byp.gain);
-      if (dest === "dlyTime") fx.dly.delays.forEach(d => g.amt.connect(d.delayTime));
+      const ft = fxTarget(dest);
+      if (ft && ft.what === "Amt") g.amt.connect(fxOf(ft.b)[ft.k].wm.gain);
+      if (ft && ft.what === "Amt" && FADE_FX.includes(ft.k)) g.inv.connect(fxOf(ft.b)[ft.k].byp.gain);
+      if (ft && ft.what === "Time") fxOf(ft.b).dly.delays.forEach(d => g.amt.connect(d.delayTime));
+      if (smods[dest]) g.amt.connect(smods[dest].gain);
       if (dest === "rate1" && i === 1) g.amt.connect(lfos[0].osc.frequency);
       if (dest === "cutoff" && dFilt) [dFilt, bFilt, qFilt].forEach(f => f && g.amt.connect(f.detune));
       if (dest === "res" && dFilt) [dFilt, bFilt, qFilt].forEach(f => f && g.amt.connect(f.Q));
@@ -2889,7 +2974,10 @@ button { touch-action: manipulation; }
   // ---------- effects ----------
   // Each effect is an insert: input -> dry -> out, plus input -> send -> (the effect's own nodes) -> ret -> out.
   // Changing the type rebuilds only the nodes between send and ret; changing the amount only moves gains.
-  const fx = {};
+  const fx = {}, fx2 = {}; // FX 1 and FX 2: the same slots, each chain with its own settings
+  const FX_BUSES = [1, 2];
+  const fxOf = b => (b === 2 ? fx2 : fx);
+  const fk = (k, part, b) => k + part + (b === 2 ? "2" : ""); // fk("rev", "Amt", 2) is "revAmt2"
   // Chorus voices: [base delay s, sweep depth s, LFO Hz, pan]. Flanger feeds back, so its delay stays above
   // one audio block (about 3 ms), the shortest delay a feedback loop allows.
   const CHORUS = {
@@ -2918,16 +3006,16 @@ button { touch-action: manipulation; }
     }
     return (impulses[type] = buf); // the convolver normalises loudness, so every type sits at a similar level
   }
-  const fxAmt = k => state[k + "Amt"] / 100;
+  const fxAmt = (k, b = 1) => state[fk(k, "Amt", b)] / 100;
   const FX_KEYS = ["drv", "mfx", "cho", "dly", "rev", "enh"]; // the effects, in the order the sound goes through them
   // Delay time: a number of steps (so it follows the tempo, "s1.5") or fixed milliseconds ("m250"). Slapback is always 90 ms.
-  function delaySecs() {
-    if (state.dlyType === "slap") return 0.09;
-    const v = String(state.dlyDiv), n = parseFloat(v.slice(1)) || 1.5;
+  function delaySecs(b = 1) {
+    if (state[fk("dly", "Type", b)] === "slap") return 0.09;
+    const v = String(state[fk("dly", "Div", b)]), n = parseFloat(v.slice(1)) || 1.5;
     return Math.min(2, Math.max(0.02, v[0] === "m" ? n / 1000 : n * 60 / state.tempo));
   }
-  function makeSlot(input, k) {
-    const s = { dry: ctx.createGain(), send: ctx.createGain(), ret: ctx.createGain(), wm: ctx.createGain(), out: ctx.createGain(), type: null, nodes: [], oscs: [], mods: [], fbs: [], delays: [] };
+  function makeSlot(input, k, b) {
+    const s = { b, dry: ctx.createGain(), send: ctx.createGain(), ret: ctx.createGain(), wm: ctx.createGain(), out: ctx.createGain(), type: null, nodes: [], oscs: [], mods: [], fbs: [], delays: [] };
     s.ret.gain.value = 0;
     input.connect(s.send);
     if (FADE_FX.includes(k)) { // wm moves the whole effect, byp the clean copy against it (silent until modulated)
@@ -2957,7 +3045,7 @@ button { touch-action: manipulation; }
       const V = CHORUS[type];
       V.voices.forEach(([d, depth, hz, pan]) => {
         const dl = add(ctx.createDelay(0.1)); dl.delayTime.value = d;
-        lfoInto(dl.delayTime, hz * choSpeed(state.choRate), depth, s, add, true);
+        lfoInto(dl.delayTime, hz * choSpeed(state[fk("cho", "Rate", s.b)]), depth, s, add, true);
         s.send.connect(dl);
         if (V.fb) { const fb = add(ctx.createGain()); dl.connect(fb).connect(dl); s.fbs.push([fb, ...V.fb]); }
         panned(dl, pan, add).connect(s.ret);
@@ -2965,7 +3053,7 @@ button { touch-action: manipulation; }
     },
     dly(s, type, add) {
       const [a, b] = DELAY_FB[type];
-      const line = () => { const d = add(ctx.createDelay(2.5)); d.delayTime.value = delaySecs(); s.delays.push(d); return d; };
+      const line = () => { const d = add(ctx.createDelay(2.5)); d.delayTime.value = delaySecs(s.b); s.delays.push(d); return d; };
       if (type === "pingpong") {
         // Left echoes, then right, then left again: only the right-to-left leg loses level.
         const L = line(), R = line(), back = add(ctx.createGain());
@@ -2988,7 +3076,7 @@ button { touch-action: manipulation; }
     },
     rev(s, type, add) {
       const c = add(ctx.createConvolver()), pre = add(ctx.createDelay(0.5));
-      c.buffer = impulse(type); pre.delayTime.value = state.revPre / 1000; s.pre = pre;
+      c.buffer = impulse(type); pre.delayTime.value = state[fk("rev", "Pre", s.b)] / 1000; s.pre = pre;
       s.send.connect(pre).connect(c); c.connect(s.ret);
     },
     // Drive: input gain -> a clipping curve -> tone -> output gain matched to a typical note's level.
@@ -3107,9 +3195,9 @@ button { touch-action: manipulation; }
     return f;
   }
   const mixLevels = (s, wet, dry, t) => { s.ret.gain.setTargetAtTime(wet, t, 0.03); s.dry.gain.setTargetAtTime(dry, t, 0.03); };
-  function setFxAmt(k) {
+  function setFxAmt(k, b = 1) {
     if (!ctx) return;
-    const s = fx[k], a = fxAmt(k), t = ctx.currentTime;
+    const s = fxOf(b)[k], a = fxAmt(k, b), t = ctx.currentTime;
     if (s.set) { // the newer effects set their own levels; their LFOs still deepen with the amount
       s.set(a, t);
       s.mods.forEach(([g, depth]) => g.gain.setTargetAtTime(depth * (0.4 + 0.6 * a), t, 0.03));
@@ -3121,29 +3209,35 @@ button { touch-action: manipulation; }
     s.mods.forEach(([g, depth]) => g.gain.setTargetAtTime(depth * (0.4 + 0.6 * a), t, 0.03));
     s.fbs.forEach(([g, base, span]) => g.gain.setTargetAtTime(base + span * a, t, 0.03));
   }
-  function buildFx(k) {
+  function buildFx(k, b = 1) {
     if (!ctx) return;
-    const s = fx[k], type = state[k + "Type"];
+    const s = fxOf(b)[k], type = state[fk(k, "Type", b)];
     if (s.type !== type) {
       s.send.disconnect();
       s.oscs.forEach(o => o.stop());
       s.nodes.forEach(n => n.disconnect());
       Object.assign(s, { type, nodes: [], oscs: [], mods: [], fbs: [], delays: [], set: null, retune: null, hit: null, pre: null });
       BUILD[k](s, type, n => (s.nodes.push(n), n));
-      if (k === "dly") [0, 1].forEach(i => { if (aims(i, "dlyTime")) routeLfo(i); }); // the delay lines are new
+      if (k === "dly") [0, 1].forEach(i => { if (aims(i, fk("dly", "Time", b))) routeLfo(i); }); // the delay lines are new
     }
-    setFxAmt(k);
+    setFxAmt(k, b);
   }
   // Reverb pre-delay and chorus speed move live, without rebuilding the effect.
-  function updateFxExtras(k) {
+  function updateFxExtras(k, b = 1) {
     if (!ctx) return;
-    const t = ctx.currentTime;
-    if (k === "rev" && fx.rev.pre) fx.rev.pre.delayTime.setTargetAtTime(state.revPre / 1000, t, 0.05);
-    if (k === "cho") fx.cho.oscs.forEach(o => o.frequency.setTargetAtTime(o.baseHz * choSpeed(state.choRate), t, 0.05));
+    const t = ctx.currentTime, F = fxOf(b);
+    if (k === "rev" && F.rev.pre) F.rev.pre.delayTime.setTargetAtTime(state[fk("rev", "Pre", b)] / 1000, t, 0.05);
+    if (k === "cho") F.cho.oscs.forEach(o => o.frequency.setTargetAtTime(o.baseHz * choSpeed(state[fk("cho", "Rate", b)]), t, 0.05));
   }
   function updateDelayTime() {
-    if (ctx) fx.dly.delays.forEach(d => d.delayTime.setTargetAtTime(delaySecs(), ctx.currentTime, 0.05));
+    if (ctx) FX_BUSES.forEach(b => fxOf(b).dly.delays.forEach(d => d.delayTime.setTargetAtTime(delaySecs(b), ctx.currentTime, 0.05)));
   }
+  // Where a channel's sound goes: [FX 1, FX 2, dry]. The shares always add up to the whole, so FX 2 at 0 leaves the old
+  // FX 1 / dry split exactly; when the two sends add up to more than 100%, they share the sound and nothing goes dry.
+  const splitSends = (s1, s2 = 0) => { const a = s1 / 100, b = s2 / 100, w = Math.max(1, a + b); return [a / w, b / w, Math.max(0, 1 - a - b)]; };
+  // A gain between a channel and an effects chain that a modulator can move (the send targets).
+  const smods = {};
+  function sendMod(dest, to) { const g = ctx.createGain(); g.connect(to); smods[dest] = g; return g; }
 
   // ---------- General MIDI instruments: sampled notes from the Fluid R3 soundfont (gm/<name>.json, see gm/LICENSE.txt) ----------
   // Each file holds all 88 piano-range notes as base64 MP3. An instrument loads the first time it is picked and stays loaded.
@@ -3198,18 +3292,18 @@ button { touch-action: manipulation; }
   }
   function updateGmChain() {
     if (!ctx || !gmBus) return;
-    const t = ctx.currentTime, send = state.gmSend / 100;
+    const t = ctx.currentTime, [a, b, d] = splitSends(state.gmSend, state.gmFx2);
     gmBus.gain.setTargetAtTime(1.6 * state.gmVol / 100, t, 0.02);
     if (gPan.pan) gPan.pan.setTargetAtTime(state.gmPan / 100, t, 0.02);
-    gFx.gain.setTargetAtTime(send, t, 0.02); gDry.gain.setTargetAtTime(1 - send, t, 0.02);
+    gFx.gain.setTargetAtTime(a, t, 0.02); gFx2.gain.setTargetAtTime(b, t, 0.02); gDry.gain.setTargetAtTime(d, t, 0.02);
   }
 
   function updateDrumChain() {
     if (!ctx) return;
-    const t = ctx.currentTime, send = state.drumSend / 100;
+    const t = ctx.currentTime, [a, b, d] = splitSends(state.drumSend, state.drumFx2);
     drumBus.gain.setTargetAtTime(0.9 * state.drumVol / 100, t, 0.02);
     if (dPan.pan) dPan.pan.setTargetAtTime(state.drumPan / 100, t, 0.02);
-    dFx.gain.setTargetAtTime(send, t, 0.02); dDry.gain.setTargetAtTime(1 - send, t, 0.02);
+    dFx.gain.setTargetAtTime(a, t, 0.02); dFx2.gain.setTargetAtTime(b, t, 0.02); dDry.gain.setTargetAtTime(d, t, 0.02);
   }
   // Drums through filter 1: each drum path (the drum voice, the drum machine) has a filter beside a straight path,
   // and fDrums crossfades between them. The filter envelope restarts on every hit (see drumFiltHit).
@@ -3238,19 +3332,22 @@ button { touch-action: manipulation; }
     if (!ctx) return;
     updateDrumChain(); updateGmChain(); updateBeatChain(); updateDrumFilt();
     master.gain.setTargetAtTime(volGain(), ctx.currentTime, 0.02);
-    FX_KEYS.forEach(buildFx);
+    FX_BUSES.forEach(b => FX_KEYS.forEach(k => buildFx(k, b)));
     [0, 1].forEach(i => { lfos[i].osc.type = lfoKey(i, "shape"); lfos[i].osc.frequency.value = lfoHz(lfoKey(i, "rate")); anchorLfo(i); routeLfo(i); });
     updateDelayTime();
   }
   function ensureAudio() {
     if (ctx) return;
     ctx = new (window.AudioContext || window.webkitAudioContext)();
-    // voices -> (effects send -> drive -> mod -> chorus -> delay -> reverb -> enhancer) + (dry) -> mix -> tremolo -> pan -> volume -> out
-    fxIn = ctx.createGain(); dryIn = ctx.createGain();
+    // voices -> (FX 1: drive -> mod -> chorus -> delay -> reverb -> enhancer) + (FX 2: the same) + (dry) -> mix -> tremolo -> pan -> volume -> out
+    fxIn = ctx.createGain(); dryIn = ctx.createGain(); fxIn2 = ctx.createGain();
     const mix = ctx.createGain();
-    let link = fxIn;
-    FX_KEYS.forEach(k => { fx[k] = makeSlot(link, k); link = fx[k].out; });
-    link.connect(mix); dryIn.connect(mix);
+    FX_BUSES.forEach(b => {
+      let link = b === 2 ? fxIn2 : fxIn;
+      FX_KEYS.forEach(k => { fxOf(b)[k] = makeSlot(link, k, b); link = fxOf(b)[k].out; });
+      link.connect(mix);
+    });
+    dryIn.connect(mix);
     trem = ctx.createGain(); trem.gain.value = 1;
     panner = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
     master = ctx.createGain(); master.gain.value = volGain();
@@ -3260,32 +3357,38 @@ button { touch-action: manipulation; }
     attachScope(ctx, master);
     // Drums are always oscillator 1, so they take osc 1's volume, pan and send.
     drumBus = ctx.createGain(); dPan = ctx.createStereoPanner ? ctx.createStereoPanner() : ctx.createGain();
-    dFx = ctx.createGain(); dDry = ctx.createGain();
+    dFx = ctx.createGain(); dDry = ctx.createGain(); dFx2 = ctx.createGain();
     dFilt = ctx.createBiquadFilter(); dThru = ctx.createGain(); dWet = ctx.createGain(); dWet.gain.value = 0;
     drumBus.connect(dThru).connect(dPan); drumBus.connect(dFilt).connect(dWet).connect(dPan);
     const dGate = chanGate("drums", dFx); dPan.connect(dGate); dFx.connect(fxIn); dDry.connect(dryIn); dGate.connect(dDry);
-    voiceIns = Object.fromEntries(VOICE_CH.map(ch => [ch, [chanGate(ch, fxIn), chanGate(ch, dryIn)]]));
+    dGate.connect(dFx2).connect(sendMod("drumFx2", fxIn2));
+    // The oscillators' paths: to FX 1, dry, to FX 2. The sub's and the noise's FX 1 sends can be modulated too.
+    voiceIns = Object.fromEntries(VOICE_CH.map(ch => [ch, [chanGate(ch, ch === "sub" || ch === "noise" ? sendMod(ch + "Send", fxIn) : fxIn),
+      chanGate(ch, dryIn), chanGate(ch, sendMod(ch + "Fx2", fxIn2))]]));
     // Each source also feeds a listening-only analyser for its tiny scope: [sub and noise, osc 1, osc 2, osc 3].
     oscTaps = [2048, 1024, 1024, 1024, 1024].map(size => { const an = ctx.createAnalyser(); an.fftSize = size; return an; });
     ["scopeSub", "scopeOsc1", "scopeOsc2", "scopeOsc3", "scopeNoise"].forEach((id, n) => addScope($(id), oscTaps[n]));
     gmBus = ctx.createGain(); gPan = ctx.createStereoPanner ? ctx.createStereoPanner() : ctx.createGain();
-    gFx = ctx.createGain(); gDry = ctx.createGain();
+    gFx = ctx.createGain(); gDry = ctx.createGain(); gFx2 = ctx.createGain();
     const gGate = chanGate("gm", gFx); gmBus.connect(gPan); gPan.connect(gGate); gGate.connect(gDry); gFx.connect(fxIn); gDry.connect(dryIn);
+    gGate.connect(gFx2).connect(sendMod("gmFx2", fxIn2));
     const gmTap = ctx.createAnalyser(); gmTap.fftSize = 1024; gmBus.connect(gmTap); addScope($("scopeGm"), gmTap);
     if (gmOn()) loadGm(state.gmInst);
     const drumTap = ctx.createAnalyser(); drumTap.fftSize = 1024; dThru.connect(drumTap); dWet.connect(drumTap); addScope($("scopeDrums"), drumTap);
-    beatBus = ctx.createGain(); beatFx = ctx.createGain(); beatDry = ctx.createGain(); // the drum machine: level, kit colour, then effects or dry
+    beatBus = ctx.createGain(); beatFx = ctx.createGain(); beatDry = ctx.createGain(); beatFx2 = ctx.createGain(); // the drum machine: level, kit colour, then FX 1, FX 2 or dry
     beatTone = ctx.createBiquadFilter(); beatTone.type = "lowpass"; beatShape = ctx.createWaveShaper();
     beatBus.connect(beatTone).connect(beatShape);
     bFilt = ctx.createBiquadFilter(); bThru = ctx.createGain(); bWet = ctx.createGain(); bWet.gain.value = 0;
     const beatOut = ctx.createGain();
     beatShape.connect(bThru).connect(beatOut); beatShape.connect(bFilt).connect(bWet).connect(beatOut);
     beatOut.connect(beatFx).connect(fxIn); beatOut.connect(beatDry).connect(dryIn); beatOut.connect(drumTap);
-    bassBus = ctx.createGain(); bassPanN = ctx.createStereoPanner ? ctx.createStereoPanner() : ctx.createGain(); bassFxN = ctx.createGain(); bassDryN = ctx.createGain();
+    beatOut.connect(beatFx2).connect(sendMod("beatFx2", fxIn2));
+    bassBus = ctx.createGain(); bassPanN = ctx.createStereoPanner ? ctx.createStereoPanner() : ctx.createGain(); bassFxN = ctx.createGain(); bassDryN = ctx.createGain(); bassFx2N = ctx.createGain();
     const bGate = chanGate("bass", bassPanN);
     qFilt = ctx.createBiquadFilter(); qThru = ctx.createGain(); qWet = ctx.createGain(); qWet.gain.value = 0;
     bassBus.connect(qThru).connect(bGate); bassBus.connect(qFilt).connect(qWet).connect(bGate);
     updateDrumFilt(); bassPanN.connect(bassFxN).connect(fxIn); bassPanN.connect(bassDryN).connect(dryIn);
+    bassPanN.connect(bassFx2N).connect(sendMod("bassFx2", fxIn2));
     const bassTap = ctx.createAnalyser(); bassTap.fftSize = 1024; bassBus.connect(bassTap); addScope($("scopeBass"), bassTap);
     bassMix();
     if (state.bassEngine === "303") load303();
@@ -3323,8 +3426,8 @@ button { touch-action: manipulation; }
   // ---------- General MIDI percussion (GM drum map, keys 35-81), synthesised: no samples to download ----------
   // Building blocks: a pitched tone with a pitch sweep, filtered noise, and an 808-style "metal" cluster of
   // inharmonic square waves for hats and cymbals. Each goes through a fast-attack, exponential-decay envelope.
-  let gmBus = null, gPan = null, gFx = null, gDry = null;
-  let oscTaps = null, noiseBuf = null, drumBus = null, dPan = null, dFx = null, dDry = null;
+  let gmBus = null, gPan = null, gFx = null, gDry = null, gFx2 = null;
+  let oscTaps = null, noiseBuf = null, drumBus = null, dPan = null, dFx = null, dDry = null, dFx2 = null;
   function drumEnv(input, t, dur, gain, filter, attack = 0.001) {
     const g = ctx.createGain();
     g.gain.setValueAtTime(0.0001, t);
@@ -3483,8 +3586,12 @@ button { touch-action: manipulation; }
   const drumsOn = () => state.drums === "on";
   const isDrums = () => drumsOn() && state.wave === "off";
   // Saves and links from when the drums were osc 1's last waveform, with osc 1's level, pan and send.
-  const legacyDrums = raw => (!raw || raw.wave !== "drums" ? raw
+  const oldDrums = raw => (!raw || raw.wave !== "drums" ? raw
     : { ...raw, wave: "off", drums: "on", drumVol: raw.vol1 ?? 100, drumPan: raw.pan1 ?? 0, drumSend: raw.send1 ?? 100 });
+  // Saves and links from before the noise had its own pan and send: it took osc 1's, so it gets them here.
+  const legacyMix = raw => (!raw || typeof raw !== "object" || raw.mixVer === 1 ? raw
+    : { ...raw, noisePan: raw.pan1 ?? DEFAULTS.pan1, noiseSend: raw.send1 ?? DEFAULTS.send1, mixVer: 1 });
+  const legacyDrums = raw => legacyMix(oldDrums(raw));
   const noteLabel = semi => (isDrums() ? GM[drumKey(semi)][1] : NAMES[(((semi + state.transpose) % 12) + 12) % 12]);
   const noteName = semi => (isDrums() ? GM[drumKey(semi)][0] : nameFor(semi));
 
@@ -3515,14 +3622,12 @@ button { touch-action: manipulation; }
     drawMix();
   }
   const VOICE_CH = ["sub", "osc1", "osc2", "osc3", "noise"]; // voiceOsc's n
-  let voiceIns = null; // per channel: [to the effects, to the dry path]
-  function route(node, pan, send, ch) {
-    const io = ch && voiceIns && voiceIns[ch], fxTo = io ? io[0] : fxIn, dryTo = io ? io[1] : dryIn;
+  let voiceIns = null; // per channel: [to FX 1, to the dry path, to FX 2]
+  function route(node, pan, send, ch, send2 = 0) {
+    const io = ch && voiceIns && voiceIns[ch], dests = io ? [io[0], io[2], io[1]] : [fxIn, fxIn2, dryIn];
     let out = node, p = null;
     if (ctx.createStereoPanner) { p = ctx.createStereoPanner(); p.pan.value = pan / 100; node.connect(p); out = p; }
-    const s = send / 100;
-    if (s > 0) { const a = ctx.createGain(); a.gain.value = s; out.connect(a).connect(fxTo); }
-    if (s < 1) { const d = ctx.createGain(); d.gain.value = 1 - s; out.connect(d).connect(dryTo); }
+    splitSends(send, send2).forEach((share, i) => { if (share > 0) { const g = ctx.createGain(); g.gain.value = share; out.connect(g).connect(dests[i]); } });
     return p;
   }
   // Which filter's settings an oscillator uses: locked, filter 1 for all; unlocked, osc 2 and osc 3 have their own.
@@ -3532,7 +3637,7 @@ button { touch-action: manipulation; }
   // One oscillator: osc -> its amp envelope -> filter (its own copy, with filter 1, 2 or 3's settings) -> pan and sends.
   // n = which oscillator (1, 2, 3, or 0 for the sub and the noise), for the targets that move one oscillator, or move the two in opposite directions.
   // type "noise:<colour>" plays looped noise instead of a wave (freq is then ignored).
-  function voiceOsc(type, freq, t, gate, peak, env, pan, send, n) {
+  function voiceOsc(type, freq, t, gate, peak, env, pan, send, n, send2 = 0) {
     const noise = type.startsWith("noise:");
     const o = noise ? ctx.createBufferSource() : ctx.createOscillator(), g = ctx.createGain(), f = ctx.createBiquadFilter();
     if (noise) { o.buffer = colourNoise(type.slice(6)); o.loop = true; }
@@ -3552,7 +3657,7 @@ button { touch-action: manipulation; }
     const levelSwing = (pair ? swingOf("mix") : 0) + (n === 2 ? swingOf("level2") : 0);
     let tail = f, lv = null;
     if (levelSwing) { lv = ctx.createGain(); lv.gain.value = 1 - levelSwing; f.connect(lv); tail = lv; }
-    const p = route(tail, pan, send, VOICE_CH[n]);
+    const p = route(tail, pan, send, VOICE_CH[n], send2);
     if (oscTaps) tail.connect(oscTaps[n] || oscTaps[0]); // its tiny scope
     const links = [];
     const link = (node, param) => { if (param) { node.connect(param); links.push([node, param]); } };
@@ -3564,6 +3669,7 @@ button { touch-action: manipulation; }
       if (dest === "mix" && lv) link(n === 1 ? amt : inv, lv.gain);
       if (dest === "level2" && n === 2 && lv) link(amt, lv.gain);
       if (dest === "spread" && p && pair) link(n === 1 ? amt : inv, p.pan);
+      if (p && ((dest === "subPan" && n === 0) || (dest === "noisePan" && n === 4))) link(amt, p.pan);
     }));
     // Unhook the LFOs when the note ends. routeLfo may already have cut a link, and disconnecting it again throws.
     o.onended = () => links.forEach(([node, param]) => { try { node.disconnect(param); } catch { /* already disconnected */ } });
@@ -3620,7 +3726,7 @@ button { touch-action: manipulation; }
     const env1 = [secs(state.atk, 0.003), secs(state.dec, 0.001), state.sus / 100, secs(state.rel, 0.01)];
     const env3 = which === 3 && state.cpEnv === "own" ? [secs(state.cpAtk, 0.003), secs(state.cpDec, 0.001), state.cpSus / 100, secs(state.cpRel, 0.01)] : env1;
     const osc3 = () => voiceOsc(wv("wave3"), freq * Math.pow(2, (state.pitch3 + state.fine3 / 100) / 12), t, gate,
-      vel * quietFor(wv("wave3")) * state.vol3 / 100, env3, panBy(state.pan3, sw), state.send3, 3);
+      vel * quietFor(wv("wave3")) * state.vol3 / 100, env3, panBy(state.pan3, sw), state.send3, 3, state.osc3Fx2);
     midiNote(which === 3 ? "cp" : which === 2 ? "seq2" : "mel", 60 + semi + base + state.transpose, t, gate, vel);
     if (which !== 2 && which !== 3 && drumsOn()) midiDrum(drumKey(semi), t, (accent ? 1 : 0.75) * voiceScale);
     if (which === 3) { if (state.wave3 !== "off" && hears("3")) osc3(); return; } // the counter line: osc 3 alone
@@ -3629,20 +3735,21 @@ button { touch-action: manipulation; }
       // Drums are a voice of their own, with their own envelopes, filters, level, pan and send.
       if (drumsOn() && hears("Drums")) { GM[drumKey(semi)][2](t, (accent ? 1 : 0.75) * voiceScale * (1 + 0.8 * modAt("velocity", t)) * (sw ? sw.g : 1)); drumFiltHit(dFilt, t, gate); }
       if (gmOn() && hears("Gm")) playGm(60 + semi + base + state.transpose, t, gate, vel);
-      if (state.wave !== "off" && hears("1")) voiceOsc(wv("wave"), f1, t, gate, vel * quietFor(wv("wave")) * state.vol1 / 100, env1, panBy(state.pan1, sw), state.send1, 1);
+      if (state.wave !== "off" && hears("1")) voiceOsc(wv("wave"), f1, t, gate, vel * quietFor(wv("wave")) * state.vol1 / 100, env1, panBy(state.pan1, sw), state.send1, 1, state.osc1Fx2);
     }
     if (state.wave2 !== "off" && which !== 1 && hears("2")) voiceOsc(wv("wave2"), freq * Math.pow(2, (state.pitch2 + state.fine2 / 100) / 12), t, gate,
       vel * quietFor(wv("wave2")) * state.vol2 / 100,
-      [secs(state.a2atk, 0.003), secs(state.a2dec, 0.001), state.a2sus / 100, secs(state.a2rel, 0.01)], panBy(state.pan2, sw), state.send2, 2);
+      [secs(state.a2atk, 0.003), secs(state.a2dec, 0.001), state.a2sus / 100, secs(state.a2rel, 0.01)], panBy(state.pan2, sw), state.send2, 2, state.osc2Fx2);
     if (which === 2) return;
     // Osc 3 rides along with osc 1 on osc 1's envelope, unless it is busy with the counter line.
     if (state.wave3 !== "off" && (!cpActive() || prNow === "3") && hears("3")) osc3();
-    // The sub doubles osc 1 an octave or two down, centred and dry: low end through reverb and stereo effects turns to mud.
+    // The sub doubles osc 1 an octave or two down, by default centred and dry: low end through reverb and stereo effects
+    // turns to mud. Sway leaves it where its own pan puts it.
     if (state.sub !== "off" && sub && state.wave !== "off" && hears("1")) voiceOsc(wv("subWave"), f1 / Math.pow(2, +state.sub), t, gate,
-      (vel / voiceScale) * quietFor(wv("subWave")) * state.subVol / 100, env1, 0, 0, 0);
-    // Noise once per step, through osc 1's pan, send and the filter: with the filter envelope it makes breath, chiff or a snare.
+      (vel / voiceScale) * quietFor(wv("subWave")) * state.subVol / 100, env1, state.subPan, state.subSend, 0, state.subFx2);
+    // Noise once per step, through its own pan and sends and the filter: with the filter envelope it makes breath, chiff or a snare.
     if (state.noise !== "off" && sub && hears("1")) voiceOsc("noise:" + state.noise, 0, t, gate,
-      (vel / voiceScale) * 0.5 * state.noiseVol / 100, env1, panBy(state.pan1, sw), state.send1, 4);
+      (vel / voiceScale) * 0.5 * state.noiseVol / 100, env1, panBy(state.noisePan, sw), state.noiseSend, 4, state.noiseFx2);
   }
 
   // Plays the next step at audio time t, lasting spb seconds. False when the source has run out.
@@ -3824,7 +3931,7 @@ button { touch-action: manipulation; }
     }
     if (step.cpLine) step.cpLine.forEach(n => playNote(n.semi, t, spb * (n.hold || 1), n.accent, 1, n.base, 3, false, n.sway));
     if (step.cutAll) { if (sync.mode === "lead") sendTicks(t, spb); return true; }
-    if (!step.silent && fx.mfx.hit && state.mfxAmt > 0) fx.mfx.hit(t, spb);
+    if (!step.silent) FX_BUSES.forEach(b => { if (fxOf(b).mfx.hit && state[fk("mfx", "Amt", b)] > 0) fxOf(b).mfx.hit(t, spb); });
     if (!step.silent) {
       const two = seq2On() && stream2;
       const voiceScale = 1 / Math.sqrt(step.notes.length);
@@ -4128,6 +4235,8 @@ button { touch-action: manipulation; }
     document.querySelectorAll(".drumdim").forEach(el => el.classList.toggle("dim", !drumsOn()));
     document.querySelectorAll(".gmdim").forEach(el => el.classList.toggle("dim", !gmOn()));
     document.querySelectorAll(".dlytdim").forEach(el => el.classList.toggle("dim", state.dlyType === "slap"));
+    document.querySelectorAll(".dlytdim2").forEach(el => el.classList.toggle("dim", state.dlyType2 === "slap"));
+    drawFxTabs();
     $("gmInst").disabled = !gmOn();
     gmStatus();
     document.querySelectorAll(".noisedim").forEach(el => el.classList.toggle("dim", state.noise === "off"));
@@ -4424,6 +4533,10 @@ button { touch-action: manipulation; }
     pitch3: [["pitch"], v => v + live("pitch") / 100],
     dlyAmt: amtNow("dlyAmt"), revAmt: amtNow("revAmt"), choAmt: amtNow("choAmt"),
     drvAmt: amtNow("drvAmt"), mfxAmt: amtNow("mfxAmt"), enhAmt: amtNow("enhAmt"),
+    dlyAmt2: amtNow("dlyAmt2"), revAmt2: amtNow("revAmt2"), choAmt2: amtNow("choAmt2"),
+    drvAmt2: amtNow("drvAmt2"), mfxAmt2: amtNow("mfxAmt2"), enhAmt2: amtNow("enhAmt2"),
+    ...Object.fromEntries(SEND_TARGETS.map(k => [k, amtNow(k)])),
+    subPan: [["subPan"], v => v + 100 * live("subPan")], noisePan: [["noisePan"], v => v + 100 * live("noisePan")],
     tempo: [["tempo"], v => v * (1 + 0.5 * perNote("tempo"))],
     dec: [["decay"], stretchNow], rel: [["decay"], stretchNow], a2dec: [["decay"], stretchNow], a2rel: [["decay"], stretchNow],
     famt: [["famt"], v => v + 50 * perNote("famt")],
@@ -4488,10 +4601,10 @@ button { touch-action: manipulation; }
       case "cpEnv": drawCp(); break;
       case "ftype": case "cutoff": case "res": case "famt": case "fDrums": case "fBass": updateDrumFilt(); drawFilt(); break;
       case "fLock": drawFilt(); break;
-      case "drumVol": case "drumPan": case "drumSend": updateDrumChain(); break;
+      case "drumVol": case "drumPan": case "drumSend": case "drumFx2": updateDrumChain(); break;
       case "drums": syncAll(); break;
       case "gm": case "gmInst": syncAll(); if (gmOn()) loadGm(state.gmInst); gmStatus(); break;
-      case "gmVol": case "gmPan": case "gmSend": updateGmChain(); break;
+      case "gmVol": case "gmPan": case "gmSend": case "gmFx2": updateGmChain(); break;
       case "wave2": syncAll(); syncSeqUI(); break;
       case "wave3": case "sub": case "noise": syncAll(); break;
       case "skipMode": case "skipProb": case "skipPat": case "skipX": case "skipY": case "skipGold":
@@ -4507,19 +4620,19 @@ button { touch-action: manipulation; }
         break;
       case "cpMode": case "cpSide": case "cpInt": case "cpEvery": case "cpLag": drawCp(); if (!playing) loadPreview(); break;
       case "morph": morphStart(); drawMorph(); break;
-      case "beat": drawBeat(); break;
+      case "beat": drawBeat(); drawFxTabs(); break;
       case "beatPre": if (state.beatPre !== "custom") loadBeatPreset(state.beatPre); break;
       case "beatRate": beatHalf = 0; drawBeat(); break;
-      case "beatVol": case "beatSend": case "beatKit": updateBeatChain(); break;
+      case "beatVol": case "beatSend": case "beatFx2": case "beatKit": updateBeatChain(); drawFxTabs(); break;
       case "morphTime": case "morphGlide": case "morphCurve": drawMorph(); break;
       case "morphA": case "morphB": case "morphC": case "morphD": morphCache.clear(); drawMorph(); drawPad(); break;
       case "pad": drawPad(); showMorphKnobs(); if (state.pad !== "off") padApply(); break;
       case "bassPre": if (state.bassPre !== "custom" && BASS_PRESETS[state.bassPre]) { state.bassPat = bassPack(BASS_PRESETS[state.bassPre][2]); $("bassPat").value = state.bassPat; } drawBass(); break;
-      case "bass": case "bassMode": bassAnchor = null; bassLetGo(); b303Sync(); drawBass(); break;
+      case "bass": case "bassMode": bassAnchor = null; bassLetGo(); b303Sync(); drawBass(); drawFxTabs(); break;
       case "bassSrc": bassIt = null; break;
       case "bassRate": bassHalf = 0; drawBass(); break;
       case "bassKick": case "bassPat": case "bassRoll": case "bassRollLen": drawBass(); break;
-      case "bassVol": case "bassPan": case "bassSend": bassMix(); break;
+      case "bassVol": case "bassPan": case "bassSend": case "bassFx2": bassMix(); drawFxTabs(); break;
       case "bassEngine": bassLetGo(); if (state.bassEngine === "303") { if (state.bass !== "on") { $("bass").value = "on"; $("bass").dispatchEvent(new Event("change", { bubbles: true })); } if (ctx) load303(); } b303Sync(); drawBass(); break;
       case "bass3Tune": case "bass3Cut": case "bass3Res": case "bass3Env": case "bass3Dec": case "bass3Acc": case "bass3Wave": case "bass3Vol": case "bass3Q":
         b303Send({ type: "params", params: b303Params() }); d3Draw(); break;
@@ -4527,23 +4640,20 @@ button { touch-action: manipulation; }
       case "pr1": case "pr2": case "pr3": case "prDrums": case "prGm": case "prLen": case "kit": drawPr(); break;
       case "prRate": prHalf = 0; break;
       case "padX": case "padY": case "padMap": drawPad(); break;
-      case "dlyType": buildFx("dly"); updateDelayTime(); syncAll(); break;
-      case "dlyDiv": updateDelayTime(); break;
-      case "revType": buildFx("rev"); break;
-      case "choType": buildFx("cho"); break;
-      case "dlyAmt": setFxAmt("dly"); break;
-      case "revAmt": setFxAmt("rev"); break;
-      case "choAmt": setFxAmt("cho"); break;
-      case "revPre": updateFxExtras("rev"); break;
-      case "choRate": updateFxExtras("cho"); break;
-      case "drvType": buildFx("drv"); break;
-      case "mfxType": buildFx("mfx"); break;
-      case "enhType": buildFx("enh"); break;
-      case "drvAmt": setFxAmt("drv"); break;
-      case "mfxAmt": setFxAmt("mfx"); break;
-      case "enhAmt": setFxAmt("enh"); break;
+      default: {
+        const m = /^(drv|mfx|cho|dly|rev|enh)(Type|Amt|Div|Pre|Rate)(2?)$/.exec(k); // either chain's effects
+        if (m) {
+          const [, fxk, part, two] = m, b = two ? 2 : 1;
+          if (part === "Type") { buildFx(fxk, b); if (fxk === "dly") { updateDelayTime(); syncAll(); } }
+          else if (part === "Amt") setFxAmt(fxk, b);
+          else if (part === "Div") updateDelayTime();
+          else updateFxExtras(fxk, b);
+          drawFxTabs();
+        } else if (/Fx2$|^(send[123]|subSend|noiseSend)$/.test(k)) drawFxTabs(); // a send: the chains' lamps
+        else if (/^l[12]/.test(k)) updateLfo(+k[1] - 1, k.slice(2)); // filter settings need nothing: new notes read them
+      }
       case "vol": if (ctx) master.gain.setTargetAtTime(volGain(), ctx.currentTime, 0.02); break;
-      case "transpose": if (ctx && fx.mfx.retune) fx.mfx.retune(); syncTranspose(); if (current) showCurrent(current); draw(); break;
+      case "transpose": if (ctx) FX_BUSES.forEach(b => { if (fxOf(b).mfx.retune) fxOf(b).mfx.retune(); }); syncTranspose(); if (current) showCurrent(current); draw(); break;
       case "scale": case "octaves": case "dir": case "voices": case "mode": settingsChanged(); break;
       case "source":
         state[sk("start")] = SOURCES[cur().source].def; $("start").value = state[sk("start")];
@@ -4560,8 +4670,6 @@ button { touch-action: manipulation; }
         state[sk("start")] = clampStart(state[sk("start")]); $("start").value = state[sk("start")];
         if (playing) restart(); else loadPreview();
         break;
-      default:
-        if (/^l[12]/.test(k)) updateLfo(+k[1] - 1, k.slice(2)); // filter settings need nothing: new notes read them
     }
   }
   function wireSettings() {
@@ -4902,7 +5010,7 @@ button { touch-action: manipulation; }
   }
   // With seq 2 feeding osc 2, a sound goes into the oscillator of the sequencer being edited: the sound's osc 1
   // waveform, level, pan, send and amp envelope. Filter, mods and effects are shared, so they stay as they are.
-  const OSC_MAP = [["wave", "wave2"], ["vol1", "vol2"], ["pan1", "pan2"], ["send1", "send2"], ["atk", "a2atk"], ["dec", "a2dec"], ["sus", "a2sus"], ["rel", "a2rel"]];
+  const OSC_MAP = [["wave", "wave2"], ["vol1", "vol2"], ["pan1", "pan2"], ["send1", "send2"], ["osc1Fx2", "osc2Fx2"], ["atk", "a2atk"], ["dec", "a2dec"], ["sus", "a2sus"], ["rel", "a2rel"]];
   const soundTarget = () => (seq2On() ? editSeq : 0); // 0 = the whole sound
   const memItem = (kind, v) => legacyDrums(v.startsWith("f:") ? MEM[kind].factory[v.slice(2)] : (readMem(kind) || {})[v.slice(2)]);
   const soundVal = (raw, k) => (k in raw && typeof raw[k] === typeof DEFAULTS[k] ? raw[k] : DEFAULTS[k]);
@@ -4910,7 +5018,7 @@ button { touch-action: manipulation; }
   function applyOscSound(raw, osc) {
     touched();
     OSC_MAP.forEach(([a, b]) => { state[osc === 1 ? a : b] = soundVal(raw, a); });
-    if (osc === 1) ["pitch1", "fine1", "drums", "kit", "drumVol", "drumPan", "drumSend", "gm", "gmInst", "gmVol", "gmPan", "gmSend"].forEach(k => { state[k] = soundVal(raw, k); });
+    if (osc === 1) ["pitch1", "fine1", "drums", "kit", "drumVol", "drumPan", "drumSend", "drumFx2", "gm", "gmInst", "gmVol", "gmPan", "gmSend", "gmFx2"].forEach(k => { state[k] = soundVal(raw, k); });
     refreshControls();
     applyAudioState();
     drawEnvelope();
@@ -4999,6 +5107,12 @@ button { touch-action: manipulation; }
       drvType: pick(opts("drvType")), drvAmt: chance(0.15) ? r(10, 60) : 0,
       mfxType: pick(opts("mfxType")), mfxAmt: chance(0.2) ? r(20, 70) : 0,
       enhType: pick(opts("enhType")), enhAmt: chance(0.25) ? r(15, 60) : 0,
+      dlyType2: pick(opts("dlyType2")), dlyAmt2: chance(0.4) ? r(15, 60) : 0, dlyDiv2: pick(["s0.5", "s1", "s1.5", "s2", "s3", "m250", "m400"]),
+      revType2: pick(opts("revType2")), revAmt2: chance(0.5) ? r(20, 70) : 0, revPre2: chance(0.6) ? 0 : pick([10, 20, 40, 60, 100]), choRate2: chance(0.6) ? 50 : r(20, 85),
+      choType2: pick(opts("choType2")), choAmt2: chance(0.25) ? r(20, 60) : 0, drvType2: pick(opts("drvType2")), drvAmt2: chance(0.1) ? r(10, 60) : 0,
+      mfxType2: pick(opts("mfxType2")), mfxAmt2: chance(0.2) ? r(20, 70) : 0, enhType2: pick(opts("enhType2")), enhAmt2: chance(0.15) ? r(15, 60) : 0,
+      ...Object.fromEntries(["osc1Fx2", "osc2Fx2", "osc3Fx2", "subFx2", "noiseFx2", "drumFx2", "gmFx2"].map(k => [k, chance(0.25) ? r(20, 80) : 0])),
+      subPan: 0, subSend: chance(0.85) ? 0 : r(10, 40), noisePan: chance(0.6) ? 0 : r(-50, 50), noiseSend: r(40, 100), mixVer: 1,
       ...(v.wave !== "off" && chance(0.25)
         ? { cp: "on", wave3: v.wave3 === "off" ? pick(["triangle", "sine"]) : v.wave3, cpMode: pick(opts("cpMode")), cpSide: pick(opts("cpSide")), cpInt: +pick(opts("cpInt")), cpEvery: pick([1, 1, 1, 2, 4]), cpLag: r(1, 6), pitch3: 0, fine3: 0 } : {}),
       // the rhythm tricks: skip, shift and sway beats, each now and then
@@ -5274,6 +5388,7 @@ button { touch-action: manipulation; }
   // to nothing at the halfway point, changes there, and comes back up. Waveforms really blend (see wv).
   const MORPH_LEVEL = { wave: "vol1", wave2: "vol2", wave3: "vol3", sub: "subVol", noise: "noiseVol", drums: "drumVol", kit: "drumVol",
     gm: "gmVol", gmInst: "gmVol", dlyType: "dlyAmt", revType: "revAmt", choType: "choAmt", drvType: "drvAmt", mfxType: "mfxAmt", enhType: "enhAmt",
+    dlyType2: "dlyAmt2", revType2: "revAmt2", choType2: "choAmt2", drvType2: "drvAmt2", mfxType2: "mfxAmt2", enhType2: "enhAmt2",
     l1dest: "l1depth", l1shape: "l1depth", l2dest: "l2depth", l2shape: "l2depth" };
   const MORPH_WAVES = ["wave", "wave2", "wave3", "subWave"];
   let morphBlend = {}; // waveform key -> { a, b, e } while a move is between two waveforms
@@ -5361,13 +5476,15 @@ button { touch-action: manipulation; }
   }
 
   const MORPH_NAMES = {
-    wave: "Osc 1 wave", pitch1: "Osc 1 pitch", fine1: "Osc 1 fine", vol1: "Osc 1 level", pan1: "Osc 1 pan", send1: "Osc 1 FX send",
-    wave2: "Osc 2 wave", pitch2: "Osc 2 pitch", fine2: "Osc 2 fine", vol2: "Osc 2 level", pan2: "Osc 2 pan", send2: "Osc 2 FX send",
-    wave3: "Osc 3 wave", pitch3: "Osc 3 pitch", fine3: "Osc 3 fine", vol3: "Osc 3 level", pan3: "Osc 3 pan", send3: "Osc 3 FX send",
+    wave: "Osc 1 wave", pitch1: "Osc 1 pitch", fine1: "Osc 1 fine", vol1: "Osc 1 level", pan1: "Osc 1 pan", send1: "Osc 1 FX 1 send", osc1Fx2: "Osc 1 FX 2 send",
+    wave2: "Osc 2 wave", pitch2: "Osc 2 pitch", fine2: "Osc 2 fine", vol2: "Osc 2 level", pan2: "Osc 2 pan", send2: "Osc 2 FX 1 send", osc2Fx2: "Osc 2 FX 2 send",
+    wave3: "Osc 3 wave", pitch3: "Osc 3 pitch", fine3: "Osc 3 fine", vol3: "Osc 3 level", pan3: "Osc 3 pan", send3: "Osc 3 FX 1 send", osc3Fx2: "Osc 3 FX 2 send",
+    subPan: "Sub pan", subSend: "Sub FX 1 send", subFx2: "Sub FX 2 send", noisePan: "Noise pan", noiseSend: "Noise FX 1 send", noiseFx2: "Noise FX 2 send",
+    drumFx2: "Drum FX 2 send", gmFx2: "GM FX 2 send",
     atk: "Attack", dec: "Decay", sus: "Sustain", rel: "Release", a2atk: "Osc 2 attack", a2dec: "Osc 2 decay", a2sus: "Osc 2 sustain", a2rel: "Osc 2 release",
     sub: "Sub", subWave: "Sub wave", subVol: "Sub level", noise: "Noise", noiseVol: "Noise level",
-    drums: "Drums", kit: "Drum kit", drumVol: "Drum level", drumPan: "Drum pan", drumSend: "Drum FX send",
-    gm: "GM", gmInst: "GM instrument", gmVol: "GM level", gmPan: "GM pan", gmSend: "GM FX send",
+    drums: "Drums", kit: "Drum kit", drumVol: "Drum level", drumPan: "Drum pan", drumSend: "Drum FX 1 send",
+    gm: "GM", gmInst: "GM instrument", gmVol: "GM level", gmPan: "GM pan", gmSend: "GM FX 1 send",
     ftype: "Filter type", cutoff: "Cutoff", res: "Resonance", famt: "Filter env", fLock: "Filter lock", fDrums: "Drums through filter", fBass: "Bass through filter",
     f2type: "Filter 2 type", f2cut: "Filter 2 cutoff", f2res: "Filter 2 resonance", f2amt: "Filter 2 env",
     f3type: "Filter 3 type", f3cut: "Filter 3 cutoff", f3res: "Filter 3 resonance", f3amt: "Filter 3 env", fatk: "Filter attack", fdec: "Filter decay", fsus: "Filter sustain", frel: "Filter release",
@@ -5375,6 +5492,11 @@ button { touch-action: manipulation; }
     dlyType: "Delay type", dlyAmt: "Delay", dlyDiv: "Delay time", revType: "Reverb type", revAmt: "Reverb", revPre: "Reverb pre-delay", choType: "Chorus type", choAmt: "Chorus", choRate: "Chorus speed",
     drvType: "Drive type", drvAmt: "Drive", mfxType: "Mod FX type", mfxAmt: "Mod FX", enhType: "Enhance type", enhAmt: "Enhance",
   };
+  // The effects names say which chain: "FX 1 delay", "FX 2 reverb type"…
+  Object.keys(MORPH_NAMES).filter(k => /^(dly|rev|cho|drv|mfx|enh)/.test(k)).forEach(k => {
+    const n = MORPH_NAMES[k][0].toLowerCase() + MORPH_NAMES[k].slice(1);
+    MORPH_NAMES[k + "2"] = "FX 2 " + n; MORPH_NAMES[k] = "FX 1 " + n;
+  });
   // The circle: one dot per sound in use, clockwise from the top, and a cyan head that sits on a dot and then sweeps to the next.
   function drawRing() {
     const svg = $("morphRing"), n = morphCount(), shown = n || 4, R = 72, C = 100;
@@ -5683,7 +5805,7 @@ button { touch-action: manipulation; }
   }
 
   // ---------- bass ----------
-  let bassBus = null, bassPanN = null, bassFxN = null, bassDryN = null, bassRollEd = null;
+  let bassBus = null, bassPanN = null, bassFxN = null, bassDryN = null, bassFx2N = null, bassRollEd = null;
   let bassPos = 0, bassHalf = 0, bassAnchor = null, bassMelody = null, bassHeld = null, bassIt = null;
   const bassMarks = [];
   const bassOn = () => state.bass === "on";
@@ -5700,10 +5822,10 @@ button { touch-action: manipulation; }
   function bassReset() { bassPos = 0; bassHalf = 0; bassAnchor = null; bassIt = null; bassMarks.length = 0; bassLetGo(); }
   function bassMix(t = ctx ? ctx.currentTime : 0) {
     if (!bassBus) return;
-    const send = state.bassSend / 100;
+    const [a, b, d] = splitSends(state.bassSend, state.bassFx2);
     bassBus.gain.setTargetAtTime(state.bassVol / 100, t, 0.02);
     if (bassPanN.pan) bassPanN.pan.setTargetAtTime(state.bassPan / 100, t, 0.02);
-    bassFxN.gain.setTargetAtTime(send, t, 0.02); bassDryN.gain.setTargetAtTime(1 - send, t, 0.02);
+    bassFxN.gain.setTargetAtTime(a, t, 0.02); bassFx2N.gain.setTargetAtTime(b, t, 0.02); bassDryN.gain.setTargetAtTime(d, t, 0.02);
   }
   const driveCurves = new Map();
   function driveCurve(amt) {
@@ -6074,6 +6196,26 @@ button { touch-action: manipulation; }
     });
   }
 
+  // ---------- effects module: a tab per chain. A tab's lamp is lit while some playing channel is heard through that chain. ----------
+  let fxTabNow = 1;
+  const BUS_SENDS = { // each chain's sends, with whether that channel is playing
+    1: [["send1", () => state.wave !== "off"], ["send2", () => state.wave2 !== "off"], ["send3", () => state.wave3 !== "off"], ["subSend", () => state.sub !== "off" && state.wave !== "off"],
+      ["noiseSend", () => state.noise !== "off"], ["drumSend", drumsOn], ["bassSend", () => state.bass === "on"], ["gmSend", gmOn], ["beatSend", () => state.beat === "on"]],
+  };
+  BUS_SENDS[2] = BUS_SENDS[1].map(([k, on], i) => [["osc1Fx2", "osc2Fx2", "osc3Fx2", "subFx2", "noiseFx2", "drumFx2", "bassFx2", "gmFx2", "beatFx2"][i], on]);
+  const busInUse = b => FX_KEYS.some(k => state[fk(k, "Amt", b)] > 0) && BUS_SENDS[b].some(([k, on]) => state[k] > 0 && on());
+  function drawFxTabs() {
+    document.querySelectorAll("[data-fxtab]").forEach(t => {
+      const b = +t.dataset.fxtab;
+      t.setAttribute("aria-selected", String(b === fxTabNow));
+      t.querySelector(".led").classList.toggle("on", busInUse(b));
+    });
+    document.querySelectorAll("[data-fxpanel]").forEach(p => { p.hidden = +p.dataset.fxpanel !== fxTabNow; });
+  }
+  function initFxTabs() {
+    document.querySelector(".fxtabs").addEventListener("click", e => { const t = e.target.closest("[data-fxtab]"); if (t) { fxTabNow = +t.dataset.fxtab; drawFxTabs(); } });
+  }
+
   // ---------- beat manipulation: skip, shift and sway beats, one drawer with a tab each ----------
   let bfxNow = "skip";
   function bfxLed(tab, on) {
@@ -6359,13 +6501,13 @@ button { touch-action: manipulation; }
   const beatVoice = (id, key) => (BEAT_KITS[state.beatKit] || BEAT_KITS["808"]).v[id] || GM[key][2];
   // ----- playing -----
   let beatTone = null, beatShape = null;
-  let beatPos = 0, beatHalf = 0, beatBus = null, beatFx = null, beatDry = null, drumOut = null;
+  let beatPos = 0, beatHalf = 0, beatBus = null, beatFx = null, beatDry = null, beatFx2 = null, drumOut = null;
   const beatMarks = []; // [audio time, step] for the playhead in the drawer
   function updateBeatChain() {
     if (!ctx || !beatBus) return;
-    const t = ctx.currentTime, send = state.beatSend / 100;
+    const t = ctx.currentTime, [a, b, d] = splitSends(state.beatSend, state.beatFx2);
     beatBus.gain.setTargetAtTime(0.9 * state.beatVol / 100, t, 0.02);
-    beatFx.gain.setTargetAtTime(send, t, 0.02); beatDry.gain.setTargetAtTime(1 - send, t, 0.02);
+    beatFx.gain.setTargetAtTime(a, t, 0.02); beatFx2.gain.setTargetAtTime(b, t, 0.02); beatDry.gain.setTargetAtTime(d, t, 0.02);
     const lofi = state.beatKit === "lofi";
     beatTone.frequency.setTargetAtTime(lofi ? 2800 : 20000, t, 0.02); beatTone.Q.value = lofi ? 1.2 : 0.7;
     if (lofi !== !!beatShape.curve) beatShape.curve = lofi ? Float32Array.from({ length: 1024 }, (_, i) => Math.tanh(2.6 * (i / 511.5 - 1)) / Math.tanh(2.6)) : null;
@@ -7462,7 +7604,7 @@ button { touch-action: manipulation; }
   buildControls();
   initKnobs(); initSteppers(); initBanks(); initOutputs();
   $("oeisList").innerHTML = Object.values(OEIS).map(q => `<li><a href="https://oeis.org/${q.a}" target="_blank" rel="noopener">${q.a}</a> <b>${q.label}:</b> ${q.info}</li>`).join("");
-  wireSettings(); wireDialogs(); initFormula(); initText(); initTranspose(); initSettings(); initSeq(); initTargets(); ["skip", "shift", "sway"].forEach(initXY); initSkip(); initShift(); initSway(); initCp(); initFilt(); initMorph(); initPad(); initBeat(); initBass(); initPr(); initMix(); initUndo(); initDock(); initView();
+  wireSettings(); wireDialogs(); initFormula(); initText(); initTranspose(); initSettings(); initSeq(); initTargets(); ["skip", "shift", "sway"].forEach(initXY); initSkip(); initShift(); initSway(); initCp(); initFilt(); initMorph(); initPad(); initBeat(); initBass(); initPr(); initMix(); initFxTabs(); initUndo(); initDock(); initView();
   initMemory();
   buildKeyboard();
   updateHint();
