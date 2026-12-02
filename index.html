@@ -1952,7 +1952,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
       <p><b>Counterpoint</b> (the button under Beat manipulation) makes osc 3 answer the melody instead of doubling it: osc 3 plays a second line worked out from sequencer 1, note by note, in the same scale, while osc 1 and osc 2 carry on as before (locked or unlocked). <b>Free</b> picks each note by the old rules of counterpoint: move against the melody when possible, prefer 3rds and 6ths, move by small steps, and never run in parallel 5ths or octaves. <b>Parallel</b> stays a fixed distance away, like a harmony part. <b>Contrary</b> is the melody upside down. <b>Oblique</b> holds a note until it clashes, then moves. <b>Canon</b> is the melody itself, 1 to 8 steps later, like a round. Choose above or below, the distance (a 3rd up to an octave, in scale steps) and how often it moves. Turning it on wakes osc 3 if it was off. The counter line follows osc 1's amp envelope, or has its own (Envelope, in the drawer). On the roll the counter line is dashed outlines.</p>
       <p><b>Drum machine</b> (under Sound morph) is a drum track of its own: a step grid like the classic rhythm machines, 14 rows by up to 16 steps, in time with the sequencer but not played by the numbers. Pick one of 21 basic patterns, tap steps on and off, or let Random write a new part for the whole kit or (⚄) for one drum. Six kits: <b>808-style</b>, <b>909-style</b>, <b>CR-78-style</b>, <b>acoustic</b>, <b>lo-fi</b> and <b>minimal</b>. Every sound is made in the browser from oscillators and noise; no recordings of the original machines are used. TR-808, TR-909 and CR-78 are trademarks of Roland Corporation, named only to describe the style; Prime Melodies is not affiliated with or endorsed by Roland. ⤢ Full screen fills the screen with the grid; on a phone, turn it sideways to see all 16 steps.</p>
       <p><b>Filter:</b> every note runs through its own low-pass, high-pass or band-pass filter. Cutoff runs from 40 Hz to 18 kHz, Reso boosts the frequencies right at the cutoff, and Env amount sweeps the cutoff up by as much as 6 octaves, following the filter envelope. With the <b>lock</b> on, filter 1 shapes all three oscillators. Unlock it and osc 2 and osc 3 get filters 2 and 3 (they start as copies of filter 1); <b>1 2 3</b> picks which one the knobs edit. The sub and the noise always use filter 1, and the filter envelope is shared. The <b>drum</b> button sends the drums (the drum voice and the drum machine) through filter 1 too, its envelope restarting on every hit.</p>
-      <p><b>Mod 1 and Mod 2</b> are low-frequency oscillators (0.1 to 20 Hz). Point each at pitch (vibrato), filter cutoff (wah and wobble), volume (tremolo) or pan (left-right movement), and set how fast and how deep.</p>
+      <p><b>Mod 1 and Mod 2</b> are low-frequency oscillators (0.1 to 20 Hz). Point each at pitch (vibrato), filter cutoff (wah and wobble; all three filters, or filter 1, 2 or 3 on its own), volume (tremolo) or pan (left-right movement), and set how fast and how deep.</p>
       <p><b>Transpose</b> (in Transport) moves every pitched note up or down: ±1 for a semitone, Oct for twelve. Double-click the number to reset it. Drums don't move.</p>
       <p><b>Effects</b> come as two chains, <b>FX 1</b> and <b>FX 2</b>, side by side, each with all six effects and its own settings (the tabs in the Effects panel). Every channel has an FX 1 and an FX 2 knob: how much of it goes through each chain; what is left plays dry. FX 2 is silent until a channel sends to it. Each chain runs in the order drive, mod, chorus, delay, reverb, enhance. <b>Drive:</b> overdrive (warm and smooth, in the spirit of the classic green overdrive pedal), fuzz (thick and buzzy, with the scooped mids of a big fuzz box), octave fuzz (folds the wave over so the octave above rings out), tape saturation (gentle squash and warmth) or bitcrusher (the sound cut into a few coarse steps, like an old sampler). The more drive, the harder it clips; the level stays about the same. <b>Mod FX:</b> phaser (sweeping notches), ring modulator (multiplies the sound by a tone an octave above the key, for bells and metal), robot (the same at 30 Hz, the old TV-robot voice), rotary speaker (the spinning organ cabinet: lows and highs swirl separately) or auto-wah (a filter that snaps open on every step and closes over it). <b>Chorus:</b> chorus, ensemble (three voices, wider) or flanger (a sweeping jet sound); <b>speed</b> sweeps it from a quarter to four times its usual rate. <b>Delay:</b> slapback (one quick echo), echo, ping-pong (echoes bounce left and right) or tape (echoes get darker and wobble). Its <b>Time</b> is a number of steps, so it follows the tempo (1½ steps, a dotted feel, unless you change it), or a fixed number of milliseconds that ignores the tempo; slapback is always 90 ms. <b>Reverb:</b> room, plate, hall or space, from shortest to longest; <b>pre-delay</b> waits up to 250 ms before the reverb starts, so the note stays clear in front of it. <b>Enhance:</b> exciter (adds new harmonics to the highs, for sparkle), bass warmth (adds harmonics above the bass, so it is heard even on small speakers), stereo widener (spreads the mids and highs; the bass stays in the middle) or glue (a gentle bus compressor that pulls the notes together). Amount sets how much of each you hear; 0 turns it off.</p>
       <h3>Sounds, patterns and patches</h3>
@@ -2320,8 +2320,14 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
     ["pitch2", "Osc 2 pitch (beats against osc 1)", "OSC 2 PITCH"],
     ["mix", "Osc 1 ↔ osc 2 mix", "OSC MIX"],
     ["level2", "Osc 2 level", "OSC 2 LEVEL"],
-    ["cutoff", "Filter cutoff", "CUTOFF"],
-    ["res", "Filter resonance", "RESONANCE"],
+    ["cutoff", "Filter cutoff, all three filters", "CUTOFF"],
+    ["cut1", "Filter 1 cutoff (osc 1, the sub and the noise; every oscillator while locked)", "F1 CUTOFF"],
+    ["cut2", "Filter 2 cutoff (osc 2, while unlocked)", "F2 CUTOFF"],
+    ["cut3", "Filter 3 cutoff (osc 3, while unlocked)", "F3 CUTOFF"],
+    ["res", "Filter resonance, all three filters", "RESONANCE"],
+    ["res1", "Filter 1 resonance", "F1 RESO"],
+    ["res2", "Filter 2 resonance (osc 2, while unlocked)", "F2 RESO"],
+    ["res3", "Filter 3 resonance (osc 3, while unlocked)", "F3 RESO"],
     ["volume", "Volume (tremolo)", "VOLUME"],
     ["pan", "Pan", "PAN"],
     ["spread", "Stereo spread (the oscillators swap sides)", "SPREAD"],
@@ -2361,10 +2367,11 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
   // Mod 2 can also drive Mod 1's speed. Not the other way round too: two LFOs feeding each other would be a loop.
   const MOD2_TARGETS = [...MOD_TARGETS, ["rate1", "Mod 1 rate", "MOD 1 RATE"]];
   // A modulator can aim at several targets at once: l1dest holds them comma-separated ("pitch,cutoff"), or "off".
-  const MOD_GROUPS = [["Pitch and tone", ["pitch", "pitch1", "pitch2", "cutoff", "res"]], ["Level and space", ["volume", "mix", "level2", "pan", "spread"]],
+  const MOD_GROUPS = [["Pitch", ["pitch", "pitch1", "pitch2"]], ["Filters", ["cutoff", "cut1", "cut2", "cut3", "res", "res1", "res2", "res3"]], ["Level and space", ["volume", "mix", "level2", "pan", "spread"]],
     ["FX 1", ["dlyAmt", "dlyTime", "revAmt", "choAmt", "drvAmt", "mfxAmt", "enhAmt"]], ["FX 2", ["dlyAmt2", "dlyTime2", "revAmt2", "choAmt2", "drvAmt2", "mfxAmt2", "enhAmt2"]],
     ["Sends and pans", ["subPan", "subSend", "subFx2", "noisePan", "noiseSend", "noiseFx2", "osc1Fx2", "osc2Fx2", "osc3Fx2", "drumFx2", "bassFx2", "gmFx2", "beatFx2"]], ["Per note", ["tempo", "gate", "velocity", "decay", "famt"]], ["The other modulator", ["rate1"]]];
-  const MOD_CHIP = { pitch: "Pitch (both)", pitch1: "Osc 1 pitch", pitch2: "Osc 2 pitch", cutoff: "Cutoff", res: "Resonance", volume: "Volume",
+  const MOD_CHIP = { pitch: "Pitch (both)", pitch1: "Osc 1 pitch", pitch2: "Osc 2 pitch", cutoff: "Cutoff (all)", cut1: "Filter 1 cutoff", cut2: "Filter 2 cutoff", cut3: "Filter 3 cutoff",
+    res: "Resonance (all)", res1: "Filter 1 resonance", res2: "Filter 2 resonance", res3: "Filter 3 resonance", volume: "Volume",
     mix: "Osc 1 ↔ 2 mix", level2: "Osc 2 level", pan: "Pan", spread: "Stereo spread", dlyAmt: "FX 1 delay amount", dlyTime: "FX 1 delay time",
     revAmt: "FX 1 reverb amount", choAmt: "FX 1 chorus amount", drvAmt: "FX 1 drive amount", mfxAmt: "FX 1 mod FX amount", enhAmt: "FX 1 enhance amount",
     dlyAmt2: "FX 2 delay amount", dlyTime2: "FX 2 delay time", revAmt2: "FX 2 reverb amount", choAmt2: "FX 2 chorus amount", drvAmt2: "FX 2 drive amount",
@@ -3072,8 +3079,8 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
     if (GAIN_TARGETS.includes(dest)) return d / 2; // swings between full and silent at full depth
     switch (dest) {
       case "pitch": case "pitch1": case "pitch2": return 1200 * d * d; // up to an octave either way; small depths stay subtle
-      case "cutoff": return 4800 * d;    // up to 4 octaves either way
-      case "res": return 12 * d;
+      case "cutoff": case "cut1": case "cut2": case "cut3": return 4800 * d; // up to 4 octaves either way
+      case "res": case "res1": case "res2": case "res3": return 12 * d;
       case "pan": case "spread": case "subPan": case "noisePan": return d;
       case "dlyTime": case "dlyTime2": return 0.015 * d;
       case "rate1": return 0.9 * d * lfoHz(state.l1rate);
@@ -3112,8 +3119,9 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
       if (ft && ft.what === "Time") fxOf(ft.b).dly.delays.forEach(d => g.amt.connect(d.delayTime));
       if (smods[dest]) g.amt.connect(smods[dest].gain);
       if (dest === "rate1" && i === 1) g.amt.connect(lfos[0].osc.frequency);
-      if (dest === "cutoff" && dFilt) [dFilt, bFilt, qFilt].forEach(f => f && g.amt.connect(f.detune));
-      if (dest === "res" && dFilt) [dFilt, bFilt, qFilt].forEach(f => f && g.amt.connect(f.Q));
+      // the drums and the bass go through filter 1, so they follow its own targets as well as the all-filter ones
+      if ((dest === "cutoff" || dest === "cut1") && dFilt) [dFilt, bFilt, qFilt].forEach(f => f && g.amt.connect(f.detune));
+      if ((dest === "res" || dest === "res1") && dFilt) [dFilt, bFilt, qFilt].forEach(f => f && g.amt.connect(f.Q));
     });
     updateModBases();
   }
@@ -3828,7 +3836,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
     const o = noise ? ctx.createBufferSource() : ctx.createOscillator(), g = ctx.createGain(), f = ctx.createBiquadFilter();
     if (noise) { o.buffer = colourNoise(type.slice(6)); o.loop = true; }
     else { if (type.startsWith("mix")) o.setPeriodicWave(blendWave(type)); else o.type = type; o.frequency.value = freq; }
-    const [kt, kc, kr, ka] = FILT_KEYS[filtOf(n)];
+    const fn = filtOf(n), [kt, kc, kr, ka] = FILT_KEYS[fn];
     f.type = state[kt]; f.Q.value = resQ(state[kr]);
     let [A, D, S, R] = env;
     const stretch = Math.pow(2, 2 * modAt("decay", t)); // a quarter to four times as long
@@ -3850,8 +3858,8 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
     lfos.forEach((L, i) => lfoDests(i).forEach(dest => {
       const { amt, inv } = L.g[dest];
       if (dest === "pitch" || dest === "pitch" + n) link(amt, o.detune);
-      if (dest === "cutoff") link(amt, f.detune);
-      if (dest === "res") link(amt, f.Q);
+      if (dest === "cutoff" || dest === "cut" + fn) link(amt, f.detune);
+      if (dest === "res" || dest === "res" + fn) link(amt, f.Q);
       if (dest === "mix" && lv) link(n === 1 ? amt : inv, lv.gain);
       if (dest === "level2" && n === 2 && lv) link(amt, lv.gain);
       if (dest === "spread" && p && pair) link(n === 1 ? amt : inv, p.pan);
@@ -4705,13 +4713,11 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
   const perNote = dest => modAt(dest, ctx.currentTime);
   const stretchNow = v => v * Math.pow(2, 2 * perNote("decay"));
   const amtNow = k => [[k], v => v * gainNow(k)];
+  // A filter's knobs follow the all-filter targets and that filter's own.
+  const cutNow = n => [["cutoff", "cut" + n], v => 100 * Math.log(cutoffHz(v) * Math.pow(2, (live("cutoff") + live("cut" + n)) / 1200) / 40) / Math.log(450)];
+  const resNow = n => [["res", "res" + n], v => 100 * Math.sqrt(Math.max(0, resQ(v) + live("res") + live("res" + n) - 0.7) / 24)];
   const KNOB_MODS = {
-    cutoff: [["cutoff"], v => 100 * Math.log(cutoffHz(v) * Math.pow(2, live("cutoff") / 1200) / 40) / Math.log(450)],
-    res: [["res"], v => 100 * Math.sqrt(Math.max(0, resQ(v) + live("res") - 0.7) / 24)],
-    f2cut: [["cutoff"], v => 100 * Math.log(cutoffHz(v) * Math.pow(2, live("cutoff") / 1200) / 40) / Math.log(450)],
-    f3cut: [["cutoff"], v => 100 * Math.log(cutoffHz(v) * Math.pow(2, live("cutoff") / 1200) / 40) / Math.log(450)],
-    f2res: [["res"], v => 100 * Math.sqrt(Math.max(0, resQ(v) + live("res") - 0.7) / 24)],
-    f3res: [["res"], v => 100 * Math.sqrt(Math.max(0, resQ(v) + live("res") - 0.7) / 24)],
+    cutoff: cutNow(1), res: resNow(1), f2cut: cutNow(2), f3cut: cutNow(3), f2res: resNow(2), f3res: resNow(3),
     f2amt: [["famt"], v => v + 50 * perNote("famt")], f3amt: [["famt"], v => v + 50 * perNote("famt")],
     cpDec: [["decay"], stretchNow], cpRel: [["decay"], stretchNow],
     vol: [["volume"], v => v * Math.sqrt(gainNow("volume"))],
