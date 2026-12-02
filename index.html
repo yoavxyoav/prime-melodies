@@ -4579,10 +4579,10 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
       case "cpEnv": drawCp(); break;
       case "ftype": case "cutoff": case "res": case "famt": case "fDrums": case "fBass": updateDrumFilt(); drawFilt(); break;
       case "fLock": drawFilt(); break;
-      case "drumVol": case "drumPan": case "drumSend": case "drumFx2": updateDrumChain(); break;
+      case "drumVol": case "drumPan": case "drumSend": case "drumFx2": updateDrumChain(); drawFxTabs(); break;
       case "drums": syncAll(); break;
       case "gm": case "gmInst": syncAll(); if (gmOn()) loadGm(state.gmInst); gmStatus(); break;
-      case "gmVol": case "gmPan": case "gmSend": case "gmFx2": updateGmChain(); break;
+      case "gmVol": case "gmPan": case "gmSend": case "gmFx2": updateGmChain(); drawFxTabs(); break;
       case "wave2": syncAll(); syncSeqUI(); break;
       case "wave3": case "sub": case "noise": syncAll(); break;
       case "skipMode": case "skipProb": case "skipPat": case "skipX": case "skipY": case "skipGold":
@@ -6175,7 +6175,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
     });
   }
 
-  // ---------- effects module: a tab per chain. A tab's lamp is lit while some playing channel is heard through that chain. ----------
+  // ---------- effects module: a tab per chain. A tab's lamp is lit while it is open, and while some playing channel is heard through that chain. ----------
   let fxTabNow = 1;
   const BUS_SENDS = { // each chain's sends, with whether that channel is playing
     1: [["send1", () => state.wave !== "off"], ["send2", () => state.wave2 !== "off"], ["send3", () => state.wave3 !== "off"], ["subSend", () => state.sub !== "off" && state.wave !== "off"],
@@ -6187,7 +6187,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
     document.querySelectorAll("[data-fxtab]").forEach(t => {
       const b = +t.dataset.fxtab;
       t.setAttribute("aria-selected", String(b === fxTabNow));
-      t.querySelector(".led").classList.toggle("on", busInUse(b));
+      t.querySelector(".led").classList.toggle("on", b === fxTabNow || busInUse(b)); // lit like any pressed button, and while a chain is heard
     });
     document.querySelectorAll("[data-fxpanel]").forEach(p => { p.hidden = +p.dataset.fxpanel !== fxTabNow; });
   }
