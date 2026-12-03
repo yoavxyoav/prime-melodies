@@ -6594,7 +6594,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
   function bfxLed(tab, on) {
     const t = document.querySelector(`[data-btab="${tab}"] .led`);
     if (t) t.classList.toggle("on", on);
-    $("bfxOpen").querySelector(".led").classList.toggle("on", !!document.querySelector(".bfxtabs .led.on"));
+    $("bfxOpen").querySelector(".led").classList.toggle("on", !!document.querySelector("#bfxDrawer .bfxtabs .led.on"));
   }
   function bfxTab(tab) {
     bfxNow = tab;
@@ -6605,7 +6605,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
   function initBfx() {
     $("bfxOpen").addEventListener("click", () => { bfxTab(bfxNow); $("bfxDrawer").showModal(); });
     $("bfxClose").addEventListener("click", () => $("bfxDrawer").close());
-    document.querySelector(".bfxtabs").addEventListener("click", e => { const b = e.target.closest("[data-btab]"); if (b) bfxTab(b.dataset.btab); });
+    document.querySelector("#bfxDrawer .bfxtabs").addEventListener("click", e => { const b = e.target.closest("[data-btab]"); if (b) bfxTab(b.dataset.btab); });
   }
 
   // ---------- XY pad ----------
@@ -7132,6 +7132,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
         skipX: Math.random() < 0.45 ? r(3, 9) : 0,
         skipY: 0,
         skipProb: Math.random() < 0.35 ? r(5, 20) : 0,
+        skipGold: "off",
       };
       if (v.skipX && Math.random() < 0.4) { v.skipY = r(3, 10); if (v.skipY === v.skipX) v.skipY = 0; }
       const c = { ...v, skipMode: "silent" };
@@ -7200,7 +7201,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
     const v = {
       shiftPat: Math.random() < 0.8 ? randomPat(pick([4, 6, 8, 8, 12, 16]), 0.15 + Math.random() * 0.25) : "........",
       shiftX: Math.random() < 0.4 ? r(3, 9) : 0, shiftY: 0,
-      shiftProb: Math.random() < 0.35 ? r(5, 25) : 0,
+      shiftProb: Math.random() < 0.35 ? r(5, 25) : 0, shiftGold: "off",
       shiftUnit: unit, shiftSize: unit === "oct" ? r(1, 2) : unit === "semi" ? pick([1, 2, 5, 7, 12]) : r(1, 4),
       shiftDist: pick(["fixed", "fixed", "even", "bell", "small"]), shiftDir: pick(["up", "down", "both", "both", "alt"]),
     };
@@ -7248,7 +7249,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
     const v = {
       swayPat: Math.random() < 0.8 ? randomPat(pick([2, 4, 6, 8, 8, 16]), 0.25 + Math.random() * 0.3) : "........",
       swayX: Math.random() < 0.35 ? r(2, 8) : 0, swayY: 0,
-      swayProb: Math.random() < 0.3 ? r(10, 40) : 0,
+      swayProb: Math.random() < 0.3 ? r(10, 40) : 0, swayGold: "off",
       swayVol: kind === "ghost" ? r(-20, -8) : kind === "accent" ? r(3, 6) : r(-4, 0),
       swayPan: kind === "bounce" ? r(50, 100) : pick([0, 0, r(20, 50)]),
       swayPanDir: pick(["alt", "alt", "random", "left", "right"]),
