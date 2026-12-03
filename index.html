@@ -1561,8 +1561,13 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
       <h3>Sound</h3>
       <div id="bassSynthBox" class="bassbox">
       <div class="bank grid3" data-for="bassWave" data-label="Wave"></div>
-      <div class="knobs"><div class="knob" data-for="bassOct" data-label="OCTAVE"></div><div class="knob" data-for="bassSub" data-label="SUB"></div><div class="knob" data-for="bassCut" data-label="CUTOFF"></div><div class="knob" data-for="bassRes" data-label="RESO"></div></div>
-      <div class="knobs"><div class="knob" data-for="bassEnv" data-label="ENV"></div><div class="knob" data-for="bassDec" data-label="DECAY"></div><div class="knob" data-for="bassGlide" data-label="GLIDE"></div><div class="knob" data-for="bassDrive" data-label="DRIVE"></div></div>
+      <div class="knobs"><div class="knob" data-for="bassOct" data-label="OCTAVE"></div><div class="knob" data-for="bassSub" data-label="SUB"></div><div class="knob" data-for="bassGlide" data-label="GLIDE"></div><div class="knob" data-for="bassDrive" data-label="DRIVE"></div></div>
+      <h3>Filter</h3>
+      <div class="bank grid4" data-for="bassFtype" data-label="Type"></div>
+      <div class="knobs"><div class="knob" data-for="bassCut" data-label="CUTOFF"></div><div class="knob" data-for="bassRes" data-label="RESO"></div><div class="knob" data-for="bassEnv" data-label="ENV"></div></div>
+      <div class="knobs"><div class="knob" data-for="bassFatk" data-label="ATTACK"></div><div class="knob" data-for="bassDec" data-label="DECAY"></div><div class="knob" data-for="bassFsus" data-label="SUSTAIN"></div><div class="knob" data-for="bassFrel" data-label="RELEASE"></div></div>
+      <h3>Amp envelope</h3>
+      <div class="knobs"><div class="knob" data-for="bassAatk" data-label="ATTACK"></div><div class="knob" data-for="bassAdec" data-label="DECAY"></div><div class="knob" data-for="bassAsus" data-label="SUSTAIN"></div><div class="knob" data-for="bassArel" data-label="RELEASE"></div></div>
       </div>
       <div id="bass303Box" class="bassbox">
         <div id="dw3Wrap" class="dw3ui" aria-label="DW-303 panel"></div>
@@ -1579,13 +1584,14 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
         <select id="bassKick"><option value="off" data-short="OFF">Off</option><option value="on" data-short="ON">On</option></select>
         <select id="bassRate"><option value="0.5" data-short="½ (EVERY OTHER NOTE)">One every other note</option><option value="1" data-short="1 PER NOTE">One per note</option><option value="2" data-short="2 PER NOTE">Two per note</option><option value="4" data-short="4 PER NOTE">Four per note</option></select>
         <select id="bassRollLen"><option value="16" data-short="16 STEPS">16 steps</option><option value="32" data-short="32 STEPS">32 steps</option><option value="64" data-short="64 STEPS">64 steps</option></select>
+        <select id="bassFtype"><option value="lp" data-short="LP 12">Low-pass, 12 dB</option><option value="lp24" data-short="LP 24">Low-pass, 24 dB (steeper)</option><option value="hp" data-short="HP">High-pass</option><option value="bp" data-short="BP">Band-pass</option></select>
         <select id="bassWave"><option value="sawtooth" data-short="SAW">Sawtooth</option><option value="square" data-short="SQR">Square</option><option value="triangle" data-short="TRI">Triangle</option></select>
         <input id="bassPat" type="hidden" value=""><input id="bassRoll" type="hidden" value="">
         <select id="bassEngine"><option value="synth" data-short="NATIVE">Native: the bass synth built in here</option><option value="303" data-short="DW-303">DW-303 circuit model</option></select>
         <select id="bass3Wave"><option value="saw" data-short="SAW">Sawtooth</option><option value="square" data-short="SQUARE">Square</option></select><input id="bass3Mode" type="range" min="0" max="3" step="1" value="2"><input id="bass3Grp" type="range" min="0" max="6" step="1" value="0"><input id="bass3Mem" type="hidden" value=""><select id="bass3Notes"><option value="own" data-short="ITS OWN">Its own: the patterns on the 303's panel</option><option value="seq1" data-short="SEQ 1">Sequencer 1's melody: the lowest note of each step</option><option value="seq2" data-short="SEQ 2">Sequencer 2's melody: the lowest note of each step</option><option value="roll" data-short="PIANO ROLL">The piano roll drawn in this drawer</option></select><select id="bass3Q"><option value="full" data-short="FULL">Full</option><option value="eco" data-short="ECONOMY">Economy</option></select>
         <input id="bass3Tune" type="range" min="0" max="100" step="1" value="50"><input id="bass3Cut" type="range" min="0" max="100" step="1" value="50"><input id="bass3Res" type="range" min="0" max="100" step="1" value="50"><input id="bass3Env" type="range" min="0" max="100" step="1" value="50"><input id="bass3Dec" type="range" min="0" max="100" step="1" value="50"><input id="bass3Acc" type="range" min="0" max="100" step="1" value="50"><input id="bass3Vol" type="range" min="0" max="100" step="1" value="70">
         <input id="bassOct" type="range" min="-1" max="1" step="1" value="0"><input id="bassSub" type="range" min="0" max="100" step="1" value="40"><input id="bassCut" type="range" min="0" max="100" step="1" value="35"><input id="bassRes" type="range" min="0" max="100" step="1" value="30"><input id="bassEnv" type="range" min="0" max="100" step="1" value="50">
-        <input id="bassDec" type="range" min="30" max="1500" step="10" value="250"><input id="bassGlide" type="range" min="0" max="500" step="5" value="60"><input id="bassDrive" type="range" min="0" max="100" step="1" value="0"><input id="bassVol" type="range" min="0" max="100" step="1" value="80"><input id="bassPan" type="range" min="-100" max="100" step="1" value="0"><input id="bassSend" type="range" min="0" max="100" step="1" value="15"><input id="bassFx2" type="range" min="0" max="100" step="1" value="0">
+        <input id="bassDec" type="range" min="30" max="1500" step="10" value="250"><input id="bassFatk" type="range" min="0" max="1000" step="5" value="0"><input id="bassFsus" type="range" min="0" max="100" step="1" value="0"><input id="bassFrel" type="range" min="10" max="2000" step="10" value="100"><input id="bassAatk" type="range" min="0" max="1000" step="1" value="4"><input id="bassAdec" type="range" min="30" max="1500" step="10" value="250"><input id="bassAsus" type="range" min="0" max="100" step="1" value="55"><input id="bassArel" type="range" min="5" max="2000" step="5" value="45"><input id="bassGlide" type="range" min="0" max="500" step="5" value="60"><input id="bassDrive" type="range" min="0" max="100" step="1" value="0"><input id="bassVol" type="range" min="0" max="100" step="1" value="80"><input id="bassPan" type="range" min="-100" max="100" step="1" value="0"><input id="bassSend" type="range" min="0" max="100" step="1" value="15"><input id="bassFx2" type="range" min="0" max="100" step="1" value="0">
       </div>
     </div>
   </dialog>
@@ -2281,6 +2287,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
     prLen: 32, prRate: "2" });
   Object.assign(state, { bass: "off", bassMode: "anchor", bassPre: "pulse", bassPat: bassPack(BASS_PRESETS.pulse[2]), bassRate: "2", bassKick: "off", bassSrc: "fib",
     bassRoll: "", bassRollLen: 32, bassWave: "sawtooth", bassOct: 0, bassSub: 40, bassCut: 35, bassRes: 30, bassEnv: 50, bassDec: 250, bassGlide: 60, bassDrive: 0,
+    bassFtype: "lp", bassFatk: 0, bassFsus: 0, bassFrel: 100, bassAatk: 4, bassAdec: 250, bassAsus: 55, bassArel: 45,
     bassVol: 80, bassPan: 0, bassSend: 15, bassFx2: 0 });
   // bassEngine picks the sound: "synth" (the bass voice here) or "303", the DW-303 circuit model in dw303.js (its own
   // file, under its own licence), loaded the first time it is picked. Its knobs are panel rotations, 0-100.
@@ -2439,6 +2446,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
   };
   const MOD_SHAPES = [["sine", "Sine", "SINE"], ["triangle", "Triangle", "TRI"], ["square", "Square", "SQUARE"], ["sawtooth", "Saw", "SAW"]];
   Object.assign(FMT, { bassOct: v => (v > 0 ? `+${v} OCT` : `${v} OCT`), bassSub: pct, bassCut: FMT.cutoff, bassRes: pct, bassEnv: pct, bassDec: ms,
+    bassFatk: ms, bassFsus: pct, bassFrel: ms, bassAatk: ms, bassAdec: ms, bassAsus: pct, bassArel: ms,
     bassGlide: ms, bassDrive: pct, bassVol: pct, bassPan: FMT.pan1, bassSend: pct,
     bass3Tune: v => (v === 50 ? "0" : `${v > 50 ? "+" : ""}${v - 50}`), bass3Cut: pct, bass3Res: pct, bass3Env: pct, bass3Dec: pct, bass3Acc: pct, bass3Vol: pct });
   const CONTROLS = [
@@ -6171,29 +6179,43 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
     if (!driveCurves.has(k)) { const g = 1 + k / 8; driveCurves.set(k, Float32Array.from({ length: 1024 }, (_, i) => Math.tanh(g * (i / 511.5 - 1)) / Math.tanh(g))); }
     return driveCurves.get(k);
   }
-  // One note: the wave and a sine an octave under it -> a low-pass that opens on the attack and closes over the decay
-  // -> drive -> its level, into the bass bus.
+  // One note: the wave and a sine an octave under it -> the bass's own filter (low-pass 12 or 24 dB, high-pass or
+  // band-pass), opened by its envelope (attack, decay, sustain, release: ENV says how far) -> drive -> its level, shaped by
+  // the amp envelope, into the bass bus. The filter's sustain sits that far between the cutoff and the envelope's top,
+  // in pitch (so 50% is halfway in octaves).
+  const BASS_FT = { lp: ["lowpass"], lp24: ["lowpass", "lowpass"], hp: ["highpass"], bp: ["bandpass"] };
   function bassVoice(semi, t, accent) {
-    const f = bassHz(semi), o = ctx.createOscillator(), sub = ctx.createOscillator(), sg = ctx.createGain(), flt = ctx.createBiquadFilter(), amp = ctx.createGain();
+    const f = bassHz(semi), o = ctx.createOscillator(), sub = ctx.createOscillator(), sg = ctx.createGain(), amp = ctx.createGain();
     o.type = state.bassWave; o.frequency.setValueAtTime(f, t);
     sub.type = "sine"; sub.frequency.setValueAtTime(f / 2, t); sg.gain.value = state.bassSub / 100;
-    flt.type = "lowpass"; flt.Q.value = resQ(state.bassRes) * 0.6;
-    o.connect(flt); sub.connect(sg).connect(flt);
-    let tail = flt;
-    if (state.bassDrive > 0) { const ws = ctx.createWaveShaper(); ws.curve = driveCurve(state.bassDrive); ws.oversample = "2x"; flt.connect(ws); tail = ws; }
+    const types = BASS_FT[state.bassFtype] || BASS_FT.lp, q = resQ(state.bassRes) * (types.length > 1 ? 0.45 : 0.6);
+    const flts = types.map(ty => { const b = ctx.createBiquadFilter(); b.type = ty; b.Q.value = ty === "bandpass" ? Math.max(0.7, q) : q; return b; });
+    flts.reduce((a, b) => (a.connect(b), b));
+    o.connect(flts[0]); sub.connect(sg).connect(flts[0]);
+    let tail = flts[flts.length - 1];
+    if (state.bassDrive > 0) { const ws = ctx.createWaveShaper(); ws.curve = driveCurve(state.bassDrive); ws.oversample = "2x"; tail.connect(ws); tail = ws; }
     tail.connect(amp).connect(bassBus);
-    const peak = (accent ? 0.4 : 0.28) * (1 - state.bassDrive / 250), dec = Math.max(0.03, state.bassDec / 1000);
+    const peak = (accent ? 0.4 : 0.28) * (1 - state.bassDrive / 250);
+    const aAtk = Math.max(0.002, state.bassAatk / 1000), aDec = Math.max(0.03, state.bassAdec / 1000);
+    amp.gain.setValueAtTime(0, t); amp.gain.linearRampToValueAtTime(peak, t + aAtk); amp.gain.setTargetAtTime(peak * state.bassAsus / 100, t + aAtk, aDec / 3);
     const base = cutoffHz(state.bassCut), top = Math.min(16000, base * Math.pow(2, (state.bassEnv / 100) * 5 * (accent ? 1.35 : 1)));
-    amp.gain.setValueAtTime(0, t); amp.gain.linearRampToValueAtTime(peak, t + 0.004); amp.gain.setTargetAtTime(peak * 0.55, t + 0.004, dec / 3);
-    flt.frequency.setValueAtTime(top, t); flt.frequency.setTargetAtTime(base, t + 0.003, dec / 3);
+    const fAtk = state.bassFatk / 1000, fDec = Math.max(0.03, state.bassDec / 1000), hold = base * Math.pow(top / base, state.bassFsus / 100);
+    flts.forEach(b => {
+      const fr = b.frequency;
+      if (fAtk > 0.003) { fr.setValueAtTime(base, t); fr.linearRampToValueAtTime(top, t + fAtk); } else fr.setValueAtTime(top, t);
+      fr.setTargetAtTime(hold, t + Math.max(0.003, fAtk), fDec / 3);
+    });
     o.start(t); sub.start(t);
-    return { o, sub, amp };
+    return { o, sub, amp, flts, base };
   }
+  // Note off: the amp envelope's release takes the level down, the filter's takes the cutoff back home.
   function bassRelease(v, t) {
-    const g = v.amp.gain;
+    const g = v.amp.gain, rel = Math.max(0.005, state.bassArel / 1000), frel = Math.max(0.01, state.bassFrel / 1000);
     if (g.cancelAndHoldAtTime) g.cancelAndHoldAtTime(t); else g.cancelScheduledValues(t);
-    g.setTargetAtTime(0, t, 0.015);
-    try { v.o.stop(t + 0.12); v.sub.stop(t + 0.12); } catch { /* already stopping */ }
+    g.setTargetAtTime(0, t, rel / 3);
+    v.flts.forEach(b => { const fr = b.frequency; if (fr.cancelAndHoldAtTime) fr.cancelAndHoldAtTime(t); else fr.cancelScheduledValues(t); fr.setTargetAtTime(v.base, t, frel / 3); });
+    const end = t + rel * 2.5 + 0.05;
+    try { v.o.stop(end); v.sub.stop(end); } catch { /* already stopping */ }
   }
   function bassLetGo() {
     if (b303 && !b303SeqSent) { b303Send({ type: "clear" }); b303Send({ type: "rest" }); }
