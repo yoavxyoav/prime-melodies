@@ -1865,7 +1865,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
         <div id="padListy" class="padlist"></div>
         <p class="note-text">Learn: press Learn X, then turn any sound knobs on the board (filter, oscillators, envelopes, LFOs, effects) and press Done. Each knob you turned joins X: where it was sits at the left edge, where you turned it at the right edge. Same for Y, bottom to top. A knob belongs to one axis at a time.</p>
       </div>
-      <p id="padCornerNote" class="note-text">Corners: the sounds stored in Sound morph sit at the corners (1 top left, 2 top right, 3 bottom left, 4 bottom right) and the dot blends between them. Knobs glide; switches such as waveforms take the nearest corner's setting. While the pad is on corners, the morph circle rests.</p>
+      <p id="padCornerNote" class="note-text">Corners: the sounds stored in Sound morph sit at the corners (1 top left, 2 top right, 3 bottom left, 4 bottom right) and the dot blends between them. Knobs glide; switches such as waveforms take the nearest corner's setting. While the pad is on corners, the morph circle rests. With fewer than two sounds stored, the empty corners get this sound and variations of it.</p>
       <div hidden>
         <select id="pad"><option value="off" data-short="OFF">Off</option><option value="map" data-short="LEARNED">Learned knobs</option><option value="corners" data-short="CORNERS">Morph corners</option></select>
         <input id="padX" type="hidden" value="50"><input id="padY" type="hidden" value="50"><input id="padMap" type="hidden" value="">
@@ -4842,7 +4842,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
       case "beatVol": case "beatSend": case "beatFx2": case "beatKit": updateBeatChain(); drawFxTabs(); break;
       case "morphTime": case "morphGlide": case "morphCurve": drawMorph(); break;
       case "morphA": case "morphB": case "morphC": case "morphD": morphCache.clear(); drawMorph(); drawPad(); break;
-      case "pad": drawPad(); showMorphKnobs(); if (state.pad !== "off") padApply(); break;
+      case "pad": if (state.pad === "corners") padFillCorners(); drawPad(); showMorphKnobs(); if (state.pad !== "off") padApply(); break;
       case "bassPre": if (state.bassPre !== "custom" && BASS_PRESETS[state.bassPre]) { state.bassPat = bassPack(BASS_PRESETS[state.bassPre][2]); $("bassPat").value = state.bassPat; } drawBass(); break;
       case "bass": case "bassMode": bassAnchor = null; bassLetGo(); b303Sync(); drawBass(); drawFxTabs(); break;
       case "bassSrc": bassIt = null; break;
@@ -5779,6 +5779,18 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
     const vals = { ...base };
     Object.keys(pool).sort(() => Math.random() - 0.5).slice(0, r(4, 7)).forEach(k => { vals[k] = pool[k](); });
     return vals;
+  }
+  // Corners blend the sounds in Sound morph's four slots, so with fewer than two stored the dot has nothing to move
+  // between. The empty slots get variations of the board's sound (slot 1 the sound itself, when it's empty too).
+  // The morph circle stays as it was: on or off, it rests while the pad has the corners.
+  function padFillCorners() {
+    if (MORPH_SLOTS.filter(k => state[k]).length >= 2) return;
+    const base = boardSound();
+    MORPH_SLOTS.forEach((k, i) => {
+      if (state[k]) return;
+      state[k] = packSound(i ? `Variation ${i + 1}` : "Board", i ? morphVary(base) : base); $(k).value = state[k];
+    });
+    morphCache.clear(); markEdited("morph"); touched(); drawMorph();
   }
   function randomMorph() {
     const n = morphCount() || 4, base = boardSound();
