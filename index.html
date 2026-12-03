@@ -4883,7 +4883,9 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
         syncSeqUI(); drawCp(); if (!playing) loadPreview();
         break;
       case "cpMode": case "cpSide": case "cpInt": case "cpEvery": case "cpLag": drawCp(); if (!playing) loadPreview(); break;
-      case "morph": morphStart(); drawMorph(); break;
+      // Picking a morph takes the sounds back from the XY pad (on corners it holds them): the pad goes off and the
+      // sound glides into the morph. Whichever was picked last plays them.
+      case "morph": morphStart(); if (state.morph !== "off" && state.pad === "corners") setCtl("pad", "off"); drawMorph(); break;
       case "beat": drawBeat(); drawFxTabs(); break;
       case "beatPre": if (state.beatPre !== "custom") loadBeatPreset(state.beatPre); break;
       case "beatRate": beatHalf = 0; drawBeat(); break;
@@ -5752,7 +5754,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
   }
   function morphTick() {
     const n = morphCount();
-    if (!n || !ctx || !playing) { morphLast = null; if (morphFade && n) morphApply(); if ($("morphDrawer").open && n) drawRing(); return; }
+    if (!n || !ctx || !playing || state.pad === "corners") { morphLast = null; if (morphFade && n) morphApply(); if ($("morphDrawer").open && n) drawRing(); return; }
     const now = ctx.currentTime;
     if (morphLast !== null) morphPos = (morphPos + Math.min(0.25, Math.max(0, now - morphLast)) / Math.max(0.05, morphSecs())) % n;
     morphLast = now;
@@ -5794,6 +5796,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
   </defs>`;
   function drawRing() {
     const svg = $("morphRing"), n = morphCount(), shown = n || 4, C = 100, RJ = 86, RO = 76;
+    const onPad = n >= 2 && state.pad === "corners"; // the XY pad holds the sounds: the needle rests
     const pt = (a, r) => [C + r * Math.cos((a - 90) * Math.PI / 180), C + r * Math.sin((a - 90) * Math.PI / 180)];
     const xy = ([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`;
     const full = Array.from({ length: shown }, (_, i) => !!morphSlot(i));
@@ -5808,18 +5811,18 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
     const spokes = full.map((_, i) => `<line class="spoke" x1="${C}" y1="${C}" x2="${pt(360 * i / shown, RO).map(v => v.toFixed(1)).join('" y2="')}"/>`).join("");
     const jewels = full.map((f, i) => { const [x, y] = pt(360 * i / shown, RJ);
       return `<circle class="jewel${f ? " full" : ""}${i === near ? " near" : ""}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="10"/><text class="num" x="${x.toFixed(1)}" y="${y.toFixed(1)}">${i + 1}</text>`; }).join("");
-    const live = n >= 2, tip = pt(at, 60), tail = pt(at + 180, 22), l = pt(at - 90, 6), r = pt(at + 90, 6);
+    const live = n >= 2 && !onPad, tip = pt(at, 60), tail = pt(at + 180, 22), l = pt(at - 90, 6), r = pt(at + 90, 6);
     const needle = `<g class="needle${live ? "" : " rest"}">${live ? `<circle class="glow" cx="${tip[0].toFixed(1)}" cy="${tip[1].toFixed(1)}" r="18"/>` : ""}` +
       `<path class="north" d="M${xy(tip)} L${xy(l)} L${xy(r)} Z"/><path class="south" d="M${xy(tail)} L${xy(l)} L${xy(r)} Z"/>` +
       `<circle class="hub" cx="${C}" cy="${C}" r="6.5"/></g>`;
-    const mid = !n ? "Off" : playing ? "" : "Press play";
+    const mid = !n ? "Off" : onPad ? "On the XY pad" : playing ? "" : "Press play";
     svg.innerHTML = `${ORB_DEFS}<circle class="bezel" cx="${C}" cy="${C}" r="97"/><circle class="bezelin" cx="${C}" cy="${C}" r="${RO + 2}"/>${ticks}` +
       `<circle class="glass" cx="${C}" cy="${C}" r="${RO}"/><circle class="rose" cx="${C}" cy="${C}" r="48"/><circle class="rose" cx="${C}" cy="${C}" r="24"/>${spokes}${trail}` +
       `<text class="ctr" x="${C}" y="${C + 38}">${mid}</text>${needle}<ellipse class="shine" cx="80" cy="64" rx="38" ry="17" transform="rotate(-28 80 64)"/>${jewels}`;
     svg.classList.toggle("off", !n);
     if (n >= 2) {
       const { i, j, e } = morphPlace(), a = morphSlot(i), b = morphSlot(j);
-      $("morphNow").textContent = a && b ? (e <= 0 ? `On ${i + 1} · ${a.name}` : e >= 1 ? `On ${j + 1} · ${b.name}` : `${i + 1} → ${j + 1} · ${Math.round(e * 100)}%`) : "";
+      $("morphNow").textContent = onPad ? "Resting: the XY pad (Morph corners) is playing these sounds. Pick a morph setting to take them back." : a && b ? (e <= 0 ? `On ${i + 1} · ${a.name}` : e >= 1 ? `On ${j + 1} · ${b.name}` : `${i + 1} → ${j + 1} · ${Math.round(e * 100)}%`) : "";
     } else $("morphNow").textContent = "";
   }
   function soundOptions() {
