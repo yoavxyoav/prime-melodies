@@ -1430,18 +1430,13 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
       <h3>Timing</h3>
       <div class="stepper" data-for="beatRate" data-label="Drum steps per note"></div>
       <p id="beatRateNote" class="note-text"></p>
-      <label class="lcdfield skipchance" for="beatSwing"><span class="mini">Swing <output data-for="beatSwing"></output></span>
-        <input id="beatSwing" type="range" min="0" max="100" step="1" value="0"></label>
+      <div class="knobs"><div class="knob" data-for="beatSwing" data-label="SWING"></div></div>
 
       <h3>Mix</h3>
-      <label class="lcdfield skipchance" for="beatVol"><span class="mini">Level <output data-for="beatVol"></output></span>
-        <input id="beatVol" type="range" min="0" max="100" step="1" value="80"></label>
-      <label class="lcdfield skipchance" for="beatSend"><span class="mini">FX 1 send <output data-for="beatSend"></output></span>
-        <input id="beatSend" type="range" min="0" max="100" step="1" value="30"></label>
-      <label class="lcdfield skipchance" for="beatFx2"><span class="mini">FX 2 send <output data-for="beatFx2"></output></span>
-        <input id="beatFx2" type="range" min="0" max="100" step="1" value="0"></label>
+      <div class="knobs"><div class="knob" data-for="beatVol" data-label="LEVEL"></div><div class="knob" data-for="beatSend" data-label="FX 1"></div><div class="knob" data-for="beatFx2" data-label="FX 2"></div></div>
 
       <div hidden>
+        <input id="beatSwing" type="range" min="0" max="100" step="1" value="0"><input id="beatVol" type="range" min="0" max="100" step="1" value="80"><input id="beatSend" type="range" min="0" max="100" step="1" value="30"><input id="beatFx2" type="range" min="0" max="100" step="1" value="0">
         <select id="beat"><option value="off" data-short="OFF">Off</option><option value="on" data-short="ON">On</option></select>
         <select id="beatPre"></select>
         <select id="beatKit"><option value="808" data-short="808-STYLE">808-style analog</option><option value="909" data-short="909-STYLE">909-style punch</option><option value="acoustic" data-short="ACOUSTIC">Acoustic kit</option><option value="cr78" data-short="CR-78-STYLE">CR-78-style vintage</option><option value="lofi" data-short="LO-FI">Lo-fi (acoustic through old tape)</option><option value="minimal" data-short="MINIMAL">Minimal clicks</option></select>
