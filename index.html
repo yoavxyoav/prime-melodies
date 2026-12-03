@@ -7978,20 +7978,34 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
     const pre = c.dir ? c.dir + "/" : "";
     const mine = files.filter(f => f.path.startsWith(pre) && /\.(c|h|inc)$/i.test(f.path) && (c.dir || !f.path.startsWith("sdk/")));
     const sdk = sdkFiles.filter(f => /^sdk\/(include|src)\/[^/]+\.(c|h)$/.test(f.path));
-    if (mine.length + sdk.length > 400 || mine.reduce((a, f) => a + f.size, 0) > 16e6) throw new Error("That folder is too big to build here.");
+    if (mine.length + sdk.length > 400 || mine.reduce((a, f) => a + f.size, 0) > 64e6) throw new Error("That folder is too big to build here (over 64 MB of source).");
     const tree = {};
     const put = (p, data) => { const parts = p.split("/"); let t = tree; for (const s of parts.slice(0, -1)) t = t[s] = t[s] || {}; t[parts[parts.length - 1]] = data; };
     let got = 0;
     const fetchAll = (repo, list, at) => Promise.all(list.map(async f => { put(at(f.path), await ghRaw(repo, f.path)); ghSay(`Fetching the source… ${++got} of ${mine.length + sdk.length} files`); }));
     await fetchAll(g, mine, p => "fw/" + p.slice(pre.length));
     await fetchAll(sdkRepo, sdk, p => p);
+    ghUnDot(tree, [...mine.map(f => "fw/" + f.path.slice(pre.length)), ...sdk.map(f => f.path)]);
     const srcs = mine.filter(f => dirOf(f.path) === c.dir && /\.c$/i.test(f.path)).map(f => "fw/" + baseOf(f.path)).concat(["sdk/src/vibe_sdk.c", "sdk/src/vibe_font.c"]);
-    const incs = ["-Isdk/include", "-Isdk/src"].concat(mine.some(f => f.path.startsWith(pre + "freestanding/")) ? ["-Ifw/freestanding"] : []);
+    const incs = ["-I.", "-Isdk/include", "-Isdk/src"].concat(mine.some(f => f.path.startsWith(pre + "freestanding/")) ? ["-Ifw/freestanding"] : []);
     put("fw/firmware.json", await ghRaw(g, pre + "firmware.json"));
     let fwName = c.dir ? baseOf(c.dir) : g.r;
     try { fwName = JSON.parse(new TextDecoder().decode(tree.fw["firmware.json"])).name || fwName; } catch { /* the folder's name, then */ }
     const bytes = await clangBuild(tree, srcs, incs);
     return { name: fwName, bytes, from: from + " · built here" };
+  }
+  // The compiler's in-browser file system can't follow ".." in a path, so an #include "../x.h" is rewritten to the
+  // file's full path in the build (found from the -I. the build adds). Only #include lines change.
+  function ghUnDot(tree, paths) {
+    const has = new Set(paths), get = p => p.split("/").reduce((t, k) => t && t[k], tree);
+    const norm = p => { const out = []; for (const part of p.split("/")) { if (part === "..") out.pop(); else if (part && part !== ".") out.push(part); } return out.join("/"); };
+    for (const p of paths) {
+      if (!/\.(c|h|inc)$/i.test(p)) continue;
+      const bytes = get(p), text = new TextDecoder().decode(bytes);
+      if (!text.includes("..")) continue;
+      const out = text.replace(/^(\s*#\s*include\s*")([^"]*\.\.\/[^"]*)"/gm, (m, head, inc) => { const full = norm(dirOf(p) + "/" + inc); return has.has(full) ? `${head}${full}"` : m; });
+      if (out !== text) { const parts = p.split("/"); get(parts.slice(0, -1).join("/"))[parts[parts.length - 1]] = new TextEncoder().encode(out); }
+    }
   }
   // The compiler runs in a worker, so the page keeps playing while it works.
   let clangWorker = null, clangJobs = new Map(), clangId = 0;
