@@ -4882,7 +4882,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
       case "beatVol": case "beatSend": case "beatFx2": case "beatKit": updateBeatChain(); drawFxTabs(); break;
       case "morphTime": case "morphGlide": case "morphCurve": drawMorph(); break;
       case "morphA": case "morphB": case "morphC": case "morphD": morphCache.clear(); drawMorph(); drawPad(); break;
-      case "pad": if (state.pad === "corners") padFillCorners(); drawPad(); showMorphKnobs(); if (state.pad !== "off") padApply(); break;
+      case "pad": if (state.pad === "corners") padFillCorners(); drawPad(); showMorphKnobs(); if (state.pad !== "off") padApply(); if (state.pad !== "corners") morphFadeIn(); break;
       case "bassPre": if (state.bassPre !== "custom" && BASS_PRESETS[state.bassPre]) { state.bassPat = bassPack(BASS_PRESETS[state.bassPre][2]); $("bassPat").value = state.bassPat; } drawBass(); break;
       case "bass": case "bassMode": bassAnchor = null; bassLetGo(); b303Sync(); drawBass(); drawFxTabs(); break;
       case "bassSrc": bassIt = null; break;
@@ -5658,8 +5658,17 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
     l1dest: "l1depth", l1shape: "l1depth", l2dest: "l2depth", l2shape: "l2depth" };
   const MORPH_WAVES = ["wave", "wave2", "wave3", "subWave"];
   let morphBlend = {}; // waveform key -> { a, b, e } while a move is between two waveforms
+  // Handing the sound back to the morph (the XY pad let go of it): the knobs glide from where the pad left them to where
+  // the morph is now, instead of jumping; switches change halfway.
+  let morphFade = null; // { from: key -> value, t0, dur } (performance.now ms)
+  function morphFadeIn() {
+    morphFade = morphCount() >= 2 ? { from: Object.fromEntries(SOUND_KEYS.map(k => [k, state[k]])), t0: performance.now(), dur: 1200 } : null;
+    morphApply();
+  }
   function morphApply() {
     morphBlend = {};
+    const fade = morphFade ? Math.min(1, (performance.now() - morphFade.t0) / morphFade.dur) : 1, from = morphFade && morphFade.from;
+    if (fade >= 1) morphFade = null;
     if (state.pad === "corners") return; // the pad has the morph sounds in hand
     const n = morphCount(), moving = morphMoving(n).filter(k => !padOwns(k));
     if (!moving.length) return;
@@ -5683,8 +5692,10 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
       let v;
       if (typeof DEFAULTS[k] === "number") {
         const el = $(k), step = el && +el.step > 0 ? +el.step : 1;
-        v = Math.round((k in lvl ? lvl[k] : a[k] + (b[k] - a[k]) * e) / step) * step;
-      } else v = k in pick ? pick[k] : e < 0.5 ? a[k] : b[k];
+        let t = k in lvl ? lvl[k] : a[k] + (b[k] - a[k]) * e;
+        if (fade < 1 && typeof from[k] === "number") t = from[k] + (t - from[k]) * fade;
+        v = Math.round(t / step) * step;
+      } else v = fade < 0.5 && from && k in from ? from[k] : k in pick ? pick[k] : e < 0.5 ? a[k] : b[k];
       if (state[k] === v) return;
       state[k] = v;
       if ($(k)) $(k).value = v;
@@ -5733,7 +5744,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
   }
   function morphTick() {
     const n = morphCount();
-    if (!n || !ctx || !playing) { morphLast = null; if ($("morphDrawer").open && n) drawRing(); return; }
+    if (!n || !ctx || !playing) { morphLast = null; if (morphFade && n) morphApply(); if ($("morphDrawer").open && n) drawRing(); return; }
     const now = ctx.currentTime;
     if (morphLast !== null) morphPos = (morphPos + Math.min(0.25, Math.max(0, now - morphLast)) / Math.max(0.05, morphSecs())) % n;
     morphLast = now;
@@ -5867,10 +5878,17 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
   }
   function randomMorph() {
     const n = morphCount() || 4, base = boardSound();
-    for (let i = 0; i < 4; i++) state[MORPH_SLOTS[i]] = packSound(i ? `Variation ${i + 1}` : "Board", i ? morphVary(base) : base);
-    if (!morphCount()) state.morph = String(n);
+    // Every slot a fresh variation of what plays now, the first too, so the change is heard wherever the needle rests
+    // (Undo brings the old ones back).
+    for (let i = 0; i < 4; i++) state[MORPH_SLOTS[i]] = packSound(`Variation ${i + 1}`, morphVary(base));
+    const was = morphCount();
+    if (!was) state.morph = String(n);
     refreshControls(); morphCache.clear(); markEdited("morph"); touched();
-    morphStart(); syncAll(); drawMorph();
+    // Heard at once: a running morph keeps its place (so the new sounds play from there, not from sound 1, your board);
+    // with the pad on corners, the pad plays them.
+    if (!was) morphStart(); else { morphPos %= morphCount(); morphApply(); }
+    if (state.pad === "corners") padApply();
+    syncAll(); drawMorph();
   }
   function initMorph() {
     $("morphOpen").addEventListener("click", () => { $("morphDrawer").showModal(); drawMorph(); });
