@@ -1543,6 +1543,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
       <div class="knobs"><div class="knob" data-for="bassEnv" data-label="ENV"></div><div class="knob" data-for="bassDec" data-label="DECAY"></div><div class="knob" data-for="bassGlide" data-label="GLIDE"></div><div class="knob" data-for="bassDrive" data-label="DRIVE"></div></div>
       </div>
       <div id="bass303Box" class="bassbox">
+        <div class="bank grid3" data-for="bass3Notes" data-label="Notes from"></div>
         <div id="dw3Wrap" class="dw3ui" aria-label="DW-303 panel"></div>
         <p id="dw3Help" class="note-text">The 303 plays its own patterns, written on its own buttons as on the original. To write one: stop, turn MODE to PATTERN WRITE and press a white key to pick the pattern (1–8). PITCH MODE: press the notes in order; each is written and the next step comes up. To give a note an octave, accent or slide, press PITCH MODE again, step to it with WRITE/NEXT and, while WRITE/NEXT is held, press DOWN, UP, ACCENT or SLIDE. TIME MODE: one entry per step, DOWN a note, UP a tie, ACCENT a rest (WRITE/NEXT keeps the step). Turn MODE back to PATTERN PLAY and press the pattern's key to play it. Run / Stop is the piece's Play; Tempo is the piece's tempo, and a 303 step follows Bass steps per note. Your patterns are kept with the patch. To hold a button while pressing another, Shift-click it (it stays down until clicked again), or use two fingers. Knobs: drag, scroll, double-click to reset. ⤢ makes it bigger.</p>
         <div class="knobs"><div class="knob" data-for="bassOct" data-label="OCTAVE"></div></div>
@@ -1560,7 +1561,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
         <select id="bassWave"><option value="sawtooth" data-short="SAW">Sawtooth</option><option value="square" data-short="SQR">Square</option><option value="triangle" data-short="TRI">Triangle</option></select>
         <input id="bassPat" type="hidden" value=""><input id="bassRoll" type="hidden" value="">
         <select id="bassEngine"><option value="synth" data-short="NATIVE">Native: the bass synth built in here</option><option value="303" data-short="DW-303">DW-303 circuit model</option></select>
-        <select id="bass3Wave"><option value="saw" data-short="SAW">Sawtooth</option><option value="square" data-short="SQUARE">Square</option></select><input id="bass3Mode" type="range" min="0" max="3" step="1" value="2"><input id="bass3Grp" type="range" min="0" max="6" step="1" value="0"><input id="bass3Mem" type="hidden" value=""><select id="bass3Q"><option value="full" data-short="FULL">Full</option><option value="eco" data-short="ECONOMY">Economy</option></select>
+        <select id="bass3Wave"><option value="saw" data-short="SAW">Sawtooth</option><option value="square" data-short="SQUARE">Square</option></select><input id="bass3Mode" type="range" min="0" max="3" step="1" value="2"><input id="bass3Grp" type="range" min="0" max="6" step="1" value="0"><input id="bass3Mem" type="hidden" value=""><select id="bass3Notes"><option value="own" data-short="ITS OWN">Its own: the patterns on the 303's panel</option><option value="seq1" data-short="SEQ 1">Sequencer 1's melody: the lowest note of each step</option><option value="seq2" data-short="SEQ 2">Sequencer 2's melody: the lowest note of each step</option></select><select id="bass3Q"><option value="full" data-short="FULL">Full</option><option value="eco" data-short="ECONOMY">Economy</option></select>
         <input id="bass3Tune" type="range" min="0" max="100" step="1" value="50"><input id="bass3Cut" type="range" min="0" max="100" step="1" value="50"><input id="bass3Res" type="range" min="0" max="100" step="1" value="50"><input id="bass3Env" type="range" min="0" max="100" step="1" value="50"><input id="bass3Dec" type="range" min="0" max="100" step="1" value="50"><input id="bass3Acc" type="range" min="0" max="100" step="1" value="50"><input id="bass3Vol" type="range" min="0" max="100" step="1" value="70">
         <input id="bassOct" type="range" min="-1" max="1" step="1" value="0"><input id="bassSub" type="range" min="0" max="100" step="1" value="40"><input id="bassCut" type="range" min="0" max="100" step="1" value="35"><input id="bassRes" type="range" min="0" max="100" step="1" value="30"><input id="bassEnv" type="range" min="0" max="100" step="1" value="50">
         <input id="bassDec" type="range" min="30" max="1500" step="10" value="250"><input id="bassGlide" type="range" min="0" max="500" step="5" value="60"><input id="bassDrive" type="range" min="0" max="100" step="1" value="0"><input id="bassVol" type="range" min="0" max="100" step="1" value="80"><input id="bassPan" type="range" min="-100" max="100" step="1" value="0"><input id="bassSend" type="range" min="0" max="100" step="1" value="15"><input id="bassFx2" type="range" min="0" max="100" step="1" value="0">
@@ -1581,7 +1582,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
       <details class="plugcat"><summary class="mini">Firmwares to try (click one to load it)</summary><div id="plugCatList" class="plugghlist plugcatlist"></div></details>
       <div id="plugRecent" class="plugrecent" hidden><span class="mini">Loaded before: click one to load it again</span><div class="plugghlist plugrecentlist"></div></div>
       <p id="plugStat" class="msg" aria-live="polite"></p>
-      <div class="plugrow"><div class="bank grid2" data-for="plugOn" data-label="Plugin"></div><div class="bank grid2" data-for="plugNotes" data-label="Notes from"></div></div>
+      <div class="plugrow"><div class="bank grid2" data-for="plugOn" data-label="Plugin"></div><div class="bank grid3" data-for="plugNotes" data-label="Notes from"></div></div>
       <div id="plugDev" class="plugdev">
         <div class="plugsoft"><button type="button" class="hw pbtn" data-btn="0"><span class="led"></span><span class="pcap">F1</span></button><button type="button" class="hw pbtn" data-btn="1"><span class="led"></span><span class="pcap">F2</span></button><button type="button" class="hw pbtn" data-btn="2"><span class="led"></span><span class="pcap">F3</span></button><button type="button" class="hw pbtn" data-btn="3"><span class="led"></span><span class="pcap">F4</span></button><button type="button" class="hw pbtn" data-btn="4"><span class="led"></span><span class="pcap">F5</span></button><button type="button" class="hw pbtn" data-btn="5"><span class="led"></span><span class="pcap">F6</span></button></div>
         <canvas id="plugScreen" width="480" height="320" aria-label="The firmware's screen. Click or drag on it as on a touch screen"></canvas>
@@ -1595,7 +1596,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
       <p class="note-text credit">Firmwares speak the <a href="https://github.com/Vibe-FM-SDK/vibe-fm-sdk" target="_blank" rel="noopener">VIBE FM SDK</a> interface (Apache-2.0, © 2026 Sven Trogus); this page hosts them with its own player. Firmwares come from their makers, under their own licences: <a href="https://thefirmwarehub.com/" target="_blank" rel="noopener">The Firmware Hub</a> lists many. A firmware's source from GitHub is built here, with the SDK's own build settings, by <a href="https://llvm.org/" target="_blank" rel="noopener">LLVM</a>'s clang and wasm-ld (Apache-2.0 with LLVM exceptions) as WebAssembly, packaged by <a href="https://yowasp.org/" target="_blank" rel="noopener">YoWASP</a> (ISC) and loaded from jsDelivr the first time (about 22 MB, then kept by the browser). The firmwares to try are their makers' work under their own licences (most by <a href="https://github.com/kesi03" target="_blank" rel="noopener">kesi03</a>); the built-in ones are built unchanged from their source and ship with their licence files, in this site's <code>firmwares/</code> folder.</p>
       <div hidden>
         <select id="plugOn"><option value="off" data-short="OFF">Off</option><option value="on" data-short="ON">On</option></select>
-        <select id="plugNotes"><option value="off" data-short="ITS OWN">Its own: the firmware's sequencer, keys and pads</option><option value="seq1" data-short="SEQ 1">Sequencer 1's melody, as MIDI notes</option></select>
+        <select id="plugNotes"><option value="off" data-short="ITS OWN">Its own: the firmware's sequencer, keys and pads</option><option value="seq1" data-short="SEQ 1">Sequencer 1's melody, as MIDI notes</option><option value="seq2" data-short="SEQ 2">Sequencer 2's melody, as MIDI notes</option></select>
         <input id="plugVol" type="range" min="0" max="100" step="1" value="80"><input id="plugPan" type="range" min="-100" max="100" step="1" value="0"><input id="plugSend" type="range" min="0" max="100" step="1" value="0"><input id="plugFx2" type="range" min="0" max="100" step="1" value="0">
       </div>
     </div>
@@ -2261,7 +2262,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
     bassVol: 80, bassPan: 0, bassSend: 15, bassFx2: 0 });
   // bassEngine picks the sound: "synth" (the bass voice here) or "303", the DW-303 circuit model in dw303.js (its own
   // file, under its own licence), loaded the first time it is picked. Its knobs are panel rotations, 0-100.
-  Object.assign(state, { bassEngine: "synth", bass3Tune: 50, bass3Cut: 50, bass3Res: 50, bass3Env: 50, bass3Dec: 50, bass3Acc: 50, bass3Wave: "saw", bass3Vol: 70, bass3Q: "full", bass3Mode: 2, bass3Grp: 0, bass3Mem: "" });
+  Object.assign(state, { bassEngine: "synth", bass3Tune: 50, bass3Cut: 50, bass3Res: 50, bass3Env: 50, bass3Dec: 50, bass3Acc: 50, bass3Wave: "saw", bass3Vol: 70, bass3Q: "full", bass3Mode: 2, bass3Grp: 0, bass3Mem: "", bass3Notes: "own" });
   // ---------- drum machine: a TR-808-style step grid, its own drum track ----------
   // It runs on the sequencer's clock (beatAt is called once per sequencer step, here or from Live's clock),
   // but its hits come from the grid, not from the numbers. beatPat holds every row as 16 characters ("x" plays),
@@ -3953,13 +3954,17 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
       vel * quietFor(wv("wave3")) * state.vol3 / 100, env3, panBy(state.pan3, sw), state.send3, 3, state.osc3Fx2);
     midiNote(which === 3 ? "cp" : which === 2 ? "seq2" : "mel", 60 + semi + base + state.transpose, t, gate, vel);
     if (which !== 2 && which !== 3 && drumsOn()) midiDrum(drumKey(semi), t, (accent ? 1 : 0.75) * voiceScale);
+    // The plugin and the DW-303 can follow sequencer 1 or 2; the 303 plays one note at a time, so it takes each step's
+    // lowest note (sub), in the octave its OCTAVE knob sets.
+    const seqName = which === 2 ? "seq2" : which === 3 ? "" : "seq1";
+    if (seqName && plugLive() && state.plugNotes === seqName && hears("Plug")) plugNote(60 + semi + base + state.transpose, t, gate, vel);
+    if (seqName && sub && bassOn() && bass303() && state.bass3Notes === seqName) b303Note(bassBase() + semi + base, t, gate, accent, false);
     if (which === 3) { if (state.wave3 !== "off" && hears("3")) osc3(); return; } // the counter line: osc 3 alone
     const f1 = freq * Math.pow(2, (state.pitch1 + state.fine1 / 100) / 12);
     if (which !== 2) {
       // Drums are a voice of their own, with their own envelopes, filters, level, pan and send.
       if (drumsOn() && hears("Drums")) { GM[drumKey(semi)][2](t, (accent ? 1 : 0.75) * voiceScale * (1 + 0.8 * modAt("velocity", t)) * (sw ? sw.g : 1)); drumFiltHit(dFilt, t, gate); }
       if (gmOn() && hears("Gm")) playGm(60 + semi + base + state.transpose, t, gate, vel);
-      if (plugPlays() && hears("Plug")) plugNote(60 + semi + base + state.transpose, t, gate, vel);
       if (state.wave !== "off" && hears("1")) voiceOsc(wv("wave"), f1, t, gate, vel * quietFor(wv("wave")) * state.vol1 / 100, env1, panBy(state.pan1, sw), state.send1, 1, state.osc1Fx2);
     }
     if (state.wave2 !== "off" && which !== 1 && hears("2")) voiceOsc(wv("wave2"), freq * Math.pow(2, (state.pitch2 + state.fine2 / 100) / 12), t, gate,
@@ -4866,6 +4871,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
       case "bass3Tune": case "bass3Cut": case "bass3Res": case "bass3Env": case "bass3Dec": case "bass3Acc": case "bass3Wave": case "bass3Vol": case "bass3Q":
         b303Send({ type: "params", params: b303Params() }); d3Draw(); break;
       case "bass3Mode": case "bass3Grp": case "bass3Mem": b303Sync(); d3Draw(); break;
+      case "bass3Notes": bassLetGo(); b303Sync(); drawBass(); break;
       case "pr1": case "pr2": case "pr3": case "prDrums": case "prGm": case "prLen": case "kit": drawPr(); break;
       case "prRate": prHalf = 0; break;
       case "padX": case "padY": case "padMap": drawPad(); break;
@@ -6288,7 +6294,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
   // Who is in charge of the 303: its own sequencer when it's the engine and the bass is on.
   function b303Sync() {
     if (!b303) return;
-    const on = state.bassEngine === "303" && bassOn();
+    const on = state.bassEngine === "303" && bassOn() && state.bass3Notes === "own"; // its own sequencer, or notes from ours
     if (on !== b303SeqSent) { b303Send({ type: "seq", on }); b303SeqSent = on; if (on) { b303ModeSent = b303GrpSent = null; if (!playing) b303Stop(); } }
     if (!on) return;
     if (state.bass3Mem !== b303MemSent) { b303MemSent = state.bass3Mem; b303Send({ type: "memory", data: state.bass3Mem, delta: true }); }
@@ -6348,7 +6354,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
   // One sequencer step: ½, 1, 2 or 4 bass steps, the odd ones late by the drum machine's swing when it is playing.
   function bassAt(t, spb) {
     if (!bassOn() || !bassBus) return;
-    if (state.bassEngine === "303") { b303Steps(t, spb); return; }
+    if (state.bassEngine === "303") { if (state.bass3Notes === "own") b303Steps(t, spb); return; } // following a sequencer, playNote sends its notes
     if (state.bassKick === "on" && state.bassMode !== "roll" && beatOn()) return; // the kick drum plays it (bassKick)
     const rate = +state.bassRate || 2;
     if (rate < 1) { if (bassHalf++ % 2 === 0) bassStep(bassPos++, t, spb * 2); return; }
@@ -6401,7 +6407,8 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
     const own = state.bassEngine === "303";
     $("bassGridBox").hidden = own || m === "roll"; $("bassRollBox").hidden = own || m !== "roll"; $("bassSrcBox").hidden = own || m !== "numbers";
     $("bassModeBox").hidden = own; $("bassRandom").hidden = own;
-    $("bassModeNote").textContent = own ? "The DW-303 plays the patterns written on its own panel, below." : BASS_MODE_NOTES[m] || "";
+    $("bassModeNote").textContent = !own ? BASS_MODE_NOTES[m] || "" : state.bass3Notes === "own" ? "The DW-303 plays the patterns written on its own panel, below."
+      : `The DW-303 plays sequencer ${state.bass3Notes === "seq2" ? 2 : 1}'s melody: the lowest note of each step, with its accents, in the octave the OCTAVE knob sets.`;
     $("bassFor").textContent = bassOn() ? "" : "Off: switch it on to hear it.";
     $("bassKickNote").textContent = !kick ? "" : beatOn() ? "The bass plays on every kick of the drum machine; the grid's notes still choose the octave or the fifth."
       : "Lock to kick follows the drum machine's kick, and the drum machine is off: the grid plays meanwhile.";
@@ -7880,7 +7887,6 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
   let plugBus = null, plugPanN = null, plugFxN = null, plugDryN = null, plugFx2N = null;
   let plug = null, plugModule = null, plugFw = null, plugErr = "", plugInfo = "", plugPos = 0, plugRunning = false, plugBpm = 0;
   const plugLive = () => state.plugOn === "on" && !!plug && !!plugFw && !plugErr;
-  const plugPlays = () => plugLive() && state.plugNotes === "seq1";
   const PLUG_DB = "prime-melodies-plugin";
   function plugDb() {
     return new Promise((res, rej) => {
