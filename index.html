@@ -340,16 +340,27 @@ dialog.drawer.paddrawer.max .padsurf { aspect-ratio: auto; height: min(68dvh, ca
   .beatdrawer.max .beatgrid .st, .beatdrawer.max .beatgrid .dice { height: clamp(30px, calc((100dvh - 300px) / 15), 48px); }
 }
 .morphwrap { display: grid; justify-items: center; gap: 4px; }
-.morphring { width: min(220px, 70vw); height: auto; display: block; }
-.morphring .track { fill: none; stroke: var(--seam); stroke-width: 6; }
-.morphring .trail { fill: none; stroke: var(--scr-cyan); stroke-width: 6; stroke-linecap: round; opacity: 0.55; }
-.morphring .slot { fill: var(--module); stroke: var(--silk-dim); stroke-width: 2; }
-.morphring .slot.full { stroke: var(--scr-amber); }
-.morphring .slot.near { fill: var(--scr-amber); }
-.morphring .num { font: 700 15px var(--display); fill: var(--silk); text-anchor: middle; dominant-baseline: central; pointer-events: none; }
-.morphring .slot.near + .num { fill: var(--room); }
-.morphring .head { fill: var(--scr-cyan); stroke: var(--room); stroke-width: 2; }
-.morphring .ctr { font: 600 11px var(--body); fill: var(--silk-dim); text-anchor: middle; dominant-baseline: central; }
+.morphring { width: min(260px, 72vw); height: auto; display: block; filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.55)); }
+.morphring .bezel { fill: url(#orbBezel); stroke: #0B0C0F; stroke-width: 1.5; }
+.morphring .bezelin { fill: #0B0C0F; }
+.morphring .tick { stroke: rgba(255, 255, 255, 0.28); stroke-width: 1; }
+.morphring .tick.big { stroke: rgba(255, 255, 255, 0.6); stroke-width: 1.6; }
+.morphring .glass { fill: url(#orbGlass); }
+.morphring .rose { fill: none; stroke: rgba(92, 242, 224, 0.12); stroke-width: 1; stroke-dasharray: 2 4; }
+.morphring .spoke { stroke: rgba(92, 242, 224, 0.14); stroke-width: 1; }
+.morphring .trail { fill: none; stroke: #5CF2E0; stroke-width: 3; stroke-linecap: round; opacity: 0.7; }
+.morphring .needle .glow { fill: url(#orbGlow); }
+.morphring .needle .north { fill: #5CF2E0; stroke: #0B1517; stroke-width: 0.8; }
+.morphring .needle .south { fill: #59606C; stroke: #0B1517; stroke-width: 0.8; }
+.morphring .needle.rest .north { fill: #3B6E6A; }
+.morphring .needle .hub { fill: url(#orbHub); stroke: #0B0C0F; stroke-width: 1; }
+.morphring .shine { fill: #FFFFFF; opacity: 0.07; pointer-events: none; }
+.morphring .jewel { fill: #1C1E23; stroke: #0B0C0F; stroke-width: 1.5; }
+.morphring .jewel.full { fill: url(#orbJewel); opacity: 0.55; }
+.morphring .jewel.near { opacity: 1; filter: drop-shadow(0 0 4px #F2A93B); }
+.morphring .num { font: 700 11px var(--display); fill: var(--silk); text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+.morphring .jewel.full + .num { fill: #1A1206; }
+.morphring .ctr { font: 600 10px var(--body); fill: rgba(92, 242, 224, 0.6); text-anchor: middle; dominant-baseline: central; letter-spacing: 0.08em; text-transform: uppercase; }
 .morphring.off { opacity: 0.45; }
 .morphslots { display: grid; gap: 6px; }
 .bfxtabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
@@ -370,6 +381,7 @@ dialog.drawer.paddrawer.max .padsurf { aspect-ratio: auto; height: min(68dvh, ca
 .padsurf .pcorner { position: absolute; font: 700 0.8rem var(--display); color: var(--scr-dim); pointer-events: none; }
 .padsurf .pcorner.c1 { left: 8px; top: 6px; } .padsurf .pcorner.c2 { right: 8px; top: 6px; } .padsurf .pcorner.c3 { left: 8px; bottom: 6px; } .padsurf .pcorner.c4 { right: 8px; bottom: 6px; }
 .padsurf:not(.corners) .pcorner { display: none; }
+.padsurf .pcorner { max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .padsurf .phint { position: absolute; left: 0; right: 0; bottom: 8px; text-align: center; font: 600 0.72rem var(--body); color: var(--scr-dim); pointer-events: none; }
 .padaxis { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 4px; }
 .padlist { display: grid; gap: 4px; }
@@ -1866,6 +1878,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
         <p class="note-text">Learn: press Learn X, then turn any sound knobs on the board (filter, oscillators, envelopes, LFOs, effects) and press Done. Each knob you turned joins X: where it was sits at the left edge, where you turned it at the right edge. Same for Y, bottom to top. A knob belongs to one axis at a time.</p>
       </div>
       <p id="padCornerNote" class="note-text">Corners: the sounds stored in Sound morph sit at the corners (1 top left, 2 top right, 3 bottom left, 4 bottom right) and the dot blends between them. Knobs glide; switches such as waveforms take the nearest corner's setting. While the pad is on corners, the morph circle rests. With fewer than two sounds stored, the empty corners get this sound and variations of it.</p>
+      <div id="padSlots" class="morphslots" hidden></div>
       <div hidden>
         <select id="pad"><option value="off" data-short="OFF">Off</option><option value="map" data-short="LEARNED">Learned knobs</option><option value="corners" data-short="CORNERS">Morph corners</option></select>
         <input id="padX" type="hidden" value="50"><input id="padY" type="hidden" value="50"><input id="padMap" type="hidden" value="">
@@ -5585,6 +5598,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
     const k = MORPH_SLOTS[i];
     state[k] = str; $(k).value = str;
     morphCache.clear(); markEdited(k); touched(); drawMorph();
+    if (state.pad === "corners") padApply(); // the corner's new sound is heard straight away
   }
   function morphMoving(n = morphCount()) {
     const s = Array.from({ length: n }, (_, i) => morphSlot(i));
@@ -5722,21 +5736,39 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
     MORPH_NAMES[k + "2"] = "FX 2 " + n; MORPH_NAMES[k] = "FX 1 " + n;
   });
   // The circle: one dot per sound in use, clockwise from the top, and a cyan head that sits on a dot and then sweeps to the next.
+  // The morph compass: a glass orb in a ticked metal bezel. The stored sounds sit on the bezel as jewels (lit when
+  // filled, bright when the sound is nearest); a two-tone needle points where the board is between them.
+  const ORB_DEFS = `<defs>
+    <radialGradient id="orbGlass" cx="46%" cy="38%" r="64%"><stop offset="0" stop-color="#1F4448"/><stop offset="0.55" stop-color="#0B1517"/><stop offset="1" stop-color="#030506"/></radialGradient>
+    <linearGradient id="orbBezel" x1="0.2" y1="0" x2="0.8" y2="1"><stop offset="0" stop-color="#8A909C"/><stop offset="0.35" stop-color="#3A3E47"/><stop offset="0.65" stop-color="#1C1E23"/><stop offset="1" stop-color="#6A707C"/></linearGradient>
+    <radialGradient id="orbGlow"><stop offset="0" stop-color="#5CF2E0" stop-opacity="0.75"/><stop offset="1" stop-color="#5CF2E0" stop-opacity="0"/></radialGradient>
+    <radialGradient id="orbJewel" cx="38%" cy="32%" r="70%"><stop offset="0" stop-color="#FFE2A6"/><stop offset="0.5" stop-color="#F2A93B"/><stop offset="1" stop-color="#8A4E0E"/></radialGradient>
+    <radialGradient id="orbHub" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#C9CED6"/><stop offset="1" stop-color="#3A3E47"/></radialGradient>
+  </defs>`;
   function drawRing() {
-    const svg = $("morphRing"), n = morphCount(), shown = n || 4, R = 72, C = 100;
-    const pt = a => [C + R * Math.cos((a - 90) * Math.PI / 180), C + R * Math.sin((a - 90) * Math.PI / 180)];
+    const svg = $("morphRing"), n = morphCount(), shown = n || 4, C = 100, RJ = 86, RO = 76;
+    const pt = (a, r) => [C + r * Math.cos((a - 90) * Math.PI / 180), C + r * Math.sin((a - 90) * Math.PI / 180)];
+    const xy = ([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`;
     const full = Array.from({ length: shown }, (_, i) => !!morphSlot(i));
-    let head = "", trail = "", near = -1;
+    let at = 0, trail = "", near = -1;
     if (n >= 2) {
-      const { i, e } = morphPlace(), at = 360 * (i + e) / n;
-      near = e < 0.5 ? i : (i + 1) % n;
-      const [hx, hy] = pt(at), from = 360 * i / n, [fx, fy] = pt(from);
-      if (at - from > 0.5) trail = `<path class="trail" d="M${fx.toFixed(1)} ${fy.toFixed(1)} A${R} ${R} 0 ${at - from > 180 ? 1 : 0} 1 ${hx.toFixed(1)} ${hy.toFixed(1)}"/>`;
-      head = `<circle class="head" cx="${hx.toFixed(1)}" cy="${hy.toFixed(1)}" r="8"/>`;
+      const { i, e } = morphPlace(), from = 360 * i / n;
+      at = 360 * (i + e) / n; near = e < 0.5 ? i : (i + 1) % n;
+      if (at - from > 0.5) trail = `<path class="trail" d="M${xy(pt(from, RO - 3))} A${RO - 3} ${RO - 3} 0 ${at - from > 180 ? 1 : 0} 1 ${xy(pt(at, RO - 3))}"/>`;
     }
-    const dots = full.map((f, i) => { const [x, y] = pt(360 * i / shown); return `<circle class="slot${f ? " full" : ""}${i === near ? " near" : ""}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="15"/><text class="num" x="${x.toFixed(1)}" y="${y.toFixed(1)}">${i + 1}</text>`; }).join("");
+    let ticks = "";
+    for (let d = 0; d < 360; d += 6) ticks += `<line class="tick${d % 30 ? "" : " big"}" x1="${pt(d, 94).map(v => v.toFixed(1)).join('" y1="')}" x2="${pt(d, d % 30 ? 91 : 89).map(v => v.toFixed(1)).join('" y2="')}"/>`;
+    const spokes = full.map((_, i) => `<line class="spoke" x1="${C}" y1="${C}" x2="${pt(360 * i / shown, RO).map(v => v.toFixed(1)).join('" y2="')}"/>`).join("");
+    const jewels = full.map((f, i) => { const [x, y] = pt(360 * i / shown, RJ);
+      return `<circle class="jewel${f ? " full" : ""}${i === near ? " near" : ""}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="10"/><text class="num" x="${x.toFixed(1)}" y="${y.toFixed(1)}">${i + 1}</text>`; }).join("");
+    const live = n >= 2, tip = pt(at, 60), tail = pt(at + 180, 22), l = pt(at - 90, 6), r = pt(at + 90, 6);
+    const needle = `<g class="needle${live ? "" : " rest"}">${live ? `<circle class="glow" cx="${tip[0].toFixed(1)}" cy="${tip[1].toFixed(1)}" r="18"/>` : ""}` +
+      `<path class="north" d="M${xy(tip)} L${xy(l)} L${xy(r)} Z"/><path class="south" d="M${xy(tail)} L${xy(l)} L${xy(r)} Z"/>` +
+      `<circle class="hub" cx="${C}" cy="${C}" r="6.5"/></g>`;
     const mid = !n ? "Off" : playing ? "" : "Press play";
-    svg.innerHTML = `<circle class="track" cx="${C}" cy="${C}" r="${R}"/>${trail}${dots}${head}<text class="ctr" x="${C}" y="${C}">${mid}</text>`;
+    svg.innerHTML = `${ORB_DEFS}<circle class="bezel" cx="${C}" cy="${C}" r="97"/><circle class="bezelin" cx="${C}" cy="${C}" r="${RO + 2}"/>${ticks}` +
+      `<circle class="glass" cx="${C}" cy="${C}" r="${RO}"/><circle class="rose" cx="${C}" cy="${C}" r="48"/><circle class="rose" cx="${C}" cy="${C}" r="24"/>${spokes}${trail}` +
+      `<text class="ctr" x="${C}" y="${C + 38}">${mid}</text>${needle}<ellipse class="shine" cx="80" cy="64" rx="38" ry="17" transform="rotate(-28 80 64)"/>${jewels}`;
     svg.classList.toggle("off", !n);
     if (n >= 2) {
       const { i, j, e } = morphPlace(), a = morphSlot(i), b = morphSlot(j);
@@ -5748,13 +5780,11 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
     return `<option value="">Sound…</option><optgroup label="Factory">${Object.keys(FACTORY_SOUNDS).map(n => `<option value="f:${escapeHtml(n)}">${escapeHtml(n)}</option>`).join("")}</optgroup>` +
       (saved.length ? `<optgroup label="Saved">${saved.map(n => `<option value="u:${escapeHtml(n)}">${escapeHtml(n)}</option>`).join("")}</optgroup>` : "");
   }
-  function drawMorph() {
-    const n = morphCount();
-    showMorphKnobs();
-    $("morphOpen").querySelector(".led").classList.toggle("on", n >= 2);
-    if (!$("morphDrawer").open) return;
+  // The four slots, as rows to store, load, randomize or pick a sound: in Sound morph, and in the XY pad on corners
+  // (the same slots: a change in either shows in both). n greys out the slots the circle doesn't use (0: none).
+  function morphSlotsHtml(n) {
     const opts = soundOptions();
-    $("morphSlots").innerHTML = MORPH_SLOTS.map((k, i) => {
+    return MORPH_SLOTS.map((k, i) => {
       const s = morphSlot(i);
       return `<div class="mrow${n && i >= n ? " unused" : ""}"><span class="mnum">${i + 1}</span>` +
         `<span class="mname${s ? "" : " empty"}">${s ? escapeHtml(s.name) : "Empty"}</span>` +
@@ -5763,6 +5793,21 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
         `<button type="button" class="hw" data-mload="${i}" title="Put slot ${i + 1}'s sound on the board"${s ? "" : " disabled"}>Load</button>` +
         `<select data-mpick="${i}" aria-label="Fill slot ${i + 1} with a sound">${opts}</select></div>`;
     }).join("");
+  }
+  // The XY pad's view of the slots, and their names in the pad's corners.
+  function drawPadSlots() {
+    if (!$("padDrawer").open) return;
+    const on = state.pad === "corners";
+    $("padSlots").hidden = !on;
+    if (on) $("padSlots").innerHTML = morphSlotsHtml(0);
+    document.querySelectorAll("#padSurf .pcorner").forEach((c, i) => { const s = morphSlot(i); c.textContent = s ? `${i + 1} · ${s.name}` : `${i + 1}`; });
+  }
+  function drawMorph() {
+    const n = morphCount();
+    showMorphKnobs(); drawPadSlots();
+    $("morphOpen").querySelector(".led").classList.toggle("on", n >= 2);
+    if (!$("morphDrawer").open) return;
+    $("morphSlots").innerHTML = morphSlotsHtml(n);
     const moving = morphMoving();
     $("morphMoving").textContent = n < 2 ? "Pick 2, 3 or 4 to start the circle." : !moving.length ? "The sounds in use are all the same: store a different sound in one of them."
       : `Moving: ${moving.map(k => MORPH_NAMES[k] || k).join(", ")}.`;
@@ -5808,7 +5853,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
       state.morph = "off"; $("morph").value = "off";
       morphCache.clear(); morphBlend = {}; markEdited("morph"); touched(); syncAll(); drawMorph();
     });
-    $("morphSlots").addEventListener("click", e => {
+    const slotClick = e => {
       const st = e.target.closest("[data-mstore]"), ld = e.target.closest("[data-mload]"), rd = e.target.closest("[data-mrand]");
       if (rd) setSlot(+rd.dataset.mrand, packSound(`Random ${+rd.dataset.mrand + 1}`, morphVary(boardSound())));
       if (st) setSlot(+st.dataset.mstore, packSound(MEM.sound.loaded && !MEM.sound.edited ? MEM.sound.loaded.slice(2) : "Board", boardSound()));
@@ -5816,13 +5861,14 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
         const s = morphSlot(+ld.dataset.mload);
         if (s) { applyValues("sound", { ...s.vals }); MEM.sound.loaded = null; showMem("sound"); drawMorph(); }
       }
-    });
-    $("morphSlots").addEventListener("change", e => {
+    };
+    const slotPick = e => {
       const sel = e.target.closest("[data-mpick]");
       if (!sel || !sel.value) return;
       const item = memItem("sound", sel.value);
       if (item) setSlot(+sel.dataset.mpick, packSound(sel.value.slice(2), Object.fromEntries(SOUND_KEYS.map(k => [k, soundVal(item, k)]))));
-    });
+    };
+    ["morphSlots", "padSlots"].forEach(id => { $(id).addEventListener("click", slotClick); $(id).addEventListener("change", slotPick); });
     drawMorph();
   }
 
@@ -6603,6 +6649,8 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
       : locked ? "The trackpad moves the dot · Esc to let go" : "Click to take over the trackpad";
     $("padMapBox").hidden = state.pad === "corners";
     $("padCornerNote").hidden = state.pad !== "corners";
+    $("padClear").hidden = state.pad === "corners"; // it's for learned knobs
+    drawPadSlots();
     const list = padList();
     ["x", "y"].forEach(axis => {
       const rows = list.filter(m => m[0] === axis);
