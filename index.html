@@ -830,7 +830,17 @@ dialog.drawer.plugdrawer.dropping { box-shadow: inset 0 0 0 3px var(--scr-amber)
 .plugload { display: flex; gap: 8px; flex-wrap: wrap; }
 .plugghrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: end; }
 .plugghlist { display: grid; gap: 5px; max-height: 260px; overflow-y: auto; }
-.plugghlist[hidden] { display: none; }
+.plugghlist[hidden], .plugrecent[hidden] { display: none; }
+#plugDrawer .dlg { grid-auto-rows: max-content; } /* its scrolling lists keep their height; the drawer scrolls instead */
+.plugrecent { display: grid; gap: 5px; }
+.plugcat summary { cursor: pointer; padding: 4px 0; }
+.plugcatlist { max-height: none; margin-top: 6px; }
+.plugghlist .catpick { display: grid; grid-template-columns: minmax(0, auto) minmax(0, 1fr) auto; align-items: baseline; }
+.plugghlist .catpick span { overflow: hidden; text-overflow: ellipsis; text-align: left; padding-left: 10px; }
+.plugghlist .catpick em { font-style: normal; color: var(--silk-dim); font-size: 0.85em; white-space: nowrap; }
+@media (max-width: 640px) { .plugghlist .catpick { grid-template-columns: minmax(0, 1fr) auto; } .plugghlist .catpick span { display: none; } }
+.recrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 5px; }
+.recrow .recx { padding: 4px 10px; }
 .plugghlist .ghpick { display: flex; justify-content: space-between; gap: 10px; text-align: left; text-transform: none; letter-spacing: 0.02em; padding: 7px 10px; }
 .plugghlist .ghpick b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .plugghlist .ghpick span { color: var(--silk-dim); white-space: nowrap; }
@@ -1556,6 +1566,8 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
       <div class="plugghrow"><label class="lcdfield" for="plugGh"><span class="mini">Or from GitHub: a repo, a folder in it, or a .wasm file</span>
         <input id="plugGh" type="url" autocomplete="off" spellcheck="false" placeholder="github.com/Vibe-FM-SDK/vibe-fm-sdk"></label><button id="plugGhGo" class="hw" type="button" title="A ready-made .wasm loads as it is; a folder with a firmware.json and .c files is built here, in this browser">Load</button></div>
       <div id="plugGhList" class="plugghlist" hidden></div>
+      <details class="plugcat"><summary class="mini">Firmwares to try (click one to load it)</summary><div id="plugCatList" class="plugghlist plugcatlist"></div></details>
+      <div id="plugRecent" class="plugrecent" hidden><span class="mini">Loaded before: click one to load it again</span><div class="plugghlist plugrecentlist"></div></div>
       <p id="plugStat" class="msg" aria-live="polite"></p>
       <div class="plugrow"><div class="bank grid2" data-for="plugOn" data-label="Plugin"></div><div class="bank grid2" data-for="plugNotes" data-label="Notes from"></div></div>
       <div id="plugDev" class="plugdev">
@@ -1568,7 +1580,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
       </div>
       <h3>Mix</h3>
       <div class="knobs"><div class="knob" data-for="plugVol" data-label="VOL"></div><div class="knob" data-for="plugPan" data-label="PAN"></div><div class="knob" data-for="plugSend" data-label="FX 1"></div><div class="knob" data-for="plugFx2" data-label="FX 2"></div></div>
-      <p class="note-text credit">Firmwares speak the <a href="https://github.com/Vibe-FM-SDK/vibe-fm-sdk" target="_blank" rel="noopener">VIBE FM SDK</a> interface (Apache-2.0, © 2026 Sven Trogus); this page hosts them with its own player. Firmwares come from their makers, under their own licences: <a href="https://thefirmwarehub.com/" target="_blank" rel="noopener">The Firmware Hub</a> lists many. A firmware's source from GitHub is built here, with the SDK's own build settings, by <a href="https://llvm.org/" target="_blank" rel="noopener">LLVM</a>'s clang and wasm-ld (Apache-2.0 with LLVM exceptions) as WebAssembly, packaged by <a href="https://yowasp.org/" target="_blank" rel="noopener">YoWASP</a> (ISC) and loaded from jsDelivr the first time (about 22 MB, then kept by the browser).</p>
+      <p class="note-text credit">Firmwares speak the <a href="https://github.com/Vibe-FM-SDK/vibe-fm-sdk" target="_blank" rel="noopener">VIBE FM SDK</a> interface (Apache-2.0, © 2026 Sven Trogus); this page hosts them with its own player. Firmwares come from their makers, under their own licences: <a href="https://thefirmwarehub.com/" target="_blank" rel="noopener">The Firmware Hub</a> lists many. A firmware's source from GitHub is built here, with the SDK's own build settings, by <a href="https://llvm.org/" target="_blank" rel="noopener">LLVM</a>'s clang and wasm-ld (Apache-2.0 with LLVM exceptions) as WebAssembly, packaged by <a href="https://yowasp.org/" target="_blank" rel="noopener">YoWASP</a> (ISC) and loaded from jsDelivr the first time (about 22 MB, then kept by the browser). The firmwares to try are their makers' work under their own licences (most by <a href="https://github.com/kesi03" target="_blank" rel="noopener">kesi03</a>); the built-in ones are built unchanged from their source and ship with their licence files, in this site's <code>firmwares/</code> folder.</p>
       <div hidden>
         <select id="plugOn"><option value="off" data-short="OFF">Off</option><option value="on" data-short="ON">On</option></select>
         <select id="plugNotes"><option value="off" data-short="ITS OWN">Its own: the firmware's sequencer, keys and pads</option><option value="seq1" data-short="SEQ 1">Sequencer 1's melody, as MIDI notes</option></select>
@@ -7864,6 +7876,9 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
       const buf = await file.arrayBuffer(), magic = new Uint8Array(buf, 0, 4);
       const fw = magic[0] === 0x50 && magic[1] === 0x4b ? await plugUnzip(buf) : { name: file.name.replace(/\.wasm$/i, ""), bytes: buf };
       await plugInstall(fw);
+      // A file has no address to fetch it from again, so the list keeps its bytes.
+      await plugIdb("fw", "lib:" + plugFw.name, { name: plugFw.name, bytes: plugFw.bytes }).catch(() => { /* not kept: the list can't load it again */ });
+      recentAdd({ name: plugFw.name, file: true });
     } catch (e) { plugErr = e.message || String(e); plugInfo = ""; drawPlug(); }
   }
   // A firmware in hand ({ name, bytes, from? }): kept in this browser and started.
@@ -7949,7 +7964,6 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
         list.innerHTML = ghCands.slice(0, 40).map((c, i) =>
           `<button type="button" class="hw ghpick" data-i="${i}"><b>${c.path}</b><span>${c.kind === "wasm" ? `ready-made · ${Math.round(c.size / 1024)} KB` : "build from source"}</span></button>`).join("");
         list.hidden = false; list._g = g;
-        list.style.height = ""; list.style.height = `${Math.min(260, list.scrollHeight)}px`; // the drawer's grid would squeeze a scrolling list to nothing
         ghSay(`${ghCands.length} firmwares in ${g.o}/${g.r}${ghCands.length > 40 ? " (the first 40)" : ""}: pick one.`);
       }
     } catch (e) { ghSay(e.message || String(e), true); }
@@ -7964,9 +7978,11 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
       let name = baseOf(c.path).replace(/\.wasm$/i, "");
       if (c.json) try { name = JSON.parse(new TextDecoder().decode(await ghRaw(g, c.json))).name || name; } catch { /* no name: the file's will do */ }
       await plugInstall({ name, bytes: bytes.buffer, from });
+      recentAdd({ name: plugFw.name, gh: { o: g.o, r: g.r, ref: g.ref }, c });
       return;
     }
     await plugInstall(await ghBuild(g, c, from));
+    recentAdd({ name: plugFw.name, gh: { o: g.o, r: g.r, ref: g.ref }, c });
   }
   // Builds a firmware folder: its own .c files, compiled with the SDK's (the repo's own sdk/ folder if it has one,
   // or the VIBE FM SDK's), then linked into one .wasm. The same flags as tools/build.sh, without its shared memory,
@@ -7993,6 +8009,65 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
     try { fwName = JSON.parse(new TextDecoder().decode(tree.fw["firmware.json"])).name || fwName; } catch { /* the folder's name, then */ }
     const bytes = await clangBuild(tree, srcs, incs);
     return { name: fwName, bytes, from: from + " · built here" };
+  }
+  // ---------- firmwares to try: some ship with the page, the rest load from their makers' repos ----------
+  // Bundled ones are Apache-2.0 (with MIT or public-domain parts), built unchanged from a pinned commit; each folder in
+  // firmwares/ holds its licence files and SOURCE.md. The copyleft ones aren't redistributed here: they come from GitHub.
+  const KESI = (r, ref, dir) => ({ gh: { o: "kesi03", r, ref }, c: { kind: "src", path: dir, dir } });
+  const CATALOG = [
+    { id: "obi-wan", name: "OBI-WAN", what: "OB-style analog polysynth: 12 voices, unison, 80 patches", lic: "Apache-2.0", src: "https://github.com/kesi03/obi-wan" },
+    { id: "funky-train", name: "FUNKY-TRAIN", what: "80s funk machine: 34 keyboard voices, 8 drum voices, 16-step grooves", lic: "Apache-2.0", src: "https://github.com/kesi03/funky-train" },
+    { id: "bar-rock", name: "BAR-ROCK", what: "Polyphonic harpsichord, plucked-string modelling", lic: "Apache-2.0", src: "https://github.com/kesi03/bar-rock" },
+    { id: "sf2-player", name: "SF2 PLAYER", what: "SoundFont player: bring your own .sf2", lic: "Apache-2.0 and MIT", src: "https://github.com/kesi03/sound-font-player" },
+    { id: "beat-nick", name: "Beat Nick", what: "16 loop pads with tempo following and DAW sync", lic: "Apache-2.0", src: "https://github.com/kesi03/beat-nick" },
+    { id: "open-b3", name: "open-b3", what: "B3 tonewheel organ with Leslie (built on load)", lic: "AGPL-3.0", ...KESI("open-b3-fm", "main", "firmware/open-b3") },
+    { id: "bar-fly", name: "BAR-FLY", what: "OPL3 FM bossa nova grooves (built on load)", lic: "Apache-2.0 and LGPL-2.1", ...KESI("bar-fly", "main", "firmware/bar-fly") },
+    { id: "little-drummer", name: "LITTLE DRUMMER", what: "16-pad drum machine: beats, kits, loops (built on load, slow)", lic: "Apache-2.0 and LGPL-2.1", ...KESI("little-drummer", "master", "firmware/little-drummer") },
+    { id: "side-show", name: "SIDE-SHOW", what: "8-channel performance firmware, 200+ patches (built on load, slow)", lic: "Apache-2.0 and LGPL-2.1", ...KESI("side-show", "main", "firmware/side-show") },
+    { id: "obervave", name: "OBERVAVE", what: "4 tracks, analog poly, arp, sequencer, mixer", lic: "GPL-3.0", gh: { o: "Vibe-FM-SDK", r: "vibe-fm-sdk", ref: "main" }, c: { kind: "wasm", path: "firmwares/obervave.wasm", json: "firmwares/obervave.json" } },
+  ];
+  async function catLoad(id) {
+    const e = CATALOG.find(x => x.id === id); if (!e) throw new Error("That firmware isn't in this version's list any more.");
+    if (e.gh) return ghLoad({ ...e.gh }, { ...e.c });
+    ensureAudio(); ghSay(`Loading ${e.name}…`);
+    const r = await fetch(`firmwares/${e.id}/${e.id}.wasm`);
+    if (!r.ok) throw new Error(`couldn't load ${e.name} (${r.status})`);
+    await plugInstall({ name: e.name, bytes: await r.arrayBuffer(), from: `built in · ${e.src.replace(/^https:\/\//, "")}` });
+    recentAdd({ name: plugFw.name, cat: e.id });
+  }
+  function drawCatalog() {
+    $("plugCatList").innerHTML = CATALOG.map(e => `<button type="button" class="hw ghpick catpick" data-cat="${e.id}" title="${escapeHtml(`${e.what}. Licence: ${e.lic}. ${e.gh ? "Loads from github.com/" + e.gh.o + "/" + e.gh.r : "Ships with this page"}.`)}"><b>${escapeHtml(e.name)}</b><span>${escapeHtml(e.what)}</span><em>${escapeHtml(e.lic)}${e.gh ? " · GitHub" : " · built in"}</em></button>`).join("");
+  }
+  // ---------- firmwares loaded before: any of them loads again with a click, even after Remove ----------
+  // The list lives in localStorage: each one's name and where it came from (its GitHub repo, branch and path).
+  // From GitHub it is fetched (or built) again, so it is that branch's latest; a file's bytes stay in IndexedDB.
+  const RECENT_KEY = "primeMelodies.plugRecent", RECENT_MAX = 20;
+  const recentRead = () => { try { const a = JSON.parse(localStorage.getItem(RECENT_KEY) || "[]"); return Array.isArray(a) ? a.filter(r => r && r.name) : []; } catch { return []; } };
+  const recentWrite = a => { try { localStorage.setItem(RECENT_KEY, JSON.stringify(a)); } catch { /* storage blocked: no list */ } };
+  const recentKey = r => (r.gh ? `${r.gh.o}/${r.gh.r}@${r.gh.ref}:${r.c.path}` : r.cat ? `cat:${r.cat}` : `file:${r.name}`);
+  const recentForget = r => { if (r.file) plugIdb("fw", "lib:" + r.name, null).catch(() => { /* nothing kept */ }); };
+  function recentAdd(e) {
+    const a = recentRead().filter(r => recentKey(r) !== recentKey(e));
+    a.unshift({ ...e, at: Date.now() });
+    a.slice(RECENT_MAX).forEach(recentForget);
+    recentWrite(a.slice(0, RECENT_MAX)); drawRecent();
+  }
+  function drawRecent() {
+    const box = $("plugRecent"), a = recentRead();
+    box.hidden = !a.length;
+    box.querySelector(".plugrecentlist").innerHTML = a.map((r, i) => {
+      const where = r.gh ? `${r.gh.o}/${r.gh.r}${r.c.path && r.c.path !== "." ? "/" + r.c.path : ""}${r.c.kind === "src" ? " · builds again" : ""}` : r.cat ? "built in" : "from a file";
+      return `<div class="recrow"><button type="button" class="hw ghpick" data-rec="${i}" title="Load it again"><b>${escapeHtml(r.name)}</b><span>${escapeHtml(where)}</span></button>` +
+        `<button type="button" class="hw recx" data-recx="${i}" title="Take it off this list" aria-label="Take ${escapeHtml(r.name)} off the list">✕</button></div>`;
+    }).join("");
+  }
+  async function recentLoad(r) {
+    if (r.gh) return ghLoad({ ...r.gh }, r.c);
+    if (r.cat) return catLoad(r.cat);
+    const fw = await plugIdb("fw", "lib:" + r.name).catch(() => null);
+    if (!fw) throw new Error(`This browser no longer has ${r.name}: load it from its file again.`);
+    ensureAudio(); await plugInstall({ name: fw.name, bytes: fw.bytes });
+    recentAdd({ name: plugFw.name, file: true });
   }
   // The compiler's in-browser file system can't follow ".." in a path, so an #include "../x.h" is rewritten to the
   // file's full path in the build (found from the -I. the build adds). Only #include lines change.
@@ -8152,6 +8227,22 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
     $("plugMax").addEventListener("click", () => drawerFull(dlg, $("plugMax"), !dlg.classList.contains("max")));
     $("plugPick").addEventListener("click", () => $("plugFile").click());
     $("plugGhGo").addEventListener("click", ghGo);
+    drawRecent(); drawCatalog();
+    $("plugCatList").addEventListener("click", async e => {
+      const b = e.target.closest("[data-cat]"); if (!b || ghBusy) return;
+      ghBusy = true; $("plugCatList").querySelectorAll("button").forEach(x => { x.disabled = true; });
+      try { await catLoad(b.dataset.cat); } catch (x) { ghSay(x.message || String(x), true); }
+      ghBusy = false; $("plugCatList").querySelectorAll("button").forEach(x => { x.disabled = false; }); drawPlug();
+    });
+    $("plugRecent").addEventListener("click", async e => {
+      const x = e.target.closest("[data-recx]"), b = e.target.closest("[data-rec]");
+      if (x) { const a = recentRead(), [r] = a.splice(+x.dataset.recx, 1); if (r) recentForget(r); recentWrite(a); drawRecent(); return; }
+      if (!b || ghBusy) return;
+      const r = recentRead()[+b.dataset.rec]; if (!r) return;
+      ghBusy = true; $("plugRecent").querySelectorAll("button").forEach(x2 => { x2.disabled = true; });
+      try { await recentLoad(r); } catch (x2) { ghSay(x2.message || String(x2), true); }
+      ghBusy = false; drawRecent(); drawPlug();
+    });
     $("plugGh").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); ghGo(); } });
     $("plugGhList").addEventListener("click", async e => {
       const b = e.target.closest(".ghpick"), list = $("plugGhList"); if (!b || ghBusy) return;
