@@ -860,6 +860,14 @@ dialog.drawer.plugdrawer.dropping { box-shadow: inset 0 0 0 3px var(--scr-amber)
 .plugrow { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
 .plugdev { display: grid; gap: 8px; padding: 10px; border: 1px solid var(--seam); border-radius: 8px; background: rgba(0, 0, 0, 0.25); }
 .plugdev.dim { opacity: 0.5; }
+.plugdevhead { display: flex; justify-content: flex-end; }
+.plugdevhead .hw { padding: 4px 10px; font-size: 0.62rem; }
+/* The synth alone, filling the screen: its screen takes whatever height the controls leave. */
+.plugdev.full { position: fixed; inset: 0; z-index: 20; width: 100vw; height: 100dvh; max-width: none; margin: 0; box-sizing: border-box;
+  border: 0; border-radius: 0; background: #22262E; padding: 10px max(12px, calc((100vw - 1100px) / 2));
+  grid-template-rows: auto auto minmax(0, 1fr) auto auto auto auto; align-content: stretch; }
+.plugdev.full #plugScreen { width: 100%; height: 100%; max-width: none; aspect-ratio: auto; object-fit: contain; border: 0; background: transparent; }
+.plugdev.full .ppad { aspect-ratio: auto; height: clamp(26px, 6dvh, 60px); }
 #plugScreen { position: static; display: block; width: 100%; max-width: 720px; justify-self: center; aspect-ratio: 3 / 2; height: auto; image-rendering: pixelated;
   background: #000; border: 2px solid #08090B; border-radius: 6px; touch-action: none; cursor: crosshair; }
 .plugsoft, .plugenc { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 5px; }
@@ -1588,6 +1596,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
       <p id="plugStat" class="msg" aria-live="polite"></p>
       <div class="plugrow"><div class="bank grid2" data-for="plugOn" data-label="Plugin"></div><div class="bank grid4" data-for="plugNotes" data-label="Notes from"></div></div>
       <div id="plugDev" class="plugdev">
+        <div class="plugdevhead"><button id="plugDevMax" class="hw" type="button" aria-pressed="false" title="Fill the screen with the synth alone">⤢ Synth full screen</button></div>
         <div class="plugsoft"><button type="button" class="hw pbtn" data-btn="0"><span class="led"></span><span class="pcap">F1</span></button><button type="button" class="hw pbtn" data-btn="1"><span class="led"></span><span class="pcap">F2</span></button><button type="button" class="hw pbtn" data-btn="2"><span class="led"></span><span class="pcap">F3</span></button><button type="button" class="hw pbtn" data-btn="3"><span class="led"></span><span class="pcap">F4</span></button><button type="button" class="hw pbtn" data-btn="4"><span class="led"></span><span class="pcap">F5</span></button><button type="button" class="hw pbtn" data-btn="5"><span class="led"></span><span class="pcap">F6</span></button></div>
         <canvas id="plugScreen" width="480" height="320" aria-label="The firmware's screen. Click or drag on it as on a touch screen"></canvas>
         <div class="plugenc"><div class="penc" data-enc="0" tabindex="0" role="slider" aria-label="Encoder 1" title="Drag up or down, or scroll. Click to push (DATA)"><i></i><span>1</span></div><div class="penc" data-enc="1" tabindex="0" role="slider" aria-label="Encoder 2" title="Drag up or down, or scroll. Click to push (DATA)"><i></i><span>2</span></div><div class="penc" data-enc="2" tabindex="0" role="slider" aria-label="Encoder 3" title="Drag up or down, or scroll. Click to push (DATA)"><i></i><span>3</span></div><div class="penc" data-enc="3" tabindex="0" role="slider" aria-label="Encoder 4" title="Drag up or down, or scroll. Click to push (DATA)"><i></i><span>4</span></div><div class="penc" data-enc="4" tabindex="0" role="slider" aria-label="Encoder A" title="Drag up or down, or scroll. Click to push (DATA)"><i></i><span>A</span></div><div class="penc" data-enc="5" tabindex="0" role="slider" aria-label="Encoder B" title="Drag up or down, or scroll. Click to push (DATA)"><i></i><span>B</span></div><div class="penc" data-enc="6" tabindex="0" role="slider" aria-label="Encoder DATA" title="Drag up or down, or scroll. Click to push (DATA)"><i></i><span>DATA</span></div></div>
@@ -8288,6 +8297,21 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
     });
     if (m.labels) document.querySelectorAll("#plugDev .plugsoft [data-btn]").forEach(b => { const i = +b.dataset.btn; b.querySelector(".pcap").textContent = m.labels[i] || `F${i + 1}`; });
   }
+  // The synth alone (screen, keys, pads) fills the screen; the drawer's own full screen keeps its other settings around it.
+  async function plugDevFull(on) {
+    const dev = $("plugDev"), b = $("plugDevMax");
+    if (dev.classList.contains("full") === on) return;
+    dev.classList.toggle("full", on);
+    b.setAttribute("aria-pressed", String(on));
+    b.textContent = on ? "⤡ Exit full screen" : "⤢ Synth full screen";
+    if (on) {
+      plugDevFull.went = false;
+      if (dev.requestFullscreen) { try { await dev.requestFullscreen({ navigationUI: "hide" }); plugDevFull.went = true; } catch { /* not allowed here: it still fills the window */ } }
+    } else if (plugDevFull.went) {
+      plugDevFull.went = false;
+      if (document.fullscreenElement === dev) { try { await document.exitFullscreen(); } catch { /* already out */ } }
+    }
+  }
   function drawPlug() {
     if (!$("plugOpen")) return;
     $("plugOpen").querySelector(".led").classList.toggle("on", plugLive());
@@ -8312,6 +8336,10 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
     $("plugClose").addEventListener("click", () => dlg.close());
     dlg.addEventListener("close", () => { if (plug) plug.port.postMessage({ type: "view", on: false }); drawerFull(dlg, $("plugMax"), false); });
     $("plugMax").addEventListener("click", () => drawerFull(dlg, $("plugMax"), !dlg.classList.contains("max")));
+    $("plugDevMax").addEventListener("click", () => plugDevFull(!$("plugDev").classList.contains("full")));
+    dlg.addEventListener("close", () => plugDevFull(false));
+    // Esc (or the phone's back gesture) leaves the browser's full screen: the synth goes back into the drawer.
+    document.addEventListener("fullscreenchange", () => { if (plugDevFull.went && document.fullscreenElement !== $("plugDev")) plugDevFull(false); });
     $("plugPick").addEventListener("click", () => $("plugFile").click());
     $("plugGhGo").addEventListener("click", ghGo);
     drawRecent(); drawCatalog();
@@ -8368,7 +8396,10 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
     });
     // The screen takes clicks and drags as touches (SDK 18): DOWN, MOVE, UP at display pixels.
     const cv = $("plugScreen"); let touching = false;
-    const at = e => { const r = cv.getBoundingClientRect(); return Math.max(0, Math.min(319, Math.round((e.clientY - r.top) * 320 / r.height))) * 512 + Math.max(0, Math.min(479, Math.round((e.clientX - r.left) * 480 / r.width))); };
+    const at = e => { // the picture can sit letterboxed inside the canvas box (full screen): map to its own rect
+      const r = cv.getBoundingClientRect(), k = Math.min(r.width / 480, r.height / 320), x0 = r.left + (r.width - 480 * k) / 2, y0 = r.top + (r.height - 320 * k) / 2;
+      return Math.max(0, Math.min(319, Math.round((e.clientY - y0) / k))) * 512 + Math.max(0, Math.min(479, Math.round((e.clientX - x0) / k)));
+    };
     cv.addEventListener("pointerdown", e => { touching = true; cv.setPointerCapture?.(e.pointerId); plugEv(16, 0, 1, at(e)); });
     cv.addEventListener("pointermove", e => { if (touching) plugEv(16, 1, 1, at(e)); });
     const lift = e => { if (!touching) return; touching = false; plugEv(16, 2, 0, at(e)); };
