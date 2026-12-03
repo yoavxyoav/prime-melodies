@@ -857,7 +857,7 @@ dialog.drawer.plugdrawer.dropping { box-shadow: inset 0 0 0 3px var(--scr-amber)
 .plugghlist .ghpick b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .plugghlist .ghpick span { color: var(--silk-dim); white-space: nowrap; }
 #plugStat { white-space: pre-line; }
-.plugrow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 10px; }
+.plugrow { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
 .plugdev { display: grid; gap: 8px; padding: 10px; border: 1px solid var(--seam); border-radius: 8px; background: rgba(0, 0, 0, 0.25); }
 .plugdev.dim { opacity: 0.5; }
 #plugScreen { position: static; display: block; width: 100%; max-width: 720px; justify-self: center; aspect-ratio: 3 / 2; height: auto; image-rendering: pixelated;
@@ -6025,6 +6025,12 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
     document.querySelector(".prtabs").addEventListener("click", e => { const b = e.target.closest("[data-prtab]"); if (b) { prTab = b.dataset.prtab; drawPr(); prFocus(); if (prRecording) setRecording(true); } });
     $("prRec").addEventListener("click", () => setRecording(!prRecording));
     $("prDrawer").addEventListener("close", () => { if (prRecording) setRecording(false); });
+    // Picking "Piano roll" in the plugin drawer opens the piano roll on the plugin's tab.
+    document.querySelector('#plugDrawer .bank[data-for="plugNotes"]').addEventListener("click", e => {
+      const b = e.target.closest("button[data-i]");
+      if (!b || $("plugNotes").options[+b.dataset.i].value !== "roll") return;
+      prTab = "Plug"; $("prDrawer").showModal(); drawPr(); prFocus();
+    });
     $("prClear").addEventListener("click", () => { const k = "prPart" + prTab; state[k] = ""; $(k).value = ""; markEdited(k); touched(); drawPr(); });
   }
 
