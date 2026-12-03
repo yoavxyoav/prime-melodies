@@ -866,8 +866,17 @@ dialog.drawer.plugdrawer.dropping { box-shadow: inset 0 0 0 3px var(--scr-amber)
 .plugdev.full { position: fixed; inset: 0; z-index: 20; width: 100vw; height: 100dvh; max-width: none; margin: 0; box-sizing: border-box;
   border: 0; border-radius: 0; background: #22262E; padding: 10px max(12px, calc((100vw - 1100px) / 2));
   grid-template-rows: auto auto minmax(0, 1fr) auto auto auto auto; align-content: stretch; }
-.plugdev.full #plugScreen { width: 100%; height: 100%; max-width: none; aspect-ratio: auto; object-fit: contain; border: 0; background: transparent; }
-.plugdev.full .ppad { aspect-ratio: auto; height: clamp(26px, 6dvh, 60px); }
+.plugscr { display: grid; justify-items: center; min-width: 0; min-height: 0; }
+/* Full screen: the picture grows by a whole number of device pixels per firmware pixel (set in plugFit), so every pixel
+   is the same square; the labels and knobs grow with the room. */
+.plugdev.full .plugscr { place-items: center; overflow: hidden; }
+.plugdev.full #plugScreen { max-width: none; aspect-ratio: auto; border: 0; }
+.plugdev.full .ppad { aspect-ratio: auto; height: clamp(26px, 5dvh, 52px); }
+@media (min-width: 900px) { .plugdev.full .plugpads { grid-template-columns: repeat(16, minmax(0, 1fr)); } } /* one row: the height goes to the screen */
+.plugdev.full .pbtn { font-size: clamp(0.58rem, 0.55vw + 0.3rem, 0.82rem); letter-spacing: 0.08em; padding: clamp(5px, 0.9dvh, 9px) 4px; }
+.plugdev.full .penc { font-size: clamp(0.58rem, 0.5vw + 0.3rem, 0.78rem); }
+.plugdev.full .penc i { width: clamp(30px, 4dvh, 40px); height: clamp(30px, 4dvh, 40px); }
+.plugdev.full .plugdevhead .hw { font-size: clamp(0.62rem, 0.5vw + 0.35rem, 0.8rem); }
 #plugScreen { position: static; display: block; width: 100%; max-width: 720px; justify-self: center; aspect-ratio: 3 / 2; height: auto; image-rendering: pixelated;
   background: #000; border: 2px solid #08090B; border-radius: 6px; touch-action: none; cursor: crosshair; }
 .plugsoft, .plugenc { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 5px; }
@@ -1598,7 +1607,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
       <div id="plugDev" class="plugdev">
         <div class="plugdevhead"><button id="plugDevMax" class="hw" type="button" aria-pressed="false" title="Fill the screen with the synth alone">⤢ Synth full screen</button></div>
         <div class="plugsoft"><button type="button" class="hw pbtn" data-btn="0"><span class="led"></span><span class="pcap">F1</span></button><button type="button" class="hw pbtn" data-btn="1"><span class="led"></span><span class="pcap">F2</span></button><button type="button" class="hw pbtn" data-btn="2"><span class="led"></span><span class="pcap">F3</span></button><button type="button" class="hw pbtn" data-btn="3"><span class="led"></span><span class="pcap">F4</span></button><button type="button" class="hw pbtn" data-btn="4"><span class="led"></span><span class="pcap">F5</span></button><button type="button" class="hw pbtn" data-btn="5"><span class="led"></span><span class="pcap">F6</span></button></div>
-        <canvas id="plugScreen" width="480" height="320" aria-label="The firmware's screen. Click or drag on it as on a touch screen"></canvas>
+        <div id="plugScr" class="plugscr"><canvas id="plugScreen" width="480" height="320" aria-label="The firmware's screen. Click or drag on it as on a touch screen"></canvas></div>
         <div class="plugenc"><div class="penc" data-enc="0" tabindex="0" role="slider" aria-label="Encoder 1" title="Drag up or down, or scroll. Click to push (DATA)"><i></i><span>1</span></div><div class="penc" data-enc="1" tabindex="0" role="slider" aria-label="Encoder 2" title="Drag up or down, or scroll. Click to push (DATA)"><i></i><span>2</span></div><div class="penc" data-enc="2" tabindex="0" role="slider" aria-label="Encoder 3" title="Drag up or down, or scroll. Click to push (DATA)"><i></i><span>3</span></div><div class="penc" data-enc="3" tabindex="0" role="slider" aria-label="Encoder 4" title="Drag up or down, or scroll. Click to push (DATA)"><i></i><span>4</span></div><div class="penc" data-enc="4" tabindex="0" role="slider" aria-label="Encoder A" title="Drag up or down, or scroll. Click to push (DATA)"><i></i><span>A</span></div><div class="penc" data-enc="5" tabindex="0" role="slider" aria-label="Encoder B" title="Drag up or down, or scroll. Click to push (DATA)"><i></i><span>B</span></div><div class="penc" data-enc="6" tabindex="0" role="slider" aria-label="Encoder DATA" title="Drag up or down, or scroll. Click to push (DATA)"><i></i><span>DATA</span></div></div>
         <div class="plugbtns"><button type="button" class="hw pbtn" data-btn="6"><span class="led"></span>SHIFT</button><button type="button" class="hw pbtn" data-btn="7"><span class="led"></span>OCT −</button><button type="button" class="hw pbtn" data-btn="8"><span class="led"></span>OCT +</button><button type="button" class="hw pbtn" data-btn="9"><span class="led"></span>ENTER</button><button type="button" class="hw pbtn" data-btn="10"><span class="led"></span>K1</button><button type="button" class="hw pbtn" data-btn="11"><span class="led"></span>K2</button><button type="button" class="hw pbtn" data-btn="12"><span class="led"></span>K3</button><button type="button" class="hw pbtn" data-btn="13"><span class="led"></span>K4</button><button type="button" class="hw pbtn" data-btn="14"><span class="led"></span>K5</button><button type="button" class="hw pbtn" data-btn="15"><span class="led"></span>K6</button><button type="button" class="hw pbtn" data-btn="16"><span class="led"></span>RETURN</button><button type="button" class="hw pbtn" data-btn="17"><span class="led"></span>HOME</button><button type="button" class="hw pbtn" data-btn="18"><span class="led"></span>◀</button><button type="button" class="hw pbtn" data-btn="19"><span class="led"></span>MENU</button><button type="button" class="hw pbtn" data-btn="20"><span class="led"></span>▶</button><button type="button" class="hw pbtn" data-btn="21"><span class="led"></span>REC</button><button type="button" class="hw pbtn" data-btn="22"><span class="led"></span>STOP</button><button type="button" class="hw pbtn" data-btn="23"><span class="led"></span>PLAY</button></div>
         <div class="plugpads"><button type="button" class="ppad" data-pad="0" aria-label="Pad 1"></button><button type="button" class="ppad" data-pad="1" aria-label="Pad 2"></button><button type="button" class="ppad" data-pad="2" aria-label="Pad 3"></button><button type="button" class="ppad" data-pad="3" aria-label="Pad 4"></button><button type="button" class="ppad" data-pad="4" aria-label="Pad 5"></button><button type="button" class="ppad" data-pad="5" aria-label="Pad 6"></button><button type="button" class="ppad" data-pad="6" aria-label="Pad 7"></button><button type="button" class="ppad" data-pad="7" aria-label="Pad 8"></button><button type="button" class="ppad" data-pad="8" aria-label="Pad 9"></button><button type="button" class="ppad" data-pad="9" aria-label="Pad 10"></button><button type="button" class="ppad" data-pad="10" aria-label="Pad 11"></button><button type="button" class="ppad" data-pad="11" aria-label="Pad 12"></button><button type="button" class="ppad" data-pad="12" aria-label="Pad 13"></button><button type="button" class="ppad" data-pad="13" aria-label="Pad 14"></button><button type="button" class="ppad" data-pad="14" aria-label="Pad 15"></button><button type="button" class="ppad" data-pad="15" aria-label="Pad 16"></button></div>
@@ -8298,10 +8307,21 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
     if (m.labels) document.querySelectorAll("#plugDev .plugsoft [data-btn]").forEach(b => { const i = +b.dataset.btn; b.querySelector(".pcap").textContent = m.labels[i] || `F${i + 1}`; });
   }
   // The synth alone (screen, keys, pads) fills the screen; the drawer's own full screen keeps its other settings around it.
+  // Sizes the screen in full screen: the biggest whole number of device pixels per firmware pixel that fits (crisp,
+  // even pixels); only a room too small for even one gets a fractional size.
+  function plugFit() {
+    const cv = $("plugScreen"), dev = $("plugDev");
+    if (!dev.classList.contains("full")) { cv.style.width = cv.style.height = ""; return; }
+    const r = $("plugScr").getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+    const n = Math.floor(Math.min(r.width * dpr / 480, r.height * dpr / 320));
+    const k = n >= 1 ? n / dpr : Math.min(r.width / 480, r.height / 320);
+    cv.style.width = 480 * k + "px"; cv.style.height = 320 * k + "px";
+  }
   async function plugDevFull(on) {
     const dev = $("plugDev"), b = $("plugDevMax");
     if (dev.classList.contains("full") === on) return;
     dev.classList.toggle("full", on);
+    plugFit();
     b.setAttribute("aria-pressed", String(on));
     b.textContent = on ? "⤡ Exit full screen" : "⤢ Synth full screen";
     if (on) {
@@ -8337,6 +8357,8 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
     dlg.addEventListener("close", () => { if (plug) plug.port.postMessage({ type: "view", on: false }); drawerFull(dlg, $("plugMax"), false); });
     $("plugMax").addEventListener("click", () => drawerFull(dlg, $("plugMax"), !dlg.classList.contains("max")));
     $("plugDevMax").addEventListener("click", () => plugDevFull(!$("plugDev").classList.contains("full")));
+    if (window.ResizeObserver) new ResizeObserver(plugFit).observe($("plugScr"));
+    window.addEventListener("resize", plugFit); // also catches a zoom (the device pixel ratio changes)
     dlg.addEventListener("close", () => plugDevFull(false));
     // Esc (or the phone's back gesture) leaves the browser's full screen: the synth goes back into the drawer.
     document.addEventListener("fullscreenchange", () => { if (plugDevFull.went && document.fullscreenElement !== $("plugDev")) plugDevFull(false); });
