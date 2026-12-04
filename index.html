@@ -1516,7 +1516,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
         <p class="note-text">The instrument plays this part instead of the sequencer's notes. Switch it on in the oscillators.</p>
       </div>
       <div id="prScroll" class="prscroll"><div id="prEd" class="proll" role="group" aria-label="Piano roll"></div></div>
-      <p class="note-text">Click to add a note and drag right to make it longer. Click a note to take it out. Lighter rows are in the scale.</p>
+      <p class="note-text">Click an empty spot to add a note, and drag right to make it longer. Drag a note to move it; drag its left or right edge to change its length. Click a note to take it out. Lighter rows are in the scale.</p>
       <div class="patctl"><button id="prRec" class="hw prrec" type="button" aria-pressed="false" title="Record notes from a MIDI keyboard or the on-screen keys into this part"><span class="led"></span>Record</button><span class="grow"></span><button id="prClear" class="hw" type="button">Clear this part</button></div>
       <p id="prRecMsg" class="note-text" role="status"></p>
       <div class="beattop prtop"><div class="bank grid3" data-for="prLen" data-label="Length"></div><div class="stepper" data-for="prRate" data-label="Steps per note"></div></div>
@@ -1554,7 +1554,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
         <h3>Piano roll</h3>
         <div class="bank grid3" data-for="bassRollLen" data-label="Length"></div>
         <div id="bassRollEd" class="proll" role="group" aria-label="Bass piano roll"></div>
-        <p class="note-text">Click to add a note and drag right to make it longer. Click a note to take it out. Lighter rows are in the scale.</p>
+        <p class="note-text">Click an empty spot to add a note, and drag right to make it longer. Drag a note to move it; drag its left or right edge to change its length. Click a note to take it out. Lighter rows are in the scale.</p>
         <div class="patctl"><span class="grow"></span><button id="bassRollClear" class="hw" type="button">Clear</button></div>
       </div>
       <div class="stepper" data-for="bassRate" data-label="Bass steps per note"></div>
@@ -5970,28 +5970,55 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
       return { s: Math.min(cols - 1, Math.max(0, Math.floor(((e.clientX - g.left) / g.width) * cols))),
         p: Math.min(rows - 1, Math.max(0, rows - 1 - Math.floor(((e.clientY - g.top) / g.height) * rows))) };
     };
+    // Where on a note the pointer is: near its left or right edge ("l", "r": drag to change its length) or inside ("move").
+    const zone = (e, n) => {
+      const g = el.querySelector(".pgrid").getBoundingClientRect(), w = g.width / opts.cols();
+      const x0 = g.left + n.s * w, x1 = x0 + n.l * w, edge = Math.min(8, n.l * w * 0.3);
+      return e.clientX - x0 <= edge ? "l" : x1 - e.clientX <= edge ? "r" : "move";
+    };
+    const noteAt = (list, { s, p }) => list.find(n => n.p === p && s >= n.s && s < n.s + n.l);
+    // Puts the dragged note into the rest of the part; in a one-note-at-a-time part (the bass) it takes over its step.
+    const place = d => { const rest = opts.mono ? d.others.filter(n => n.s !== d.note.s) : d.others; d.list = [...rest, d.note]; save(d.list); };
     el.addEventListener("pointerdown", e => {
       if (!e.target.closest(".pgrid")) return;
       e.preventDefault();
-      const { s, p } = cell(e), list = notes(), hit = list.find(n => n.p === p && s >= n.s && s < n.s + n.l);
+      const c = cell(e), list = notes(), hit = noteAt(list, c);
       try { el.setPointerCapture(e.pointerId); } catch { /* the pointer is already gone */ }
-      if (hit) { drag = { hit: true, list, note: hit, s0: s, moved: false }; return; }
-      const kept = opts.mono ? list.filter(n => n.s !== s) : list, note = { s, p, l: 1 };
-      kept.push(note);
-      drag = { hit: false, list: kept, note, s0: s, moved: false };
-      save(kept);
-      if (opts.preview) opts.preview(p);
+      if (hit) {
+        drag = { hit: true, how: zone(e, hit), note: hit, others: list.filter(n => n !== hit), list, s0: c.s, p0: c.p, from: { ...hit }, moved: false };
+        return;
+      }
+      const note = { s: c.s, p: c.p, l: 1 };
+      drag = { hit: false, how: "r", note, others: list, s0: c.s, p0: c.p, from: { ...note }, moved: false };
+      place(drag);
+      if (opts.preview) opts.preview(c.p);
     });
     el.addEventListener("pointermove", e => {
-      if (!drag) return;
-      const { s } = cell(e);
-      if (s === drag.s0 && !drag.moved) return;
+      if (!drag) {
+        const h = e.target.closest(".pgrid") && noteAt(notes(), cell(e));
+        el.style.cursor = !h ? "" : zone(e, h) === "move" ? "grab" : "ew-resize";
+        return;
+      }
+      const { s, p } = cell(e), cols = opts.cols(), rows = nrows(), n = drag.note, f = drag.from;
+      if (s === drag.s0 && p === drag.p0 && !drag.moved) return;
       drag.moved = true;
-      const l = Math.max(1, Math.min(opts.cols() - drag.note.s, s - drag.note.s + 1));
-      if (l !== drag.note.l) { drag.note.l = l; save(drag.list); }
+      if (drag.how === "move") {
+        el.style.cursor = "grabbing";
+        const ns = Math.max(0, Math.min(cols - f.l, f.s + s - drag.s0)), np = Math.max(0, Math.min(rows - 1, f.p + p - drag.p0));
+        if (ns === n.s && np === n.p) return;
+        const newPitch = np !== n.p;
+        n.s = ns; n.p = np; place(drag);
+        if (newPitch && opts.preview) opts.preview(np);
+      } else if (drag.how === "r") {
+        const l = Math.max(1, Math.min(cols - f.s, s - f.s + 1));
+        if (l !== n.l) { n.l = l; place(drag); }
+      } else {
+        const end = f.s + f.l, ns = Math.max(0, Math.min(end - 1, s));
+        if (ns !== n.s) { n.s = ns; n.l = end - ns; place(drag); }
+      }
     });
-    el.addEventListener("pointerup", () => { if (drag && drag.hit && !drag.moved) save(drag.list.filter(n => n !== drag.note)); drag = null; });
-    el.addEventListener("pointercancel", () => { drag = null; });
+    el.addEventListener("pointerup", () => { if (drag && drag.hit && !drag.moved) save(drag.others); drag = null; el.style.cursor = ""; });
+    el.addEventListener("pointercancel", () => { drag = null; el.style.cursor = ""; });
     return {
       draw,
       head(st) { const h = el.querySelector(".phead"); if (!h) return; h.style.display = st < 0 ? "none" : "block"; h.style.left = `${(st / opts.cols()) * 100}%`; },
