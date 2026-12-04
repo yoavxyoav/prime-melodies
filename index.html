@@ -741,6 +741,18 @@ body.simple .dlg .msg { color: var(--s-accent2); }
   .modules .seq { grid-column: 1 / -1; }
   .envrow { grid-template-columns: 1fr; }
   .envscreen { max-width: 260px; justify-self: center; width: 100%; }
+  /* The oscillator grid lays its eight strips out across a full row from 640px up, so it needs the whole row here. */
+  .modules .osc { grid-column: 1 / -1; }
+}
+/* Landscape phones and small tablets: with the oscillators on their own row, the amp envelopes take a full row too,
+   the two envelopes side by side as on wide desktop, instead of half a row next to an empty one. */
+@media (min-width: 641px) and (max-width: 900px) {
+  .modules .env { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 22px; align-content: start; }
+  .modules .env > h2 { grid-column: 1 / -1; }
+  .modules .env > div:nth-of-type(1) { grid-column: 1; grid-row: 2; }
+  .modules .env > div:nth-of-type(2) { grid-column: 1; grid-row: 3; }
+  .modules .env > div:nth-of-type(3) { grid-column: 2; grid-row: 2; }
+  .modules .env > div:nth-of-type(4) { grid-column: 2; grid-row: 3; }
 }
 /* ---------- phone: edge to edge, finger-sized controls, a play bar that stays at the bottom ---------- */
 .dock { display: none; }
