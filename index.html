@@ -298,7 +298,10 @@ dialog.drawer.prdrawer.max .prscroll { max-height: calc(100dvh - 330px); }
 dialog.drawer.bassdrawer.max .proll { --rh: max(13px, calc((100dvh - 360px) / 25)); }
 .beatgrid .bnum.now { color: var(--scr-cyan); }
 .beatgrid .dice { padding: 0; height: 24px; font-size: 0.95rem; line-height: 1; }
-.beatpages { display: none; gap: 6px; }
+.beatpages { display: none; gap: 6px; flex-wrap: wrap; }
+.beatgrid .st.sub:not(.on) { filter: brightness(0.24) saturate(0.6); }
+.beatgrid.fine .st i { width: 5px; height: 5px; margin-left: -2.5px; }
+.beatdrawer.max #beatGrid { --blab: 2.4rem; --bdice: 2.2rem; }
 .beatpages .hw.on { color: var(--scr-amber); }
 @media (max-width: 520px) {
   .beatpages { display: flex; }
@@ -314,7 +317,7 @@ dialog.drawer.beatdrawer.max, dialog.drawer.paddrawer.max, dialog.drawer.bassdra
 .beatdrawer.max .dlg { max-width: 1400px; margin: 0 auto; width: 100%; }
 .beatdrawer.max .beatintro { display: none; }
 .beatdrawer.max .beatgrid { grid-template-columns: 2.4rem repeat(16, minmax(0, 1fr)) 2.2rem; gap: 4px; }
-.beatdrawer.max .beatgrid .st, .beatdrawer.max .beatgrid .dice { height: clamp(20px, calc((100dvh - 190px) / 15), 58px); }
+.beatdrawer.max .beatgrid .st, .beatdrawer.max .beatgrid .dice { height: clamp(20px, calc((100dvh - 250px) / 15), 58px); }
 .beatdrawer.max .beatgrid .st i { width: 8px; height: 8px; margin-left: -4px; top: 5px; }
 .beatdrawer.max .beatgrid .blab { font-size: 0.78rem; }
 .beatdrawer.max .beatgrid .bnum { font-size: 0.66rem; }
@@ -328,7 +331,7 @@ dialog.drawer.paddrawer.max .padsurf { aspect-ratio: auto; height: min(68dvh, ca
   .beatdrawer.max .dlg > .dlg-head { grid-column: 2; grid-row: 1; align-self: center; }
   .beatdrawer.max .dlg-head h2, .beatdrawer.max #beatFor, .beatdrawer.max .beattop .mini { display: none; }
   .beatdrawer.max .beatgrid { gap: 2px; }
-  .beatdrawer.max .beatgrid .st, .beatdrawer.max .beatgrid .dice { height: clamp(14px, calc((100dvh - 100px) / 15), 40px); }
+  .beatdrawer.max .beatgrid .st, .beatdrawer.max .beatgrid .dice { height: clamp(14px, calc((100dvh - 150px) / 15), 40px); }
   .beatdrawer.max .beatgrid .st i { width: 6px; height: 6px; margin-left: -3px; top: 3px; }
 }
 /* Upright on a phone, full screen still pages 8 steps at a time and asks for the phone to be turned. */
@@ -1454,6 +1457,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
         <div class="stepper" data-for="beatKit" data-label="Kit"></div>
         <div class="stepper" data-for="beatPre" data-label="Pattern"></div>
       </div>
+      <div class="bank grid4" data-for="beatRes" data-label="Steps per bar"></div>
       <p id="beatFor" class="note-text"></p>
       <div class="beatpages" role="group" aria-label="Which steps to show"><button type="button" class="hw on" data-bpage="1">Steps 1–8</button><button type="button" class="hw" data-bpage="2">Steps 9–16</button></div>
       <div id="beatGrid" class="beatgrid" role="group" aria-label="Drum steps"></div>
@@ -1479,6 +1483,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
         <select id="beat"><option value="off" data-short="OFF">Off</option><option value="on" data-short="ON">On</option></select>
         <select id="beatPre"></select>
         <select id="beatKit"><option value="808" data-short="808-STYLE">808-style analog</option><option value="909" data-short="909-STYLE">909-style punch</option><option value="acoustic" data-short="ACOUSTIC">Acoustic kit</option><option value="cr78" data-short="CR-78-STYLE">CR-78-style vintage</option><option value="lofi" data-short="LO-FI">Lo-fi (acoustic through old tape)</option><option value="minimal" data-short="MINIMAL">Minimal clicks</option></select>
+        <select id="beatRes"><option value="16" data-short="16">16: sixteenth notes</option><option value="32" data-short="32">32: 32nd notes, for rolls and flams</option><option value="48" data-short="48 · TRIPLETS">48: triplets as well as 16ths</option><option value="64" data-short="64">64: 64th notes, the finest</option></select>
         <select id="beatRate"><option value="0.5" data-short="½ (EVERY OTHER NOTE)">One every other note</option><option value="1" data-short="1 PER NOTE">One per note</option><option value="2" data-short="2 PER NOTE">Two per note</option><option value="4" data-short="4 PER NOTE">Four per note</option></select>
       </div>
     </div>
@@ -2294,47 +2299,227 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
   Object.assign(state, { bassEngine: "synth", bass3Tune: 50, bass3Cut: 50, bass3Res: 50, bass3Env: 50, bass3Dec: 50, bass3Acc: 50, bass3Wave: "saw", bass3Vol: 70, bass3Q: "full", bass3Mode: 2, bass3Grp: 0, bass3Mem: "", bass3Notes: "own" });
   // ---------- drum machine: a TR-808-style step grid, its own drum track ----------
   // It runs on the sequencer's clock (beatAt is called once per sequencer step, here or from Live's clock),
-  // but its hits come from the grid, not from the numbers. beatPat holds every row as 16 characters ("x" plays),
-  // rows separated by "|", in BEAT_ROWS order; beatLen says how many of the 16 steps loop.
+  // but its hits come from the grid, not from the numbers. beatPat holds every row as beatRes characters ("x" plays):
+  // 16 steps a bar, or 32, 48 (triplets) or 64 for finer detail; rows separated by "|", in BEAT_ROWS order; beatLen says
+  // how many of the steps loop.
   const BEAT_ROWS = [
     ["AC", "Accent: steps lit here hit harder", null], ["BD", "Bass drum", 36], ["SD", "Snare drum", 38], ["LT", "Low tom", 45],
     ["MT", "Mid tom", 47], ["HT", "High tom", 50], ["RS", "Rim shot", 37], ["CP", "Hand clap", 39], ["CL", "Claves", 75],
     ["MA", "Maracas", 70], ["CB", "Cowbell", 56], ["CY", "Cymbal", 49], ["OH", "Open hi-hat", 46], ["CH", "Closed hi-hat", 42],
   ];
-  const BEAT_N = 16;
-  // [label, short label, steps (12 or 16), rows]. Rows left out are empty.
-  const BEAT_PRESETS = {
-    four:    ["Four on the floor", "FOUR ON THE FLOOR", 16, { AC: "x...x...x...x...", BD: "x...x...x...x...", CP: "....x.......x...", OH: "..x...x...x...x." }],
-    rock:    ["Rock", "ROCK", 16, { AC: "....x.......x...", BD: "x.......x.x.....", SD: "....x.......x...", CH: "x.x.x.x.x.x.x.x.", CY: "x..............." }],
-    half:    ["Half-time", "HALF-TIME", 16, { BD: "x.....x...x.....", SD: "........x.......", CH: "x.x.x.x.x.x.x.x." }],
-    disco:   ["Disco", "DISCO", 16, { BD: "x...x...x...x...", SD: "....x.......x...", CH: "x...x...x...x...", OH: "..x...x...x...x." }],
-    boombap: ["Boom bap", "BOOM BAP", 16, { AC: "....x.......x...", BD: "x.........x..x..", SD: "....x.......x...", CH: "x.x.x.x.x.x.x.x." }],
-    funk:    ["Funk", "FUNK", 16, { AC: "....x.......x...", BD: "x.x....x..x.....", SD: "....x..x.x..x..x", CH: "x.x.x.x.x.x.x.x." }],
-    electro: ["Electro", "ELECTRO", 16, { BD: "x.....x...x..x..", CP: "....x.......x...", CH: "x.x.x.x.x.x.x.x.", CB: "......x.......x." }],
-    trap:    ["Trap", "TRAP", 16, { BD: "x......x..x.....", SD: "........x.......", CP: "........x.......", CH: "x.x.x.x.xxx.x.xx" }],
-    dembow:  ["Dembow", "DEMBOW", 16, { BD: "x...x...x...x...", SD: "...x..x....x..x.", CH: "x.x.x.x.x.x.x.x." }],
-    bossa:   ["Bossa nova", "BOSSA NOVA", 16, { BD: "x..xx..xx..xx..x", RS: "x..x..x...x..x..", CH: "x.x.x.x.x.x.x.x." }],
-    breaks:  ["Breakbeat", "BREAKBEAT", 16, { AC: "....x.......x...", BD: "x.x.......xx....", SD: "....x..x.x..x..x", CH: "x.x.x.x.x.x.x.x." }],
-    dnb:     ["Drum and bass", "DRUM + BASS", 16, { BD: "x.........x.....", SD: "....x.......x...", CH: "x.x.x.x.x.x.x...", OH: "..............x." }],
-    shuffle: ["Shuffle (12 steps)", "SHUFFLE · 12", 12, { BD: "x.....x.....", SD: "...x.....x..", CH: "x.xx.xx.xx.x" }],
-    bell:    ["12/8 bell (12 steps)", "12/8 BELL · 12", 12, { BD: "x.....x.....", CB: "x.x.xx.x.x.x", MA: "x..x..x..x..", LT: "....x.....x." }],
-    waltz:   ["Waltz (12 steps)", "WALTZ · 12", 12, { BD: "x...........", SD: "....x...x...", CH: "x.x.x.x.x.x." }],
-    chacha:  ["Cha-cha", "CHA-CHA", 16, { BD: "x.......x.......", CB: "x...x...x...x...", LT: "............x.x.", CH: "x.x.x.x.x.x.x.x." }],
-    son:     ["Son clave", "SON CLAVE", 16, { CL: "x..x..x...x.x...", BD: "x.......x.......", CH: "..x...x...x...x." }],
-    rumba:   ["Rumba clave", "RUMBA CLAVE", 16, { CL: "x..x...x..x.x...", BD: "x.......x.......", MA: "x.x.x.x.x.x.x.x." }],
-    garage:  ["Garage", "GARAGE", 16, { BD: "x......x..x.....", SD: "....x.......x...", CH: "..x...x...x...x.", RS: "...........x...." }],
-    techno:  ["Techno", "TECHNO", 16, { AC: "x...x...x...x...", BD: "x...x...x...x...", CP: "....x.......x...", OH: "..x...x...x...x.", RS: ".......x......x." }],
-    miami:   ["Miami bass", "MIAMI BASS", 16, { BD: "x..x......x..x..", CP: "....x.......x...", CH: "xxxxxxxxxxxxxxxx" }],
-  };
-  const beatPack = rows => BEAT_ROWS.map(([id]) => (rows[id] || "").padEnd(BEAT_N, ".").slice(0, BEAT_N)).join("|");
+  const BEAT_MAX = 64; // the finest grid: 64 steps a bar
+  // [key, label, short label, steps, steps per bar (16, 32, 48 or 64), rows]. Rows left out are empty; spaces inside a row
+  // are only for reading (one beat each in the fine ones) and are dropped. At 48 a beat is 12 steps: 16ths every 3rd,
+  // triplet 16ths every 2nd, triplet 8ths every 4th.
+  const BEAT_GROUPS = [
+    ["Rock and pop", [
+      ["rock", "Rock", "ROCK", 16, 16, { AC: "....x.......x...", BD: "x.......x.x.....", SD: "....x.......x...", CH: "x.x.x.x.x.x.x.x.", CY: "x..............." }],
+      ["half", "Half-time", "HALF-TIME", 16, 16, { BD: "x.....x...x.....", SD: "........x.......", CH: "x.x.x.x.x.x.x.x." }],
+      ["rock8", "Rock, driving", "ROCK DRIVING", 16, 16, { AC: "....x.......x...", BD: "x.x...x.x.x...x.", SD: "....x.......x...", CH: "x.x.x.x.x.x.x.x." }],
+      ["pop", "Pop", "POP", 16, 16, { BD: "x......xx.......", SD: "....x.......x...", CP: "....x.......x...", CH: "x.x.x.x.x.x.x.x." }],
+      ["ballad", "Ballad", "BALLAD", 16, 16, { BD: "x.......x.....x.", RS: "....x.......x...", CH: "x...x...x...x..." }],
+      ["powerballad", "Power ballad", "POWER BALLAD", 16, 16, { AC: "........x.......", BD: "x.......x.x.....", SD: "........x.......", OH: "x...x...x...x...", CY: "x..............." }],
+      ["punk", "Punk", "PUNK", 16, 16, { AC: "x...x...x...x...", BD: "x.x.x.x.x.x.x.x.", SD: "....x.......x...", CH: "x.x.x.x.x.x.x.x.", CY: "x..............." }],
+      ["motorik", "Motorik", "MOTORIK", 16, 16, { BD: "x...x.x.x...x.x.", SD: "....x.......x...", CH: "xxxxxxxxxxxxxxxx" }],
+      ["newwave", "New wave", "NEW WAVE", 16, 16, { AC: "..x...x...x...x.", BD: "x...x...x...x...", SD: "....x.......x...", CH: "xxxxxxxxxxxxxxxx" }],
+      ["bodiddley", "Bo Diddley beat", "BO DIDDLEY", 16, 16, { BD: "x..x..x...x.x...", LT: "x..x..x...x.x...", MA: "xxxxxxxxxxxxxxxx" }],
+      ["train", "Train beat", "TRAIN BEAT", 16, 16, { AC: "..x...x...x...x.", BD: "x.......x.......", SD: "xxxxxxxxxxxxxxxx" }],
+      ["twostep", "Country two-step", "TWO-STEP", 16, 16, { BD: "x.......x.......", SD: "....x.......x...", CH: "..x...x...x...x." }],
+      ["stomp", "Stomp and clap", "STOMP + CLAP", 16, 16, { BD: "x.x.....x.x.....", CP: "....x.......x..." }],
+      ["metal", "Metal, double kick", "METAL", 16, 16, { BD: "xxxxxxxxxxxxxxxx", SD: "....x.......x...", CY: "x...x...x...x..." }],
+      ["blast", "Blast beat", "BLAST BEAT", 16, 16, { BD: "x.x.x.x.x.x.x.x.", SD: ".x.x.x.x.x.x.x.x", CY: "x.x.x.x.x.x.x.x." }],
+      ["snareroll", "Snare roll fill", "SNARE ROLL · 32", 32, 32, { AC: "........ x....... ........ x...x..x", BD: "x....... ........ x...x... ........",
+        SD: "........ x....... ........ xxxxxxxx", CH: "x...x... x...x... x...x... ........", CY: "x....... ........ ........ ........" }],
+      ["flam", "Flam backbeat", "FLAM BACKBEAT · 32", 32, 32, { AC: "........ x....... ........ x.......", BD: "x....... ......x. x....... ........",
+        SD: ".......x x....... .......x x.......", CH: "x...x... x...x... x...x... x...x..." }],
+      ["tomfill", "Tom fill", "TOM FILL · 32", 32, 32, { BD: "x....... ........ x....... ........", SD: "........ x....... ........ ........",
+        HT: "........ ........ ........ xx......", MT: "........ ........ ........ ..xx....", LT: "........ ........ ........ ....xxxx",
+        CH: "x...x... x...x... x...x... ........", CY: "x....... ........ ........ ........" }],
+      ["metal32", "Metal, kick bursts", "KICK BURSTS · 32", 32, 32, { BD: "x.x.x.x. x.x.x.x. xxxxxxxx x.x.x.x.", SD: "........ x....... ........ x.......",
+        CY: "x...x... x...x... x...x... x...x..." }],
+    ]],
+    ["Funk and soul", [
+      ["funk", "Funk", "FUNK", 16, 16, { AC: "....x.......x...", BD: "x.x....x..x.....", SD: "....x..x.x..x..x", CH: "x.x.x.x.x.x.x.x." }],
+      ["funklinear", "Funk, linear", "FUNK LINEAR", 16, 16, { BD: "x.....x...x...x.", SD: "....x.....x.x...", CH: ".xx.x..x.x...x.x" }],
+      ["motown", "Motown", "MOTOWN", 16, 16, { BD: "x.x.....x.x.....", SD: "....x.......x...", MA: "xxxxxxxxxxxxxxxx", CH: "x.x.x.x.x.x.x.x." }],
+      ["gogo", "Go-go", "GO-GO", 16, 16, { BD: "x..x..x...x..x..", SD: "....x..x....x...", CB: "x.x..x.x..x.x...", CH: "x.x.x.x.x.x.x.x." }],
+      ["secondline", "Second line", "SECOND LINE", 16, 16, { AC: "x.....x.....x...", BD: "x..x..x.......x.", SD: "x.xxx.x.x.xxx.xx", CY: "x...x...x...x..." }],
+      ["funkghost", "Funk, ghost notes", "GHOST NOTES · 32", 32, 32, { AC: "........ x....... ........ x.......", BD: "x.....x. ........ ..x...x. ........",
+        SD: "...x.... x....x.. ...x.... x....x.x", CH: "x.x.x.x. x.x.x.x. x.x.x.x. x.x.x.x." }],
+    ]],
+    ["Hip-hop and R&B", [
+      ["boombap", "Boom bap", "BOOM BAP", 16, 16, { AC: "....x.......x...", BD: "x.........x..x..", SD: "....x.......x...", CH: "x.x.x.x.x.x.x.x." }],
+      ["trap", "Trap", "TRAP", 16, 16, { BD: "x......x..x.....", SD: "........x.......", CP: "........x.......", CH: "x.x.x.x.xxx.x.xx" }],
+      ["lofi", "Lo-fi hip-hop", "LO-FI HIP-HOP", 16, 16, { BD: "x......x..x.....", SD: "....x.......x...", RS: "..........x.....", CH: "x.x.x.x.x.x.x.x." }],
+      ["gfunk", "G-funk", "G-FUNK", 16, 16, { BD: "x.....x...x.x...", SD: "....x.......x...", CP: "....x.......x...", CH: "x.x.x.x.x.x.x...", OH: "..............x." }],
+      ["newjack", "New jack swing", "NEW JACK SWING", 16, 16, { BD: "x..x..x...x..x..", SD: "....x.......x...", CP: "....x.......x...", CH: "x.xxx.xxx.xxx.xx" }],
+      ["oldschool", "Old school", "OLD SCHOOL", 16, 16, { BD: "x.......x.x.....", CP: "....x.......x...", CB: "..........x.....", CH: "x.x.x.x.x.x.x.x." }],
+      ["crunk", "Crunk", "CRUNK", 16, 16, { BD: "x..x..x.x..x....", CP: "....x.......x...", CH: "x.x.x.x.x.x.x.x." }],
+      ["neosoul", "Neo soul", "NEO SOUL", 16, 16, { BD: "x......x..x..x..", SD: "....x.......x...", RS: "..x.......x.....", CH: "x.xxx.x.x.xxx.x." }],
+      ["slowjam", "Slow jam", "SLOW JAM", 16, 16, { BD: "x.......x..x....", SD: "....x.......x...", CP: "....x.......x...", CH: "x.x.x.x.x.x.x.x." }],
+      ["phonk", "Phonk", "PHONK", 16, 16, { BD: "x......x..x.....", SD: "....x.......x...", CB: "x..x..x...x..x..", CH: "x.x.x.x.x.x.x.x." }],
+      ["jerseyclub", "Jersey club", "JERSEY CLUB", 16, 16, { BD: "x..x..x...x.x.x.", CP: "....x.......x...", CH: "..x...x...x...x." }],
+      ["traproll", "Trap, hi-hat rolls", "TRAP ROLLS · 32", 32, 32, { AC: "x....... ........ x....... ........", BD: "x....... ......x. ....x... ........",
+        SD: "........ ........ x....... ........", CP: "........ ........ x....... ........", CH: "x...x... x...x... x...x... x.x.xxxx" }],
+      ["trapstutter", "Trap, stutter hats", "STUTTER HATS · 32", 32, 32, { BD: "x....... ...x..x. ........ x.......", CP: "........ ........ x....... ........",
+        CH: "x.x.x.x. xxxx.x.x x.x.x.x. x.xxxxxx" }],
+      ["boombap32", "Boom bap, quick hats", "QUICK HATS · 32", 32, 32, { BD: "x....... ........ ....x... ..x.....", SD: "........ x....... ........ x.......",
+        CH: "x...x... x...x.xx x...x... x...x.xx" }],
+      ["traptrip", "Trap, triplet hats", "TRIPLET HATS · 48", 48, 48, { BD: "x........... ......x..... ............ ...x........",
+        CP: "............ ............ x........... ............", CH: "x..x..x..x.. x.x.x.x.x.x. x..x..x..x.. x...x...x..." }],
+      ["drill", "UK drill", "UK DRILL · 48", 48, 48, { BD: "x........... ............ ......x..... ............", RS: "............ ......x..... ............ ............",
+        SD: "............ ............ x........... ........x...", CH: "x...x...x... x..x..x..x.. x...x...x... x.x.x.x....." }],
+      ["traproll64", "Trap, 64th roll", "64TH ROLL · 64", 64, 64, { BD: "x............... ........x....... ................ ....x...........",
+        CP: "................ ................ x............... ................",
+        CH: "x.......x....... x.......x...x... x.......x....... x.x.x.x.xxxxxxxx" }],
+    ]],
+    ["House and disco", [
+      ["four", "Four on the floor", "FOUR ON THE FLOOR", 16, 16, { AC: "x...x...x...x...", BD: "x...x...x...x...", CP: "....x.......x...", OH: "..x...x...x...x." }],
+      ["disco", "Disco", "DISCO", 16, 16, { BD: "x...x...x...x...", SD: "....x.......x...", CH: "x...x...x...x...", OH: "..x...x...x...x." }],
+      ["deephouse", "Deep house", "DEEP HOUSE", 16, 16, { BD: "x...x...x...x...", CP: "....x.......x...", RS: "...x......x.....", MA: "x.x.x.x.x.x.x.x.", OH: "..x...x...x...x." }],
+      ["chicago", "Chicago house", "CHICAGO HOUSE", 16, 16, { BD: "x...x...x...x...", CP: "....x.......x...", CH: "x...x...x...x...", OH: "..x...x...x...x.", CB: ".......x......x." }],
+      ["acid", "Acid", "ACID", 16, 16, { BD: "x...x...x...x...", CP: "....x.......x...", CH: "x.xxx.xxx.xxx.xx" }],
+      ["italo", "Italo disco", "ITALO DISCO", 16, 16, { BD: "x...x...x...x...", CP: "....x.......x...", CL: "..x...x...x...x.", CH: ".x.x.x.x.x.x.x.x" }],
+      ["garage", "Garage", "GARAGE", 16, 16, { BD: "x......x..x.....", SD: "....x.......x...", CH: "..x...x...x...x.", RS: "...........x...." }],
+      ["ukgarage", "UK garage, 2-step", "2-STEP", 16, 16, { BD: "x.........x.x...", SD: "....x.......x...", CH: "..x...x...x...x.", RS: ".......x........" }],
+    ]],
+    ["Techno and electro", [
+      ["techno", "Techno", "TECHNO", 16, 16, { AC: "x...x...x...x...", BD: "x...x...x...x...", CP: "....x.......x...", OH: "..x...x...x...x.", RS: ".......x......x." }],
+      ["detroit", "Detroit techno", "DETROIT TECHNO", 16, 16, { BD: "x...x...x...x...", CP: "....x.......x...", CH: "x...x...x...x...", OH: "..x...x...x...x.", RS: "x..x..x..x..x..." }],
+      ["minimal", "Minimal techno", "MINIMAL TECHNO", 16, 16, { BD: "x...x...x...x...", RS: "...x..x....x..x.", CH: "..x...x...x...x." }],
+      ["hardtechno", "Hard techno", "HARD TECHNO", 16, 16, { AC: "x...x...x...x...", BD: "x...x...x...x...", CP: "....x.......x...", CH: "xxxxxxxxxxxxxxxx" }],
+      ["electro", "Electro", "ELECTRO", 16, 16, { BD: "x.....x...x..x..", CP: "....x.......x...", CH: "x.x.x.x.x.x.x.x.", CB: "......x.......x." }],
+      ["electrofunk", "Electro funk", "ELECTRO FUNK", 16, 16, { BD: "x.....x..x......", CP: "....x.......x...", CH: "x.x.x.x.x.x.x.x.", CB: "...x.......x...." }],
+      ["miami", "Miami bass", "MIAMI BASS", 16, 16, { BD: "x..x......x..x..", CP: "....x.......x...", CH: "xxxxxxxxxxxxxxxx" }],
+      ["ebm", "EBM", "EBM", 16, 16, { BD: "x.x.x.x.x.x.x.x.", SD: "....x.......x...", CH: "..x...x...x...x." }],
+      ["industrial", "Industrial", "INDUSTRIAL", 16, 16, { BD: "x..x..x...x..x..", SD: "....x.......x...", MT: ".......x.......x", CL: "x...x...x...x..." }],
+      ["gabber", "Gabber", "GABBER", 16, 16, { AC: "xxxxxxxxxxxxxxxx", BD: "x...x...x...x...", OH: "..x...x...x...x.", CP: "....x.......x..." }],
+      ["glitchhop", "Glitch hop", "GLITCH HOP · 32", 32, 32, { BD: "x....... ...x.... ..x..... ........", SD: "........ x....... ........ x.x.x...",
+        CP: "........ x....... ........ x.......", CH: "x.x.x.x. x.xxx.x. x.x.x.x. xxxx..x." }],
+      ["hatbuzz", "Hi-hat buzz rolls", "BUZZ ROLLS · 64", 64, 64, { BD: "x............... ........x....... x............... ................",
+        CP: "................ x............... ................ x...............",
+        CH: "x...x...x...x... x...x...x...xxxx x...x...x...x... x...x...xxxxxxxx" }],
+      ["stutter", "Stutter edit", "STUTTER · 64", 64, 64, { BD: "x............... x.x.x.x......... x............... ................",
+        SD: "................ x............... ................ x.x.x.x.x.x.x.x.",
+        CH: "x.......x....... x.......x....... xxxx....x....... x.......xxxxxxxx" }],
+      ["idm", "IDM glitch", "IDM · 64", 64, 64, { BD: "x.....x......... ...x............ x.x.........x... ......x.........",
+        SD: "................ x.......x.x..... ................ x...........xxxx",
+        CH: "x.x.x.x.....x... ....xxxx....x... x...x...x.x.x.x. ................",
+        RS: "..........x..... ................ ......x......... .x.x............" }],
+    ]],
+    ["Breaks, bass and drum and bass", [
+      ["breaks", "Breakbeat", "BREAKBEAT", 16, 16, { AC: "....x.......x...", BD: "x.x.......xx....", SD: "....x..x.x..x..x", CH: "x.x.x.x.x.x.x.x." }],
+      ["bigbeat", "Big beat", "BIG BEAT", 16, 16, { BD: "x.x.......x.....", SD: "....x.......x...", CH: "x.x.x.x.x.x.x...", OH: "..............x." }],
+      ["dnb", "Drum and bass", "DRUM + BASS", 16, 16, { BD: "x.........x.....", SD: "....x.......x...", CH: "x.x.x.x.x.x.x...", OH: "..............x." }],
+      ["dubstep", "Dubstep", "DUBSTEP", 16, 16, { BD: "x.....x...x.....", SD: "........x.......", CH: "x.x.x.x.x.x.x.x.", LT: "..............x." }],
+      ["footwork", "Footwork", "FOOTWORK", 16, 16, { BD: "x..x..x.x..x..x.", CP: "....x.......x...", CH: "..x...x...x...x." }],
+      ["dnbghost", "Drum and bass, ghost snares", "DNB GHOSTS · 32", 32, 32, { AC: "........ x....... ........ x.......", BD: "x....... ........ ....x... ........",
+        SD: "........ x.....x. ........ x.....x.", CH: "x...x... x...x... x...x... x...x...", OH: "........ ........ ........ ......x." }],
+      ["jungle", "Jungle", "JUNGLE · 32", 32, 32, { AC: "........ x....... ........ x.......", BD: "x...x... ........ ..x..... ......x.",
+        SD: "........ x.....x. ....x... x...x...", CH: "x.x.x.x. x.x.x.x. x.x.x.x. x.x.x.x." }],
+      ["breakcore", "Breakcore", "BREAKCORE · 32", 32, 32, { BD: "x.x..... ...xx... x....x.. ..x.....", SD: "....x.xx ..x..x.x ...x.x.. xxxxxxxx",
+        CH: "xxxxxxxx ....xxxx xxxx.... x.x.x.x.", CY: "x....... ........ ........ ........" }],
+      ["footwork48", "Footwork, triplet kicks", "FOOTWORK · 48", 48, 48, { BD: "x.......x... ....x....... x.......x... ....x.......",
+        CP: "............ x........... ............ x...........", CH: "...x.....x.. ...x.....x.. ...x.....x.. ...x.....x.." }],
+      ["snarebuild", "Snare build-up", "BUILD-UP · 64", 64, 64, { AC: "................ ................ ................ x...x...x...x...",
+        BD: "x............... x............... x............... x...............",
+        SD: "x.......x....... x...x...x...x... x.x.x.x.x.x.x.x. xxxxxxxxxxxxxxxx" }],
+    ]],
+    ["Synth, trance and downtempo", [
+      ["synthwave", "Synthwave", "SYNTHWAVE", 16, 16, { BD: "x...x...x...x...", SD: "....x.......x...", CP: "....x.......x...", CH: "x.x.x.x.x.x.x.x." }],
+      ["trance", "Trance", "TRANCE", 16, 16, { AC: "x...x...x...x...", BD: "x...x...x...x...", CP: "....x.......x...", OH: "..x...x...x...x.", CH: ".x.x.x.x.x.x.x.x" }],
+      ["triphop", "Trip-hop", "TRIP-HOP", 16, 16, { BD: "x......x..x.....", SD: "....x.......x...", RS: "...........x....", CH: "x...x.x.x...x.x." }],
+      ["ambient", "Ambient pulse", "AMBIENT PULSE", 16, 16, { BD: "x.......x.......", MA: "x.x.x.x.x.x.x.x.", CL: "......x.......x." }],
+    ]],
+    ["Latin", [
+      ["bossa", "Bossa nova", "BOSSA NOVA", 16, 16, { BD: "x..xx..xx..xx..x", RS: "x..x..x...x..x..", CH: "x.x.x.x.x.x.x.x." }],
+      ["samba", "Samba", "SAMBA", 16, 16, { AC: "....x.......x...", BD: "x...x...x...x...", CL: "x.x..x.x.x.x..x.", MA: "xxxxxxxxxxxxxxxx" }],
+      ["baiao", "Baião", "BAIÃO", 16, 16, { BD: "x..x....x..x....", RS: "....x.......x...", MA: "x.xxx.xxx.xxx.xx" }],
+      ["chacha", "Cha-cha", "CHA-CHA", 16, 16, { BD: "x.......x.......", CB: "x...x...x...x...", LT: "............x.x.", CH: "x.x.x.x.x.x.x.x." }],
+      ["mambo", "Mambo", "MAMBO", 16, 16, { BD: "...x.......x....", CB: "x.xxx.x.x.xxx.x.", CL: "..x.x...x..x..x.", LT: ".......x......xx" }],
+      ["salsa", "Salsa, cáscara", "SALSA", 16, 16, { BD: "...x.......x....", RS: "x.x.xx.xx.x.xx.x", CL: "..x.x...x..x..x.", LT: ".......x......xx" }],
+      ["son", "Son clave", "SON CLAVE", 16, 16, { CL: "x..x..x...x.x...", BD: "x.......x.......", CH: "..x...x...x...x." }],
+      ["rumba", "Rumba clave", "RUMBA CLAVE", 16, 16, { CL: "x..x...x..x.x...", BD: "x.......x.......", MA: "x.x.x.x.x.x.x.x." }],
+      ["tresillo", "Tresillo", "TRESILLO", 16, 16, { BD: "x..x..x.x..x..x.", CL: "x..x..x.x..x..x.", CH: "x...x...x...x..." }],
+      ["habanera", "Habanera", "HABANERA", 16, 16, { BD: "x..xx.x.x..xx.x.", RS: "....x.......x...", MA: "x.x.x.x.x.x.x.x." }],
+      ["cumbia", "Cumbia", "CUMBIA", 16, 16, { BD: "x.......x.......", RS: "..x...x...x...x.", LT: "....x.......x...", MA: "x.xxx.xxx.xxx.xx" }],
+      ["merengue", "Merengue", "MERENGUE", 16, 16, { BD: "x...x...x...x...", MT: "x..xx.x..x..x.x.", MA: "x.xxx.xxx.xxx.xx" }],
+      ["dembow", "Dembow", "DEMBOW", 16, 16, { BD: "x...x...x...x...", SD: "...x..x....x..x.", CH: "x.x.x.x.x.x.x.x." }],
+      ["bailefunk", "Baile funk", "BAILE FUNK", 16, 16, { BD: "x..x..x.x..x....", CP: "...x..x....x..x.", CH: "x.x.x.x.x.x.x.x." }],
+      ["calypso", "Calypso", "CALYPSO", 16, 16, { BD: "x..x....x..x....", SD: "....x.......x...", CB: "x.x.x.x.x.x.x.x." }],
+      ["zouk", "Zouk", "ZOUK", 16, 16, { BD: "x..x..x.x..x..x.", RS: "....x.......x...", CH: "x.x.x.x.x.x.x.x." }],
+    ]],
+    ["African and Caribbean", [
+      ["afrobeat", "Afrobeat", "AFROBEAT", 16, 16, { BD: "x......x..x.....", SD: "...x..x.....x..x", CH: "x.xxx.x.x.xxx.x.", AC: "......x.....x..." }],
+      ["highlife", "Highlife", "HIGHLIFE", 16, 16, { BD: "x.......x.......", CB: "x.x.xx.x.x.xx.x.", CL: "x..x..x...x..x..", CH: "..x...x...x...x." }],
+      ["kuduro", "Kuduro", "KUDURO", 16, 16, { BD: "x...x...x...x...", SD: "...x..x...x..x..", CH: "x.x.x.x.x.x.x.x." }],
+      ["gqom", "Gqom", "GQOM", 16, 16, { BD: "x..x..x...x.....", LT: "...x..x.....x...", CL: "..x.......x.....", CH: "x...x...x...x..." }],
+      ["amapiano", "Amapiano", "AMAPIANO", 16, 16, { BD: "x...x...x...x...", RS: "......x..x....x.", MA: "x.x.x.x.x.x.x.x.", CP: "....x.......x..." }],
+      ["onedrop", "Reggae, one drop", "ONE DROP", 16, 16, { BD: "........x.......", RS: "........x.......", CH: "x.x.x.x.x.x.x.x." }],
+      ["rockers", "Reggae, rockers", "ROCKERS", 16, 16, { BD: "x.......x.......", SD: "........x.......", CH: "x.x.x.x.x.x.x.x." }],
+      ["steppers", "Reggae, steppers", "STEPPERS", 16, 16, { BD: "x...x...x...x...", RS: "........x.......", CH: "..x...x...x...x." }],
+      ["ska", "Ska", "SKA", 16, 16, { BD: "x.......x.......", SD: "....x.......x...", CH: "..x...x...x...x." }],
+      ["rocksteady", "Rocksteady", "ROCKSTEADY", 16, 16, { BD: "x.....x.x.......", RS: "....x.......x...", CH: "..x...x...x...x." }],
+      ["dancehall", "Dancehall", "DANCEHALL", 16, 16, { BD: "x..x....x..x....", SD: "....x.......x...", CH: "x.x.x.x.x.x.x.x." }],
+      ["afro68", "Afro-Cuban 6/8", "AFRO-CUBAN 6/8 · 48", 48, 48, { BD: "x........... x........... x........... x...........",
+        CB: "x.......x... ....x...x... ....x....... x.......x...", MA: "x...x...x... x...x...x... x...x...x... x...x...x...",
+        LT: "............ ........x... ............ ....x...x..." }],
+    ]],
+    ["Jazz, swing and marches", [
+      ["shuffle", "Shuffle (12 steps)", "SHUFFLE · 12", 12, 16, { BD: "x.....x.....", SD: "...x.....x..", CH: "x.xx.xx.xx.x" }],
+      ["bell", "12/8 bell (12 steps)", "12/8 BELL · 12", 12, 16, { BD: "x.....x.....", CB: "x.x.xx.x.x.x", MA: "x..x..x..x..", LT: "....x.....x." }],
+      ["brushes", "Brushes ballad", "BRUSHES", 16, 16, { BD: "x.......x.......", SD: "....x.......x...", MA: "xxxxxxxxxxxxxxxx" }],
+      ["polka", "Polka", "POLKA", 16, 16, { BD: "x.......x.......", SD: "....x.......x...", CH: "..x...x...x...x." }],
+      ["jazzride", "Jazz swing, ride", "JAZZ RIDE · 48", 48, 48, { CY: "x........... x.......x... x........... x.......x...",
+        CH: "............ x........... ............ x...........", BD: "x........... x........... x........... x...........",
+        SD: "............ ............ ........x... ............" }],
+      ["bebop", "Bebop", "BEBOP · 48", 48, 48, { CY: "x........... x.......x... x........... x.......x...",
+        CH: "............ x........... ............ x...........", BD: "............ ........x... ............ ....x.......",
+        SD: "........x... ............ ....x....... ........x..." }],
+      ["shuffle48", "Shuffle, triplets", "SHUFFLE · 48", 48, 48, { AC: "............ x........... ............ x...........",
+        BD: "x........... ............ x.......x... ............", SD: "............ x........... ............ x...........",
+        CH: "x.......x... x.......x... x.......x... x.......x..." }],
+      ["halfshuffle", "Half-time shuffle", "HALF-TIME SHUFFLE · 48", 48, 48, { AC: "............ ............ x........... ............",
+        BD: "x.......x... ............ ............ ........x...", SD: "....x....... ....x....... x...x....... ....x.......",
+        CH: "x.......x... x.......x... x.......x... x.......x..." }],
+      ["gospel", "Gospel chops", "GOSPEL CHOPS · 48", 48, 48, { AC: "............ x........... ............ x...........",
+        BD: "x.....x..... ...x........ x.x......... ..x.x.x.....", SD: "............ x........x.. ......x.x.x. x.x.x.x.x.x.",
+        CH: "x.....x..... x.....x..... x.....x..... ............" }],
+      ["tripletfill", "Triplet tom fill", "TRIPLET FILL · 48", 48, 48, { BD: "x........... ............ x........... ............",
+        SD: "............ x........... ............ ............", HT: "............ ............ ............ x.x.x.......",
+        MT: "............ ............ ............ ......x.x...", LT: "............ ............ ............ ..........x.",
+        CH: "x.....x..... x.....x..... x.....x..... ............", CY: "x........... ............ ............ ............" }],
+      ["cadence", "Drumline cadence", "CADENCE · 32", 32, 32, { AC: "x....... x....... x....... x...x...", BD: "x....... x....... x....... x.......",
+        SD: "x.x.xxx. x.x.xxx. x.xxx.xx x.x.x.x.", MT: "......x. ......x. ........ ..x...x.", CY: "x....... ........ ........ ........" }],
+      ["march", "Military march", "MARCH · 32", 32, 32, { AC: "x....... ........ x....... ........", BD: "x....... ........ x....... ........",
+        SD: "x...x.x. x...xxxx x...x.x. x.xxx...", CY: "x....... ........ x....... ........" }],
+    ]],
+    ["Waltzes, odd meters and the Middle East", [
+      ["waltz", "Waltz (12 steps)", "WALTZ · 12", 12, 16, { BD: "x...........", SD: "....x...x...", CH: "x.x.x.x.x.x." }],
+      ["jazzwaltz", "Jazz waltz (36 steps)", "JAZZ WALTZ · 48", 36, 48, { CY: "x........... x.......x... x.......x...",
+        CH: "............ x........... x...........", BD: "x........... ............ ............", SD: "............ ............ ....x......." }],
+      ["five", "Five (10 steps)", "FIVE · 10", 10, 16, { BD: "x.....x...", SD: "...x....x.", CY: "x.x.x.x.x." }],
+      ["seven", "Seven (14 steps)", "SEVEN · 14", 14, 16, { BD: "x...x...x.....", SD: "....x.......x.", CH: "x.x.x.x.x.x.x." }],
+      ["bulerias", "Bulerías (12 steps)", "BULERÍAS · 12", 12, 16, { AC: "..x..x.x.x.x", CP: "..x..x.x.x.x", BD: "x.....x....." }],
+      ["maqsum", "Maqsum", "MAQSUM", 16, 16, { BD: "x.......x.......", RS: "..x...x.....x...", MA: "x.x.x.x.x.x.x.x." }],
+      ["baladi", "Baladi", "BALADI", 16, 16, { BD: "x.x.....x.......", RS: "......x.....x..." }],
+      ["saidi", "Saidi", "SAIDI", 16, 16, { BD: "x.....x.x.......", RS: "..x.........x..." }],
+      ["ayoub", "Ayoub (8 steps)", "AYOUB · 8", 8, 16, { BD: "x...x...", RS: "...x..x." }],
+    ]],
+  ];
+  // key -> { label, short, len, res, rows } (rows with the reading spaces taken out)
+  const BEAT_PRESETS = Object.fromEntries(BEAT_GROUPS.flatMap(([, list]) => list.map(([k, label, short, len, res, rows]) =>
+    [k, { label, short, len, res, rows: Object.fromEntries(Object.entries(rows).map(([id, r]) => [id, r.replace(/ /g, "")])) }])));
+  const beatPack = (rows, n) => BEAT_ROWS.map(([id]) => (rows[id] || "").padEnd(n, ".").slice(0, n)).join("|");
   { // the pattern list is built from BEAT_PRESETS, before the panel's steppers copy it
     const sel = document.getElementById("beatPre");
-    if (sel) sel.innerHTML = Object.entries(BEAT_PRESETS).map(([k, [name, short]]) => `<option value="${k}" data-short="${short}">${name}</option>`).join("") +
+    if (sel) sel.innerHTML = BEAT_GROUPS.map(([g, list]) => `<optgroup label="${g}">` +
+      list.map(([k, name, short]) => `<option value="${k}" data-short="${short}">${name}</option>`).join("") + `</optgroup>`).join("") +
       `<option value="custom" data-short="YOUR OWN">Your own</option>`;
   }
   // Drum machine: beat on/off, the pattern it came from (or "custom"), the grid, how many steps loop, drum steps per
   // sequencer step, swing (0-100: how late the off steps come), and its own level and effects send.
-  Object.assign(state, { beat: "off", beatPre: "rock", beatPat: beatPack(BEAT_PRESETS.rock[3]), beatLen: 16, beatRate: "2", beatSwing: 0, beatVol: 80, beatSend: 30, beatFx2: 0, beatKit: "808" });
+  Object.assign(state, { beat: "off", beatPre: "rock", beatPat: beatPack(BEAT_PRESETS.rock.rows, 16), beatLen: 16, beatRes: "16", beatRate: "2", beatSwing: 0, beatVol: 80, beatSend: 30, beatFx2: 0, beatKit: "808" });
   const DEFAULTS = Object.freeze({ ...state }); // a patch only needs the keys it changes
   const KEYS = Object.keys(state);
   state.mixVer = 1; // the board is always current; DEFAULTS keeps 0, so every save and link carries the 1
@@ -4890,6 +5075,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
       case "morph": morphStart(); if (state.morph !== "off" && state.pad === "corners") setCtl("pad", "off"); drawMorph(); break;
       case "beat": drawBeat(); drawFxTabs(); break;
       case "beatPre": if (state.beatPre !== "custom") loadBeatPreset(state.beatPre); break;
+      case "beatRes": beatRetime(); beatPage = 0; drawBeat(); break;
       case "beatRate": beatHalf = 0; drawBeat(); break;
       case "beatVol": case "beatSend": case "beatFx2": case "beatKit": updateBeatChain(); drawFxTabs(); break;
       case "morphTime": case "morphGlide": case "morphCurve": drawMorph(); break;
@@ -6481,9 +6667,9 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
     if (bassHeld && t >= bassHeld.until - 0.005) { bassRelease(bassHeld.v, bassHeld.until); bassHeld = null; }
     const r = BEAT_ROWS.findIndex(([id]) => id === "BD");
     if (r < 0 || rows[r][st] !== "x") return;
-    const ch = bassRows()[0][st % 16];
+    const c = Math.floor(st / beatF()), ch = bassRows()[0][c % 16]; // the bass grid is in 16ths
     bassPlay(ch === "." ? "x" : ch, t, dur * 1.6, rows[0][st] === "x", false);
-    bassMarks.push([t, st % 16]);
+    bassMarks.push([t, c % 16]);
   }
   function bassShow() {
     if (!$("bassDrawer").open) return;
@@ -6846,11 +7032,24 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
     drawPad();
   }
 
-  function beatRows() { // always BEAT_ROWS.length rows of BEAT_N steps, whatever the saved string looks like
+  const beatN = () => (+state.beatRes > 0 ? Math.min(BEAT_MAX, +state.beatRes) : 16), beatF = () => beatN() / 16; // steps a bar; per 16th
+  function beatRows(n = beatN()) { // always BEAT_ROWS.length rows of n steps, whatever the saved string looks like
     const parts = String(state.beatPat || "").split("|");
-    return BEAT_ROWS.map((_, r) => (parts[r] || "").replace(/[^x.]/g, ".").padEnd(BEAT_N, ".").slice(0, BEAT_N));
+    return BEAT_ROWS.map((_, r) => (parts[r] || "").replace(/[^x.]/g, ".").padEnd(n, ".").slice(0, n));
   }
-  const beatLenNow = () => Math.min(BEAT_N, Math.max(2, Math.round(state.beatLen) || BEAT_N));
+  const beatLenNow = () => Math.min(beatN(), Math.max(2, Math.round(state.beatLen) || beatN()));
+  // A new resolution: each hit moves to the nearest step of the new grid (finer keeps every hit where it was).
+  function beatRetime() {
+    const to = beatN(), from = (String(state.beatPat || "").split("|")[0] || "").length;
+    if (!from || from === to) return;
+    const rows = beatRows(from).map(r => { const o = Array(to).fill("."); [...r].forEach((c, i) => { if (c === "x") o[Math.min(to - 1, Math.round(i * to / from))] = "x"; }); return o.join(""); });
+    const lost = to < from && rows.join("|").split("x").length !== beatRows(from).join("|").split("x").length;
+    state.beatPat = rows.join("|"); $("beatPat") && ($("beatPat").value = state.beatPat);
+    const len0 = Math.min(from, Math.max(2, Math.round(state.beatLen) || from));
+    state.beatLen = Math.max(2, Math.min(to, Math.round(len0 * to / from)));
+    beatPos = Math.round(beatPos * to / from);
+    if (lost && state.beatPre !== "custom") { state.beatPre = "custom"; $("beatPre").value = "custom"; fire($("beatPre"), "change"); }
+  }
   const beatOn = () => state.beat === "on";
 
   // Kits: each row's sound, made here from oscillators and noise (no samples). The names say what each one is modelled
@@ -6930,16 +7129,17 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
     beatMarks.push([t, s]);
     if (beatMarks.length > 64) beatMarks.splice(0, beatMarks.length - 64);
   }
-  // One sequencer step, starting at t and lasting spb seconds: ½, 1, 2 or 4 drum steps, the odd ones late by the swing.
+  // One sequencer step, starting at t and lasting spb seconds: ½, 1, 2 or 4 16ths ("Drum steps per note"), each 16th
+  // being 1, 2, 3 or 4 grid steps (Steps per bar). beatHalf carries the part of a step left over (½ a step per note plays
+  // every other note). Swing makes every second 16th late, and stretches the fine steps inside each pair to match.
   function beatAt(t, spb) {
     if (!beatOn() || !beatBus) return;
-    const rate = +state.beatRate || 2;
-    if (rate < 1) { if (beatHalf++ % 2 === 0) beatHit(beatPos++, t, spb * 2); return; }
-    const d = spb / rate;
-    for (let k = 0; k < rate; k++) {
-      const late = beatPos % 2 ? d * 0.5 * state.beatSwing / 100 : 0;
-      beatHit(beatPos++, t + k * d + late, d);
+    const rate = +state.beatRate || 2, f = beatF(), q = rate * f, d = spb / q, d16 = spb / rate, sw = 0.5 * state.beatSwing / 100;
+    for (let k = Math.ceil(beatHalf - 1e-9); k < beatHalf + q - 1e-9; k++) {
+      const pos = beatPos++, u = (pos % (2 * f)) / f, w = u < 1 ? u * (1 + sw) : 1 + sw + (u - 1) * (1 - sw);
+      beatHit(pos, t + (k - beatHalf) * d + (w - u) * d16, d);
     }
+    beatHalf += q; beatHalf -= Math.floor(beatHalf);
   }
   function beatShow() {
     if (!$("beatDrawer").open) return;
@@ -6953,6 +7153,20 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
 
   // ----- random parts: each drum has its own habits, so a random kit still grooves -----
   function beatRandomRow(r, len) {
+    const f = beatF();
+    if (f > 1) { // the groove on the 16ths, spread over the fine grid, then a roll, a flam or a pickup now and then
+      const cl = Math.max(2, Math.round(len / f)), coarse = beatRandomRow16(r, cl), id = BEAT_ROWS[r][0], row = Array(len).fill(".");
+      [...coarse.slice(0, cl)].forEach((c, i) => { if (c === "x" && i * f < len) row[i * f] = "x"; });
+      const at = i => Math.min(len - 1, Math.max(0, i));
+      if (id === "CH" && Math.random() < 0.6) for (let n = 1 + (Math.random() < 0.4); n > 0; n--) {
+        const j = Math.floor(cl / 2 + Math.random() * (cl / 2)) * f; for (let x = 0; x < f; x += f === 4 && Math.random() < 0.5 ? 2 : 1) row[at(j + x)] = "x"; }
+      if (id === "SD" && Math.random() < 0.4) row.forEach((c, i) => { if (c === "x" && i % f === 0 && Math.random() < 0.5) row[at(i - 1)] = "x"; });
+      if (id === "BD" && Math.random() < 0.3) { const j = at(len - 1 - Math.floor(Math.random() * f)); row[j] = "x"; }
+      return row.join("").padEnd(beatN(), ".");
+    }
+    return beatRandomRow16(r, len);
+  }
+  function beatRandomRow16(r, len) {
     const id = BEAT_ROWS[r][0], ch = p => (Math.random() < p ? "x" : ".");
     const at = s => (s % 4 === 0 ? 0 : s % 2 === 0 ? 1 : 2); // 0 on the beat, 1 on the "and", 2 in between
     const row = Array.from({ length: len }, (_, s) => {
@@ -6978,7 +7192,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
     if (["CB", "CL", "MA", "RS"].includes(id) && Math.random() < 0.55) row.fill("."); // the colours sit out about half the time
     if (["LT", "MT", "HT"].includes(id) && Math.random() < 0.4) row.fill(".");
     if (["CP", "CY", "OH"].includes(id) && Math.random() < 0.35) row.fill(".");
-    return row.join("").padEnd(BEAT_N, ".");
+    return row.join("").padEnd(Math.max(len, beatN()), ".");
   }
   function setBeat(vals) {
     Object.entries(vals).forEach(([k, v]) => { state[k] = v; if ($(k)) $(k).value = v; });
@@ -7002,26 +7216,46 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
   function loadBeatPreset(k) {
     const p = BEAT_PRESETS[k];
     if (!p) return;
-    state.beatPat = beatPack(p[3]); state.beatLen = p[2];
+    state.beatRes = String(p.res); $("beatRes").value = state.beatRes;
+    document.querySelectorAll('.bank[data-for="beatRes"]').forEach(syncBank);
+    state.beatPat = beatPack(p.rows, p.res); state.beatLen = p.len;
     beatPos = 0; beatHalf = 0;
     drawBeat();
   }
 
   // ----- the drawer -----
+  // The grid shows a page of steps at a time: all 16 (all of them in full screen), two beats of a finer grid in the
+  // drawer, half a bar or less on a phone. Each 16th's own step is numbered; the finer steps between are dimmer.
+  let beatPage = 0;
+  function beatPaging() {
+    const n = beatN(), narrow = matchMedia("(max-width: 520px)").matches, full = $("beatDrawer").classList.contains("max");
+    const per = narrow ? (n === 48 ? 12 : 8) : full ? n : n === 48 ? 24 : 16;
+    return { n, per, pages: Math.ceil(n / per) };
+  }
   function buildBeatGrid() {
-    const half = s => (s < 8 ? "h1" : "h2");
-    let h = `<span class="blab"></span>` + Array.from({ length: BEAT_N }, (_, s) => `<span class="bnum ${half(s)}" data-s="${s}">${s + 1}</span>`).join("") + `<span></span>`;
+    const { n, per, pages } = beatPaging(), f = beatF(), beat = n / 4;
+    beatPage = Math.min(beatPage, pages - 1);
+    const from = beatPage * per, steps = Array.from({ length: Math.min(per, n - from) }, (_, i) => from + i);
+    const g = $("beatGrid");
+    g.style.gridTemplateColumns = `var(--blab, 1.9rem) repeat(${steps.length}, minmax(0, 1fr)) var(--bdice, 1.7rem)`;
+    g.classList.toggle("fine", f > 1);
+    let h = `<span class="blab"></span>` + steps.map(s => `<span class="bnum" data-s="${s}">${s % f ? "" : s / f + 1}</span>`).join("") + `<span></span>`;
     BEAT_ROWS.forEach(([id, name], r) => {
       h += `<span class="blab${r ? "" : " ac"}" title="${name}">${id}</span>` +
-        Array.from({ length: BEAT_N }, (_, s) => `<button type="button" class="st g${Math.floor(s / 4)} ${half(s)}" data-r="${r}" data-s="${s}" aria-label="${name}, step ${s + 1}"><i></i></button>`).join("") +
+        steps.map(s => `<button type="button" class="st g${Math.floor(s / beat) % 4}${s % f ? " sub" : ""}" data-r="${r}" data-s="${s}" aria-label="${name}, step ${s + 1}"><i></i></button>`).join("") +
         `<button type="button" class="hw dice" data-dice="${r}" title="A new random part for the ${name.split(":")[0].toLowerCase()} only" aria-label="Random ${name.split(":")[0]}">⚄</button>`;
     });
-    $("beatGrid").innerHTML = h;
+    g.innerHTML = h;
+    g.dataset.built = `${n}|${per}|${beatPage}`;
+    const pg = document.querySelector("#beatDrawer .beatpages");
+    pg.style.display = pages > 1 ? "flex" : "none";
+    pg.innerHTML = Array.from({ length: pages }, (_, i) => `<button type="button" class="hw${i === beatPage ? " on" : ""}" data-bpage="${i}">Steps ${i * per / f + 1}–${Math.min(n, (i + 1) * per) / f}</button>`).join("");
   }
   function drawBeat() {
     $("beatOpen").querySelector(".led").classList.toggle("on", beatOn());
     if (!$("beatGrid").firstChild) return;
-    const rows = beatRows(), len = beatLenNow();
+    { const { n, per } = beatPaging(); if ($("beatGrid").dataset.built !== `${n}|${per}|${Math.min(beatPage, Math.ceil(n / per) - 1)}`) buildBeatGrid(); }
+    const rows = beatRows(), len = beatLenNow(), f = beatF();
     $("beatGrid").querySelectorAll("button.st").forEach(b => {
       const r = +b.dataset.r, s = +b.dataset.s, on = rows[r][s] === "x";
       b.classList.toggle("on", on); b.classList.toggle("out", s >= len);
@@ -7029,9 +7263,9 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
     });
     $("beatGrid").querySelectorAll(".bnum").forEach(n => n.classList.toggle("out", +n.dataset.s >= len));
     $("beatLenOut").textContent = len;
-    const rate = +state.beatRate || 2, bar = len / rate * 60 / state.tempo;
+    const rate = +state.beatRate || 2, bar = len / f / rate * 60 / state.tempo;
     $("beatRateNote").textContent = `At ${state.tempo} notes a minute, one time round the ${len} steps takes ${bar.toFixed(1)} s` +
-      (len === 16 && rate >= 1 ? ` (${Math.round(60 / (bar / 4))} BPM in 4/4).` : ".");
+      (len / f === 16 && rate >= 1 ? ` (${Math.round(60 / (bar / 4))} BPM in 4/4).` : ".");
     $("beatFor").textContent = beatOn() ? "" : "Off: switch it on to hear it.";
     beatShow.last = undefined;
   }
@@ -7059,8 +7293,8 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
     buildBeatGrid();
     $("beatOpen").addEventListener("click", () => { $("beatDrawer").showModal(); drawBeat(); });
     $("beatClose").addEventListener("click", () => $("beatDrawer").close());
-    $("beatMax").addEventListener("click", () => beatFull(!$("beatDrawer").classList.contains("max")));
-    $("beatDrawer").addEventListener("close", () => beatFull(false));
+    $("beatMax").addEventListener("click", () => { beatFull(!$("beatDrawer").classList.contains("max")); drawBeat(); });
+    $("beatDrawer").addEventListener("close", () => { beatFull(false); beatPage = 0; });
     // Leaving the browser's full screen (Esc, or the phone's back gesture) also shrinks the drawer back.
     document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement && beatFull.went) beatFull(false); });
     $("beatRandom").addEventListener("click", beatRandomAll);
@@ -7074,14 +7308,15 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
       $("beatPre").dispatchEvent(new Event("change")); // the pattern list now reads "your own"
     });
     document.querySelectorAll("[data-blen]").forEach(b => b.addEventListener("click", () => {
-      const n = Math.min(BEAT_N, Math.max(2, beatLenNow() + +b.dataset.blen));
+      const f = beatF(), n = Math.min(beatN(), Math.max(2, beatLenNow() + +b.dataset.blen * f)); // a 16th at a time
       if (n !== beatLenNow()) setBeat({ beatLen: n });
     }));
     $("beatClear").addEventListener("click", () => { setBeat({ beatPat: beatPack({}), beatPre: "custom" }); syncAll(); });
-    document.querySelectorAll("[data-bpage]").forEach(b => b.addEventListener("click", () => {
-      $("beatGrid").classList.toggle("p2", b.dataset.bpage === "2");
-      document.querySelectorAll("[data-bpage]").forEach(x => x.classList.toggle("on", x === b));
-    }));
+    document.querySelector("#beatDrawer .beatpages").addEventListener("click", e => {
+      const b = e.target.closest("[data-bpage]"); if (!b) return;
+      beatPage = +b.dataset.bpage; buildBeatGrid(); drawBeat();
+    });
+    matchMedia("(max-width: 520px)").addEventListener("change", () => drawBeat());
     drawBeat();
   }
 
