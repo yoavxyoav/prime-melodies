@@ -634,30 +634,68 @@ dialog::backdrop { background: rgba(5, 6, 8, 0.6); }
 .stage > dialog.staged.max { position: fixed; inset: 0; z-index: 1000; }
 .stage > dialog.staged .dlg { height: 100%; max-height: none; overflow: hidden; grid-template-rows: auto minmax(0, 1fr); padding: 12px 18px 14px; gap: 10px; }
 .stage > dialog.staged .dlg > .dlg-head h2 { font-size: 0.95rem; }
-/* inside a view: its big part (the grid, the roll, the device, the pad) on the left, everything else flowing down
-   columns on the right, so nothing scrolls */
-.vbody { display: grid; grid-template-columns: minmax(0, var(--mainW, 1.7fr)) minmax(0, 1fr); gap: 18px; min-height: 0; min-width: 0; }
-.vbody.nomain { grid-template-columns: minmax(0, 1fr); }
-.vbody.nomain > .vmain { display: none; }
-.vmain { display: flex; flex-direction: column; gap: 9px; min-height: 0; min-width: 0; }
-.vside { columns: 250px; column-gap: 18px; column-fill: auto; min-height: 0; min-width: 0; height: 100%; }
-.vside > * { break-inside: avoid; margin: 0 0 10px; }
-.vside > [hidden] { display: none; }
-.vside .note-text { font-size: 0.78rem; }
+/* A view sits on the faceplate like the other modules: no box of its own, its parts on cards (the main one, the
+   grid, the roll, the synth, the pad, the orb, taking what's left), every section a card of its own. */
+.stage > dialog.staged:not(.max) { background: transparent; border: 0; box-shadow: none; border-radius: 0; color: var(--silk); }
+.stage > dialog.staged.max { background: var(--panel); padding: 10px; }
+.stage > dialog.staged .dlg { padding: 0; gap: 9px; background: none; }
+.stage > dialog.staged .dlg > .dlg-head { background: var(--module); border: 1px solid var(--seam); border-radius: 8px; padding: 6px 8px 6px 12px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05); }
+.stage > dialog.staged .dlg > .dlg-head h2 { font: 700 0.78rem var(--display); letter-spacing: 0.22em; }
+.stage > dialog.staged .dlg-head .hw { padding: 5px 10px; font-size: 0.62rem; }
+.vcard { background: var(--module); border: 1px solid var(--seam); border-radius: 8px; padding: 8px 11px 10px; display: grid; gap: 7px;
+  align-content: start; min-width: 0; min-height: 0; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05); }
+.vcard > h3 { margin: 0; font: 700 0.7rem var(--display); letter-spacing: 0.22em; color: var(--silk); display: flex; align-items: center; gap: 10px; text-transform: uppercase; }
+.vcard > h3::after { content: ""; flex: 1; height: 1px; background: var(--silk-dim); opacity: 0.35; }
+.vcard .note-text { font-size: 0.76rem; margin: 0; }
+.vbody { display: grid; gap: 9px; min-height: 0; min-width: 0; }
+.vbody.lay-side { grid-template-columns: minmax(0, 1fr) var(--sideW, 340px); grid-template-rows: minmax(0, 1fr); }
+.vbody.lay-top { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+.vbody.lay-cols { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr); }
+.vcol { display: flex; flex-direction: column; gap: 9px; min-height: 0; min-width: 0; }
+.vcol > .vcard:last-child { flex: 1 1 auto; }
+.vtop { display: flex; flex-wrap: wrap; gap: 9px; min-width: 0; }
+.vtop > .vcard { flex: 1 1 280px; }
+.vside { display: flex; flex-direction: column; gap: 9px; min-height: 0; min-width: 0; }
+.vside > .vcard:last-child { flex: 1 1 auto; } /* the column reaches the bottom */
+.vmainc { display: flex; flex-direction: column; gap: 8px; container-type: size; overflow: hidden; }
+/* the help that used to sit between the controls: behind the ? in the view's head */
+.vhelpbox { position: absolute; z-index: 5; right: 0; top: 46px; width: min(460px, 100%); max-height: calc(100% - 56px); overflow: auto;
+  background: #22262E; border: 1px solid #08090B; border-radius: 8px; padding: 12px 14px; display: grid; gap: 8px; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); }
+.vhelpbox[hidden] { display: none; }
+.vhelpbox .note-text { margin: 0; font-size: 0.8rem; }
+.stage > dialog.staged .dlg { position: relative; }
+/* each view's own arrangement */
+#prDrawer .vmainc > #prScroll { flex: 1 1 0; max-height: none; min-height: 120px; }
+#beatDrawer .vmainc > #beatGrid { flex: 1 1 0; min-height: 0; grid-auto-rows: minmax(0, 1fr); align-items: stretch; }
+#beatDrawer .vmainc #beatGrid .st, #beatDrawer .vmainc #beatGrid .dice { height: auto; min-height: 16px; }
+#beatDrawer .vmainc #beatGrid .bnum, #beatDrawer .vmainc #beatGrid .blab { align-self: center; }
+#bassDrawer .vmainc > #bassGridBox:not([hidden]), #bassDrawer .vmainc > #bassRollBox:not([hidden]) { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 7px; }
+#bassDrawer .vmainc #bassGrid { flex: 1 1 auto; max-height: 340px; grid-auto-rows: minmax(0, 1fr); align-items: stretch; }
+#bassDrawer .vmainc #bassGrid .st { height: auto; min-height: 22px; }
+#bassDrawer .vmainc #bassRollBox .rollx { flex: 1 1 auto; min-height: 0; }
+#bassDrawer .vmainc .proll { --rh: max(13px, calc((100cqh - 420px) / 25)); }
+#plugDrawer .vmainc > #plugDev:not(.full) { flex: 1 1 0; min-height: 0; grid-template-rows: auto auto minmax(0, 1fr) auto auto auto auto; border: 0; background: none; padding: 0; }
+#plugDrawer #plugDev:not(.full) .plugscr { place-items: center; overflow: hidden; min-height: 0; }
+#plugDrawer #plugDev:not(.full) #plugScreen { max-width: none; aspect-ratio: auto; }
+#plugDrawer #plugDev:not(.full) .ppad { aspect-ratio: auto; height: clamp(22px, 3.6dvh, 40px); }
+#plugDrawer .plugcatlist { max-height: 210px; overflow: auto; }
+#padDrawer .vmainc { align-items: center; justify-content: center; }
+#padDrawer .vmainc > #padSurf { width: min(100cqw, calc(100cqh - 30px)); max-width: none; aspect-ratio: 1; height: auto; }
+#morphDrawer .vmainc { align-items: center; justify-content: center; }
+#morphDrawer .vmainc .morphwrap { width: 100%; }
+#morphDrawer .vmainc .morphring { width: min(100cqw, calc(100cqh - 60px)); max-width: none; }
+#bfxDrawer .vmainc { padding: 0; background: none; border: 0; box-shadow: none; }
+#bfxDrawer .vmainc .bpanel:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 9px; flex: 1 1 0; min-height: 0; }
+#bfxDrawer .vcol:nth-child(2) .xygrid { max-width: none; grid-auto-rows: minmax(0, 1fr); }
+#bfxDrawer .vcol:nth-child(2) .xygrid button { aspect-ratio: 1; }
 .vside .beattop { grid-template-columns: minmax(0, 1fr); }
-.vside > h3 { break-after: avoid; }
-/* views whose big part should fill the height */
-.stage .vmain > #prScroll { flex: 1 1 0; max-height: none; min-height: 120px; }
-.stage .vmain > #beatGrid { flex: 0 0 auto; }
-.stage .vmain > #plugDev:not(.full) { flex: 1 1 0; min-height: 0; grid-template-rows: auto auto minmax(0, 1fr) auto auto auto auto; }
-.stage #plugDev:not(.full) .plugscr { place-items: center; overflow: hidden; min-height: 0; }
-.stage #plugDev:not(.full) #plugScreen { max-width: none; aspect-ratio: auto; }
-.stage #plugDev:not(.full) .ppad { aspect-ratio: auto; height: clamp(22px, 3.6dvh, 40px); }
-@media (max-width: 760px) { /* a phone: the columns become pages, side by side; swipe across */
-  .stage { --stageH: calc(100dvh - 150px); }
-  .vbody, .vbody.nomain { display: block; columns: calc(100vw - 70px); column-gap: 30px; column-fill: auto; height: 100%; overflow-x: auto; overflow-y: hidden; }
-  .vmain, .vside { display: contents; }
-  .vbody > * > *, .vbody > * { break-inside: avoid; }
+@media (max-width: 760px) { /* a phone: the cards stack, and the view scrolls */
+  .vbody.lay-side, .vbody.lay-top { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; }
+  .vbody.lay-cols, #bfxDrawer .vmainc .bpanel:not([hidden]) { grid-template-columns: minmax(0, 1fr); }
+  .stage > dialog.staged:not(.max) .dlg { overflow: auto; }
+  .vmainc { container-type: inline-size; overflow: visible; }
+  #padDrawer .vmainc > #padSurf, #morphDrawer .vmainc .morphring { width: 100%; }
 }
 .dlg { padding: 18px 22px 20px; display: grid; gap: 11px; max-height: calc(100dvh - 50px); overflow: auto; }
 .dlg-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
@@ -5795,16 +5833,65 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
   // ---------- the main stage: the display shows the sequencer, or one of these views (the mixer stays a drawer) ----------
   // Each view keeps its own markup and code; here it moves into the stage, opens there instead of as a drawer (its
   // showModal is replaced), and lays out at the stage's one size: its big part (main) on the left, the rest in columns.
+  // layout: "side" (main card on the left, section cards down the right), "top" (cards in a row above the main one),
+  // "cols" (section cards in columns). main: the main card's blocks (or "beforeH3": everything before the first
+  // section); top: blocks for the cards above; split: containers whose own sections become cards (Beat manipulation).
   const STAGE_VIEWS = [
-    { id: "prDrawer", name: "Piano roll", op: "prOpen", main: [".prtabs", ".prpanel", "#prScroll", ".patctl", "#prRecMsg"], mainW: "2.6fr" },
-    { id: "beatDrawer", name: "Drums", op: "beatOpen", main: [".beatpages", "#beatGrid", ".patctl"], mainW: "2.3fr" },
-    { id: "bassDrawer", name: "Bass", op: "bassOpen" },
-    { id: "plugDrawer", name: "Plugin", op: "plugOpen", main: ["#plugDev"], mainW: "1.5fr" },
-    { id: "bfxDrawer", name: "Beats", op: "bfxOpen" },
-    { id: "padDrawer", name: "XY pad", op: "padOpen", main: ["#padSurf", "#padNow"], mainW: "1fr" },
-    { id: "morphDrawer", name: "Morph", op: "morphOpen", main: [".morphwrap"], mainW: "0.8fr" },
-    { id: "cpDrawer", name: "Counterpoint", op: "cpOpen" },
+    { id: "prDrawer", op: "prOpen", layout: "top", top: [[".prtabs", ".prpanel"], [".prtop", ".rollgrid", ".patctl", "#prRecMsg"]], main: ["#prScroll"] },
+    { id: "beatDrawer", op: "beatOpen", layout: "side", main: [".beatpages", "#beatGrid", ".patctl"], sideW: "300px" },
+    { id: "bassDrawer", op: "bassOpen", layout: "side", main: "beforeH3", sideW: "minmax(0, 0.85fr)" },
+    { id: "plugDrawer", op: "plugOpen", layout: "side", main: ["#plugDev"], sideW: "minmax(0, 0.8fr)" },
+    { id: "bfxDrawer", op: "bfxOpen", layout: "top", top: [[".bfxtabs"]], main: [".bpanel"], split: ".bpanel",
+      splitCols: h => (/^Every/.test(h) ? 1 : /^(Golden|Chance)/.test(h) ? 2 : 0) }, // the rules | the X/Y grid | golden ratio and chance
+    { id: "padDrawer", op: "padOpen", layout: "side", main: ["#padSurf", "#padNow"], sideW: "minmax(0, 0.9fr)" },
+    { id: "morphDrawer", op: "morphOpen", layout: "side", main: [".morphwrap"], sideW: "minmax(0, 1fr)" },
+    { id: "cpDrawer", op: "cpOpen", layout: "cols", colsOf: h => (/^(Where|Rhythm)/.test(h) ? 1 : /^Envelope/.test(h) ? 2 : 0) },
   ];
+  const isHelp = c => c.matches("p.note-text:not([id]), .credit");
+  // Cards from a run of blocks: a new card at each section heading (h3).
+  function stageCards(kids) {
+    const cards = [];
+    kids.forEach(c => { if (c.tagName === "H3" || !cards.length) { const k = document.createElement("div"); k.className = "vcard"; cards.push(k); } cards[cards.length - 1].appendChild(c); });
+    return cards;
+  }
+  // Cards into three columns by their heading (colOf gives 0, 1 or 2), each column a stack that reaches the bottom.
+  function stageColumns(cards, colOf) {
+    const cols = [0, 1, 2].map(() => { const c = document.createElement("div"); c.className = "vcol"; return c; });
+    cards.forEach(k => { const h = k.querySelector(":scope > h3"); cols[colOf(h ? h.textContent.trim() : "")].appendChild(k); });
+    return cols.filter(c => c.children.length);
+  }
+  function stageBuild(v, d) {
+    const dlg = d.querySelector(".dlg"), head = dlg.querySelector(":scope > .dlg-head");
+    let rest = [...dlg.children].filter(c => c !== head);
+    const help = [], keep = [];
+    const sort = list => list.filter(c => { if (isHelp(c)) { help.push(c); return false; } if (c.tagName === "DIV" && c.hidden && !c.id && !c.className) { keep.push(c); return false; } return true; });
+    rest = sort(rest);
+    const take = sels => { const out = rest.filter(c => sels.some(x => c.matches(x))); rest = rest.filter(c => !out.includes(c)); return out; };
+    const top = (v.top || []).map(take);
+    let main = [];
+    if (v.main === "beforeH3") { const i = rest.findIndex(c => c.tagName === "H3"); main = rest.slice(0, i < 0 ? rest.length : i); rest = rest.slice(main.length); }
+    else if (v.main) main = take(v.main);
+    if (v.split) main.forEach(box => { const inner = sort([...box.children]); box.replaceChildren(...(v.splitCols ? stageColumns(stageCards(inner), v.splitCols) : stageCards(inner))); });
+    const body = document.createElement("div");
+    body.className = `vbody lay-${v.layout}`;
+    if (v.sideW) body.style.setProperty("--sideW", v.sideW);
+    if (v.ncols) body.style.setProperty("--ncols", v.ncols);
+    if (top.length) { const t = document.createElement("div"); t.className = "vtop"; top.forEach(list => { const k = document.createElement("div"); k.className = "vcard"; k.append(...list); t.appendChild(k); }); body.appendChild(t); }
+    if (main.length) { const m = document.createElement("div"); m.className = "vcard vmainc"; m.append(...main); body.appendChild(m); }
+    const cards = stageCards(rest);
+    if (v.layout === "side") { const sd = document.createElement("div"); sd.className = "vside"; sd.append(...cards); body.appendChild(sd); }
+    else if (v.colsOf) body.append(...stageColumns(cards, v.colsOf));
+    else body.append(...cards);
+    body.append(...keep);
+    dlg.appendChild(body);
+    if (help.length) {
+      const box = document.createElement("div"), btn = document.createElement("button");
+      box.className = "vhelpbox"; box.hidden = true; box.append(...help); dlg.appendChild(box);
+      btn.type = "button"; btn.className = "hw"; btn.textContent = "?"; btn.title = "What everything here does"; btn.setAttribute("aria-expanded", "false");
+      btn.addEventListener("click", () => { box.hidden = !box.hidden; btn.setAttribute("aria-expanded", String(!box.hidden)); });
+      (head.querySelector(".dlg-actions") || head).prepend(btn);
+    }
+  }
   const stageOpenNow = () => STAGE_VIEWS.map(v => $(v.id)).find(d => d.open) || null;
   const stageCloseAll = () => STAGE_VIEWS.forEach(v => { if ($(v.id).open) $(v.id).close(); });
   // The Generators buttons light up for the view on the stage (Math Sequencer when it's the sequencer's display).
@@ -5824,12 +5911,8 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
   function initStage() {
     const stage = $("stage");
     STAGE_VIEWS.forEach(v => {
-      const d = $(v.id), dlg = d.querySelector(".dlg"), head = dlg.querySelector(":scope > .dlg-head");
-      const body = document.createElement("div"), main = document.createElement("div"), side = document.createElement("div");
-      body.className = "vbody" + (v.main ? "" : " nomain"); main.className = "vmain"; side.className = "vside";
-      if (v.mainW) body.style.setProperty("--mainW", v.mainW);
-      [...dlg.children].filter(c => c !== head).forEach(c => (v.main && v.main.some(sel => c.matches(sel)) ? main : side).appendChild(c));
-      body.append(main, side); dlg.appendChild(body);
+      const d = $(v.id);
+      stageBuild(v, d);
       d.classList.add("staged"); stage.appendChild(d);
       d.showModal = () => stageShow(d);
       d.addEventListener("close", stageTabsDraw);
