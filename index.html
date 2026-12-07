@@ -275,7 +275,13 @@ dialog.drawer[open] { animation: slidein 0.18s ease-out; }
 .bassgrid .st[data-r="1"] { --g: #EBC548; } .bassgrid .st[data-r="2"] { --g: #B58BE0; }
 .bassgrid .st.bar { box-shadow: inset 2px 0 0 rgba(255, 255, 255, 0.18), inset 0 -2px 0 rgba(0, 0, 0, 0.25); }
 .proll { display: grid; grid-template-columns: 2.6rem minmax(0, 1fr); border: 1px solid #08090B; border-radius: 6px; overflow: hidden; background: var(--scr-bg); user-select: none; -webkit-user-select: none; --rh: 13px; }
-.proll .pkeys { display: grid; grid-auto-rows: var(--rh); border-right: 1px solid #000; }
+.proll .pkeys { display: grid; grid-auto-rows: var(--rh); border-right: 1px solid #000; position: sticky; left: 0; z-index: 2; background: var(--scr-bg); }
+.proll { width: max(100%, calc(2.6rem + var(--gridMin, 0px))); }
+.proll .pgrid.fine { background-image: repeating-linear-gradient(90deg, rgba(255, 203, 122, 0.2) 0 1px, transparent 1px calc(400% / var(--cols))),
+  repeating-linear-gradient(90deg, rgba(255, 203, 122, 0.09) 0 1px, transparent 1px calc(100% / var(--cols))),
+  repeating-linear-gradient(90deg, rgba(255, 203, 122, 0.035) 0 1px, transparent 1px calc(100% / (var(--cols) * var(--sub)))); }
+.rollx { overflow-x: auto; overscroll-behavior-x: contain; border-radius: 6px; }
+.bank.rollgrid .brow .hw { padding: 5px 2px; }
 .proll .pkeys span { font: 600 0.52rem/var(--rh) var(--mono); color: var(--scr-dim); padding-left: 4px; overflow: hidden; white-space: nowrap; }
 .proll .pkeys span.in { color: var(--scr-ink); }
 .proll .pgrid { position: relative; height: calc(var(--rows) * var(--rh)); touch-action: none; cursor: crosshair;
@@ -293,7 +299,7 @@ dialog.drawer[open] { animation: slidein 0.18s ease-out; }
 .prpanel[hidden] { display: none; }
 .prdrawer .beattop { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); }
 #prEd { --rh: 12px; border: 0; border-radius: 0; }
-.prscroll { max-height: min(430px, 55dvh); overflow-y: auto; overscroll-behavior: contain; border: 1px solid #08090B; border-radius: 6px; background: var(--scr-bg); }
+.prscroll { max-height: min(430px, 55dvh); overflow: auto; overscroll-behavior: contain; border: 1px solid #08090B; border-radius: 6px; background: var(--scr-bg); }
 dialog.drawer.prdrawer.max .prscroll { max-height: calc(100dvh - 330px); }
 dialog.drawer.bassdrawer.max .proll { --rh: max(13px, calc((100dvh - 360px) / 25)); }
 .beatgrid .bnum.now { color: var(--scr-cyan); }
@@ -615,6 +621,44 @@ dialog {
   box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6);
 }
 dialog::backdrop { background: rgba(5, 6, 8, 0.6); }
+/* ---------- the main stage: the display, or one of the views that used to be drawers, all the same size ---------- */
+.stage { --stageH: clamp(440px, calc(100dvh - 150px), 860px); position: relative; display: grid; min-height: var(--stageH); min-width: 0; }
+.stage.viewing > .screen { display: none; }
+.limbtn { width: 100%; font-size: 0.6rem; }
+.limbtn.on { color: var(--scr-amber); }
+.limbox { display: grid; justify-items: center; align-content: start; gap: 3px; }
+.limgr { font-size: 0.66rem; padding: 2px 6px; min-width: 64px; text-align: center; }
+.skipbtn.viewon { color: var(--scr-amber); box-shadow: inset 0 0 0 1px var(--scr-amber), inset 0 -2px 0 rgba(0, 0, 0, 0.3); }
+.stage > dialog.staged:not(.max) { position: absolute; inset: 0; transform: none; width: auto; max-width: none; height: auto; min-height: 0; max-height: none; margin: 0;
+  border-radius: 8px; animation: none; overflow: hidden; border: 2px solid #08090B; }
+.stage > dialog.staged.max { position: fixed; inset: 0; z-index: 1000; }
+.stage > dialog.staged .dlg { height: 100%; max-height: none; overflow: hidden; grid-template-rows: auto minmax(0, 1fr); padding: 12px 18px 14px; gap: 10px; }
+.stage > dialog.staged .dlg > .dlg-head h2 { font-size: 0.95rem; }
+/* inside a view: its big part (the grid, the roll, the device, the pad) on the left, everything else flowing down
+   columns on the right, so nothing scrolls */
+.vbody { display: grid; grid-template-columns: minmax(0, var(--mainW, 1.7fr)) minmax(0, 1fr); gap: 18px; min-height: 0; min-width: 0; }
+.vbody.nomain { grid-template-columns: minmax(0, 1fr); }
+.vbody.nomain > .vmain { display: none; }
+.vmain { display: flex; flex-direction: column; gap: 9px; min-height: 0; min-width: 0; }
+.vside { columns: 250px; column-gap: 18px; column-fill: auto; min-height: 0; min-width: 0; height: 100%; }
+.vside > * { break-inside: avoid; margin: 0 0 10px; }
+.vside > [hidden] { display: none; }
+.vside .note-text { font-size: 0.78rem; }
+.vside .beattop { grid-template-columns: minmax(0, 1fr); }
+.vside > h3 { break-after: avoid; }
+/* views whose big part should fill the height */
+.stage .vmain > #prScroll { flex: 1 1 0; max-height: none; min-height: 120px; }
+.stage .vmain > #beatGrid { flex: 0 0 auto; }
+.stage .vmain > #plugDev:not(.full) { flex: 1 1 0; min-height: 0; grid-template-rows: auto auto minmax(0, 1fr) auto auto auto auto; }
+.stage #plugDev:not(.full) .plugscr { place-items: center; overflow: hidden; min-height: 0; }
+.stage #plugDev:not(.full) #plugScreen { max-width: none; aspect-ratio: auto; }
+.stage #plugDev:not(.full) .ppad { aspect-ratio: auto; height: clamp(22px, 3.6dvh, 40px); }
+@media (max-width: 760px) { /* a phone: the columns become pages, side by side; swipe across */
+  .stage { --stageH: calc(100dvh - 150px); }
+  .vbody, .vbody.nomain { display: block; columns: calc(100vw - 70px); column-gap: 30px; column-fill: auto; height: 100%; overflow-x: auto; overflow-y: hidden; }
+  .vmain, .vside { display: contents; }
+  .vbody > * > *, .vbody > * { break-inside: avoid; }
+}
 .dlg { padding: 18px 22px 20px; display: grid; gap: 11px; max-height: calc(100dvh - 50px); overflow: auto; }
 .dlg-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .dlg h2 { margin: 0; font: 700 1.1rem var(--display); letter-spacing: 0.16em; text-transform: uppercase; }
@@ -1012,6 +1056,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
       </header>
 
       <div class="top">
+        <div id="stage" class="stage">
         <section class="screen" aria-label="Display">
           <div class="readout">
             <div class="readbox">
@@ -1034,10 +1079,11 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
           <div class="rollbox"><canvas id="roll" aria-label="Piano roll of recent notes"></canvas></div>
           <div class="ticker"><span class="scr-label">Next</span><div id="chips" class="chips"></div></div>
         </section>
+        </div>
 
         <div class="side">
         <section class="module transport">
-          <h2 class="mlabel">Transport</h2>
+          <h2 class="mlabel">Generators</h2>
           <div class="tbtns">
             <button id="play" class="hw play" type="button"><span class="led"></span><span id="playTxt">Play</span></button>
             <button id="restart" class="hw" type="button">Restart</button>
@@ -1045,13 +1091,14 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
           <label class="lcdfield" for="start"><span id="startLabel" class="mini">Start at</span>
             <input id="start" type="number" min="1" max="2000000" value="2">
           </label>
-          <button id="bfxOpen" class="hw skipbtn" type="button"><span class="led"></span>Beat manipulation…</button>
-          <button id="cpOpen" class="hw skipbtn" type="button" title="Osc 3 plays a counter line against the melody"><span class="led"></span>Counterpoint…</button>
-          <button id="morphOpen" class="hw skipbtn" type="button"><span class="led"></span>Sound morph…</button>
-          <button id="padOpen" class="hw skipbtn" type="button"><span class="led"></span>XY pad…</button>
-          <button id="beatOpen" class="hw skipbtn" type="button"><span class="led"></span>Drum machine…</button>
-          <button id="prOpen" class="hw skipbtn" type="button"><span class="led"></span>Piano roll…</button>
-          <button id="plugOpen" class="hw skipbtn" type="button" title="Play a VIBE FM firmware on a channel of its own"><span class="led"></span>Plugin…</button>
+          <button id="seqView" class="hw skipbtn viewon" type="button" title="The sequencer's display: the numbers and the notes they play">Math Sequencer</button>
+          <button id="bfxOpen" class="hw skipbtn" type="button"><span class="led"></span>Beat manipulation</button>
+          <button id="cpOpen" class="hw skipbtn" type="button" title="Osc 3 plays a counter line against the melody"><span class="led"></span>Counterpoint</button>
+          <button id="morphOpen" class="hw skipbtn" type="button"><span class="led"></span>Sound morph</button>
+          <button id="padOpen" class="hw skipbtn" type="button"><span class="led"></span>XY pad</button>
+          <button id="beatOpen" class="hw skipbtn" type="button"><span class="led"></span>Drum machine</button>
+          <button id="prOpen" class="hw skipbtn" type="button"><span class="led"></span>Piano roll</button>
+          <button id="plugOpen" class="hw skipbtn" type="button" title="Play a VIBE FM firmware on a channel of its own"><span class="led"></span>Plugin</button>
           <div class="tpose" role="group" aria-label="Transpose">
             <span class="mini">Transpose</span>
             <button type="button" class="hw" data-tp="-12" title="Down an octave">Oct −</button>
@@ -1476,10 +1523,10 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
       <div class="knobs"><div class="knob" data-for="beatSwing" data-label="SWING"></div></div>
 
       <h3>Mix</h3>
-      <div class="knobs"><div class="knob" data-for="beatVol" data-label="LEVEL"></div><div class="knob" data-for="beatSend" data-label="FX 1"></div><div class="knob" data-for="beatFx2" data-label="FX 2"></div></div>
+      <div class="knobs"><div class="knob" data-for="beatVol" data-label="LEVEL"></div><div class="knob" data-for="beatPan" data-label="PAN"></div><div class="knob" data-for="beatSend" data-label="FX 1"></div><div class="knob" data-for="beatFx2" data-label="FX 2"></div></div>
 
       <div hidden>
-        <input id="beatSwing" type="range" min="0" max="100" step="1" value="0"><input id="beatVol" type="range" min="0" max="100" step="1" value="80"><input id="beatSend" type="range" min="0" max="100" step="1" value="30"><input id="beatFx2" type="range" min="0" max="100" step="1" value="0">
+        <input id="beatPan" type="range" min="-100" max="100" step="1" value="0"><select id="masterLim"><option value="off" data-short="OFF">Off</option><option value="on" data-short="ON">On</option></select><input id="beatSwing" type="range" min="0" max="100" step="1" value="0"><input id="beatVol" type="range" min="0" max="100" step="1" value="80"><input id="beatSend" type="range" min="0" max="100" step="1" value="30"><input id="beatFx2" type="range" min="0" max="100" step="1" value="0">
         <select id="beat"><option value="off" data-short="OFF">Off</option><option value="on" data-short="ON">On</option></select>
         <select id="beatPre"></select>
         <select id="beatKit"><option value="808" data-short="808-STYLE">808-style analog</option><option value="909" data-short="909-STYLE">909-style punch</option><option value="acoustic" data-short="ACOUSTIC">Acoustic kit</option><option value="cr78" data-short="CR-78-STYLE">CR-78-style vintage</option><option value="lofi" data-short="LO-FI">Lo-fi (acoustic through old tape)</option><option value="minimal" data-short="MINIMAL">Minimal clicks</option></select>
@@ -1525,8 +1572,10 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
       <div class="patctl"><button id="prRec" class="hw prrec" type="button" aria-pressed="false" title="Record notes from a MIDI keyboard or the on-screen keys into this part"><span class="led"></span>Record</button><span class="grow"></span><button id="prClear" class="hw" type="button">Clear this part</button></div>
       <p id="prRecMsg" class="note-text" role="status"></p>
       <div class="beattop prtop"><div class="bank grid3" data-for="prLen" data-label="Length"></div><div class="stepper" data-for="prRate" data-label="Steps per note"></div></div>
+      <div class="bank rollgrid" data-for="prGrid" data-label="Grid: cells per step (or pinch to zoom)"></div>
       <div hidden>
         <select id="pr1"><option value="off" data-short="SEQUENCER">The sequencer</option><option value="on" data-short="PIANO ROLL">The piano roll</option></select><input id="prPart1" type="hidden" value=""><select id="pr2"><option value="off" data-short="SEQUENCER">The sequencer</option><option value="on" data-short="PIANO ROLL">The piano roll</option></select><input id="prPart2" type="hidden" value=""><select id="pr3"><option value="off" data-short="SEQUENCER">The sequencer</option><option value="on" data-short="PIANO ROLL">The piano roll</option></select><input id="prPart3" type="hidden" value=""><select id="prDrums"><option value="off" data-short="SEQUENCER">The sequencer</option><option value="on" data-short="PIANO ROLL">The piano roll</option></select><input id="prPartDrums" type="hidden" value=""><select id="prGm"><option value="off" data-short="SEQUENCER">The sequencer</option><option value="on" data-short="PIANO ROLL">The piano roll</option></select><input id="prPartGm" type="hidden" value=""><input id="prPartPlug" type="hidden" value="">
+        <select id="prGrid"><option value="1" data-short="1">A whole step</option><option value="2" data-short="½">Half a step</option><option value="3" data-short="⅓">A third of a step (triplets)</option><option value="4" data-short="¼">A quarter of a step</option><option value="6" data-short="⅙">A sixth of a step (triplets)</option><option value="8" data-short="⅛">An eighth of a step</option></select>
         <select id="prLen"><option value="16" data-short="16 STEPS">16 steps</option><option value="32" data-short="32 STEPS">32 steps</option><option value="64" data-short="64 STEPS">64 steps</option></select>
         <select id="prRate"><option value="0.5" data-short="½ (EVERY OTHER NOTE)">One every other note</option><option value="1" data-short="1 PER NOTE">One per note</option><option value="2" data-short="2 PER NOTE">Two per note</option><option value="4" data-short="4 PER NOTE">Four per note</option></select>
       </div>
@@ -1558,6 +1607,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
       <div id="bassRollBox">
         <h3>Piano roll</h3>
         <div class="bank grid3" data-for="bassRollLen" data-label="Length"></div>
+        <div class="bank rollgrid" data-for="bassRollGrid" data-label="Grid: cells per step (or pinch to zoom)"></div>
         <div id="bassRollEd" class="proll" role="group" aria-label="Bass piano roll"></div>
         <p class="note-text">Click an empty spot to add a note, and drag right to make it longer. Drag a note to move it; drag its left or right edge to change its length. Click a note to take it out. Lighter rows are in the scale.</p>
         <div class="patctl"><span class="grow"></span><button id="bassRollClear" class="hw" type="button">Clear</button></div>
@@ -1588,6 +1638,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
         <select id="bassSrc"><option value="fib" data-short="FIBONACCI">Fibonacci</option></select>
         <select id="bassKick"><option value="off" data-short="OFF">Off</option><option value="on" data-short="ON">On</option></select>
         <select id="bassRate"><option value="0.5" data-short="½ (EVERY OTHER NOTE)">One every other note</option><option value="1" data-short="1 PER NOTE">One per note</option><option value="2" data-short="2 PER NOTE">Two per note</option><option value="4" data-short="4 PER NOTE">Four per note</option></select>
+        <select id="bassRollGrid"><option value="1" data-short="1">A whole step</option><option value="2" data-short="½">Half a step</option><option value="3" data-short="⅓">A third of a step (triplets)</option><option value="4" data-short="¼">A quarter of a step</option><option value="6" data-short="⅙">A sixth of a step (triplets)</option><option value="8" data-short="⅛">An eighth of a step</option></select>
         <select id="bassRollLen"><option value="16" data-short="16 STEPS">16 steps</option><option value="32" data-short="32 STEPS">32 steps</option><option value="64" data-short="64 STEPS">64 steps</option></select>
         <select id="bassFtype"><option value="lp" data-short="LP 12">Low-pass, 12 dB</option><option value="lp24" data-short="LP 24">Low-pass, 24 dB (steeper)</option><option value="hp" data-short="HP">High-pass</option><option value="bp" data-short="BP">Band-pass</option></select>
         <select id="bassWave"><option value="sawtooth" data-short="SAW">Sawtooth</option><option value="square" data-short="SQR">Square</option><option value="triangle" data-short="TRI">Triangle</option></select>
@@ -1687,7 +1738,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
         <div class="mxs" data-mx="beat" data-vol="beatVol">
           <div class="mxname"><span class="led"></span><span>Drum machine</span></div>
           <div class="msrow mxms" data-mix="beat"><button type="button" class="hw ms" data-mute="beat" aria-pressed="false" title="Mute Drum machine. Alt-click unmutes every channel">M</button><button type="button" class="hw ms" data-solo="beat" aria-pressed="false" title="Solo Drum machine: hear only it. Shift-click to solo several; Alt-click clears every solo">S</button></div>
-          <div class="knobs tiny mxk"><div class="knob" data-for="beatFx2" data-label="FX 2"></div><div class="knob" data-for="beatSend" data-label="FX 1"></div><span class="mxgap" aria-hidden="true"></span></div>
+          <div class="knobs tiny mxk"><div class="knob" data-for="beatFx2" data-label="FX 2"></div><div class="knob" data-for="beatSend" data-label="FX 1"></div><div class="knob" data-for="beatPan" data-label="PAN"></div></div>
           <div class="mxfader"><div class="fader" role="slider" tabindex="0" data-fader="beatVol" aria-label="Drum machine level" aria-orientation="vertical"><i class="fcap"></i></div><div class="mxmeter" aria-hidden="true"><i class="rms"></i><i class="pk"></i><b class="hold"></b></div></div>
           <div class="mxdb"><output class="mxv" title="The fader's level">0.0 dB</output><output class="mxp" title="The loudest peak just now (dBFS). Click to clear">−∞</output></div>
         </div>
@@ -1714,8 +1765,8 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
         </div>
         <div class="mxs mxmaster" data-mx="master" data-vol="vol">
           <div class="mxname"><span class="led"></span><span>Master</span></div>
-          <div class="msrow mxms"></div>
-          <div class="knobs tiny mxk"><span class="mxgap" aria-hidden="true"></span><span class="mxgap" aria-hidden="true"></span><span class="mxgap" aria-hidden="true"></span></div>
+          <div class="msrow mxms"><button type="button" id="limBtn" class="hw ms limbtn" aria-pressed="true" title="Limiter: holds the master just under full scale, so loud moments don't clip. Click to switch it off or on">LIMIT</button></div>
+          <div class="knobs tiny mxk limbox"><output id="limGr" class="lcd limgr" title="How far the limiter is turning the master down right now">−0.0 dB</output><span class="mini">limiting</span><span class="mxgap" aria-hidden="true"></span></div>
           <div class="mxfader"><div class="fader" role="slider" tabindex="0" data-fader="vol" aria-label="Master level" aria-orientation="vertical"><i class="fcap"></i></div><div class="mxmeter" aria-hidden="true"><i class="rms"></i><i class="pk"></i><b class="hold"></b></div></div>
           <div class="mxdb"><output class="mxv" title="The fader's level">0.0 dB</output><output class="mxp" title="The loudest peak just now (dBFS). Click to clear">−∞</output></div>
         </div>
@@ -2289,7 +2340,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
   // Piano roll: each channel (osc 1, 2, 3, the drum voice, the GM instrument) can play a drawn part (prPartN, see
   // rollParse) instead of the sequencer's notes when prN is "on". The parts share a length and a pace.
   Object.assign(state, { pr1: "off", pr2: "off", pr3: "off", prDrums: "off", prGm: "off", prPart1: "", prPart2: "", prPart3: "", prPartDrums: "", prPartGm: "", prPartPlug: "",
-    prLen: 32, prRate: "2" });
+    prLen: 32, prRate: "2", prGrid: "1", bassRollGrid: "1" });
   Object.assign(state, { bass: "off", bassMode: "anchor", bassPre: "pulse", bassPat: bassPack(BASS_PRESETS.pulse[2]), bassRate: "2", bassKick: "off", bassSrc: "fib",
     bassRoll: "", bassRollLen: 32, bassWave: "sawtooth", bassOct: 0, bassSub: 40, bassCut: 35, bassRes: 30, bassEnv: 50, bassDec: 250, bassGlide: 60, bassDrive: 0,
     bassFtype: "lp", bassFatk: 0, bassFsus: 0, bassFrel: 100, bassAatk: 4, bassAdec: 250, bassAsus: 55, bassArel: 45,
@@ -2519,7 +2570,9 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
   }
   // Drum machine: beat on/off, the pattern it came from (or "custom"), the grid, how many steps loop, drum steps per
   // sequencer step, swing (0-100: how late the off steps come), and its own level and effects send.
-  Object.assign(state, { beat: "off", beatPre: "rock", beatPat: beatPack(BEAT_PRESETS.rock.rows, 16), beatLen: 16, beatRes: "16", beatRate: "2", beatSwing: 0, beatVol: 80, beatSend: 30, beatFx2: 0, beatKit: "808" });
+  Object.assign(state, { beat: "off", beatPre: "rock", beatPat: beatPack(BEAT_PRESETS.rock.rows, 16), beatLen: 16, beatRes: "16", beatRate: "2", beatSwing: 0, beatVol: 80, beatSend: 30, beatFx2: 0, beatKit: "808", beatPan: 0 });
+  // The master goes through a limiter (on unless switched off), so loud moments don't clip.
+  Object.assign(state, { masterLim: "on" });
   const DEFAULTS = Object.freeze({ ...state }); // a patch only needs the keys it changes
   const KEYS = Object.keys(state);
   state.mixVer = 1; // the board is always current; DEFAULTS keeps 0, so every save and link carries the 1
@@ -2544,7 +2597,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
     pitch2: v => `${v > 0 ? "+" : ""}${v} ST`, fine2: v => `${v > 0 ? "+" : ""}${v} CT`,
     pitch1: v => `${v > 0 ? "+" : ""}${v} ST`, fine1: v => `${v > 0 ? "+" : ""}${v} CT`,
     drumVol: v => `${v}%`, drumSend: v => `${v}%`, gmVol: v => `${v}%`, gmSend: v => `${v}%`, gmPan: v => (v === 0 ? "C" : v < 0 ? `L${-v}` : `R${v}`), drumPan: v => (v === 0 ? "C" : v < 0 ? `L${-v}` : `R${v}`),
-    vol3: pct, send3: pct, subVol: pct, noiseVol: pct, morphGlide: pct, beatSwing: pct, beatVol: pct, beatSend: pct, pan3: v => (v === 0 ? "C" : v < 0 ? `L${-v}` : `R${v}`),
+    vol3: pct, send3: pct, subVol: pct, noiseVol: pct, morphGlide: pct, beatSwing: pct, beatVol: pct, beatSend: pct, beatPan: v => (v === 0 ? "C" : v < 0 ? `L${-v}` : `R${v}`), pan3: v => (v === 0 ? "C" : v < 0 ? `L${-v}` : `R${v}`),
     pitch3: v => `${v > 0 ? "+" : ""}${v} ST`, fine3: v => `${v > 0 ? "+" : ""}${v} CT`,
     f2cut: v => hzText(cutoffHz(v)), f3cut: v => hzText(cutoffHz(v)), f2res: pct, f3res: pct,
     f2amt: v => `${(v * 0.06).toFixed(1)} OCT`, f3amt: v => `${(v * 0.06).toFixed(1)} OCT`,
@@ -3299,6 +3352,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
   }
 
   // ---------- audio: voice = osc -> filter -> amp; master -> tremolo -> pan -> chorus -> delay -> reverb -> out; two LFOs ----------
+  let limiter = null, limOn = null, limOff = null;
   let ctx = null, master = null, trem = null, panner = null, timer = null, nextTime = 0, stream = null, stream2 = null;
   let fxIn = null, dryIn = null, fxIn2 = null; // each channel splits between these: through FX 1, around both chains, through FX 2
   let playing = false, preview = true;
@@ -3786,7 +3840,11 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
     master = ctx.createGain(); master.gain.value = volGain();
     mix.connect(trem);
     (panner ? trem.connect(panner) : trem).connect(master);
-    master.connect(ctx.destination);
+    limiter = ctx.createDynamicsCompressor(); // set as a limiter: a hard ceiling just under full scale
+    limiter.threshold.value = -1; limiter.knee.value = 0; limiter.ratio.value = 20; limiter.attack.value = 0.002; limiter.release.value = 0.12;
+    limOn = ctx.createGain(); limOff = ctx.createGain();
+    master.connect(limiter).connect(limOn).connect(ctx.destination); master.connect(limOff).connect(ctx.destination);
+    limApply();
     attachScope(ctx, master);
     // Drums are always oscillator 1, so they take osc 1's volume, pan and send.
     drumBus = ctx.createGain(); dPan = ctx.createStereoPanner ? ctx.createStereoPanner() : ctx.createGain();
@@ -3814,7 +3872,8 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
     bFilt = ctx.createBiquadFilter(); bThru = ctx.createGain(); bWet = ctx.createGain(); bWet.gain.value = 0;
     const beatOut = ctx.createGain();
     beatShape.connect(bThru).connect(beatOut); beatShape.connect(bFilt).connect(bWet).connect(beatOut);
-    const beatMix = ctx.createGain(); beatOut.connect(chanGate("beat", beatMix)); // (its mute and solo)
+    const beatMix = ctx.createGain(); beatPanN = ctx.createStereoPanner ? ctx.createStereoPanner() : ctx.createGain();
+    beatOut.connect(beatPanN).connect(chanGate("beat", beatMix)); // (its pan, then its mute and solo)
     beatMix.connect(beatFx).connect(fxIn); beatMix.connect(beatDry).connect(dryIn); beatMix.connect(drumTap);
     beatMix.connect(beatFx2).connect(sendMod("beatFx2", fxIn2));
     mixTaps.drums = tapOf(dThru, dWet); mixTaps.beat = tapOf(beatOut);
@@ -3832,7 +3891,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
     plugBus.connect(chanGate("plug", plugPanN)); plugPanN.connect(plugFxN).connect(fxIn); plugPanN.connect(plugDryN).connect(dryIn);
     plugPanN.connect(plugFx2N).connect(sendMod("plugFx2", fxIn2));
     plugMix(); plugBoot();
-    Object.assign(mixTaps, { sub: oscTaps[0], osc1: oscTaps[1], osc2: oscTaps[2], osc3: oscTaps[3], noise: oscTaps[4], gm: tapOf(gmBus), bass: tapOf(bassBus), plug: tapOf(plugBus), master: tapOf(master) });
+    Object.assign(mixTaps, { sub: oscTaps[0], osc1: oscTaps[1], osc2: oscTaps[2], osc3: oscTaps[3], noise: oscTaps[4], gm: tapOf(gmBus), bass: tapOf(bassBus), plug: tapOf(plugBus), master: tapOf(limOn, limOff) });
     if (sync.out) applyOutput();
     [0, 1].forEach(i => {
       const osc = ctx.createOscillator(), g = {};
@@ -5077,7 +5136,8 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
       case "beatPre": if (state.beatPre !== "custom") loadBeatPreset(state.beatPre); break;
       case "beatRes": beatRetime(); beatPage = 0; drawBeat(); break;
       case "beatRate": beatHalf = 0; drawBeat(); break;
-      case "beatVol": case "beatSend": case "beatFx2": case "beatKit": updateBeatChain(); drawFxTabs(); break;
+      case "beatVol": case "beatSend": case "beatFx2": case "beatKit": case "beatPan": updateBeatChain(); drawFxTabs(); break;
+      case "masterLim": limApply(); break;
       case "morphTime": case "morphGlide": case "morphCurve": drawMorph(); break;
       case "morphA": case "morphB": case "morphC": case "morphD": morphCache.clear(); drawMorph(); drawPad(); break;
       case "pad": if (state.pad === "corners") padFillCorners(); drawPad(); showMorphKnobs(); if (state.pad !== "off") padApply(); if (state.pad !== "corners") morphFadeIn(); break;
@@ -5094,6 +5154,8 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
       case "bass3Notes": bassLetGo(); b303Sync(); drawBass(); break;
       case "pr1": case "pr2": case "pr3": case "prDrums": case "prGm": case "prLen": case "kit": case "plugNotes": drawPr(); break;
       case "prRate": prHalf = 0; break;
+      case "prGrid": if (prEd) prEd.draw(); break;
+      case "bassRollGrid": if (bassRollEd) bassRollEd.draw(); break;
       case "padX": case "padY": case "padMap": drawPad(); break;
       default: {
         const m = /^(drv|mfx|cho|dly|rev|enh)(Type|Amt|Div|Pre|Rate)(2?)$/.exec(k); // either chain's effects
@@ -5730,6 +5792,60 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
       refreshMem(kind);
     });
   }
+  // ---------- the main stage: the display shows the sequencer, or one of these views (the mixer stays a drawer) ----------
+  // Each view keeps its own markup and code; here it moves into the stage, opens there instead of as a drawer (its
+  // showModal is replaced), and lays out at the stage's one size: its big part (main) on the left, the rest in columns.
+  const STAGE_VIEWS = [
+    { id: "prDrawer", name: "Piano roll", op: "prOpen", main: [".prtabs", ".prpanel", "#prScroll", ".patctl", "#prRecMsg"], mainW: "2.6fr" },
+    { id: "beatDrawer", name: "Drums", op: "beatOpen", main: [".beatpages", "#beatGrid", ".patctl"], mainW: "2.3fr" },
+    { id: "bassDrawer", name: "Bass", op: "bassOpen" },
+    { id: "plugDrawer", name: "Plugin", op: "plugOpen", main: ["#plugDev"], mainW: "1.5fr" },
+    { id: "bfxDrawer", name: "Beats", op: "bfxOpen" },
+    { id: "padDrawer", name: "XY pad", op: "padOpen", main: ["#padSurf", "#padNow"], mainW: "1fr" },
+    { id: "morphDrawer", name: "Morph", op: "morphOpen", main: [".morphwrap"], mainW: "0.8fr" },
+    { id: "cpDrawer", name: "Counterpoint", op: "cpOpen" },
+  ];
+  const stageOpenNow = () => STAGE_VIEWS.map(v => $(v.id)).find(d => d.open) || null;
+  const stageCloseAll = () => STAGE_VIEWS.forEach(v => { if ($(v.id).open) $(v.id).close(); });
+  // The Generators buttons light up for the view on the stage (Math Sequencer when it's the sequencer's display).
+  function stageTabsDraw() {
+    const d = stageOpenNow();
+    $("stage").classList.toggle("viewing", !!d);
+    $("seqView").classList.toggle("viewon", !d);
+    STAGE_VIEWS.forEach(v => { const b = $(v.op); b.classList.toggle("viewon", !!d && d.id === v.id); b.setAttribute("aria-pressed", String(!!d && d.id === v.id)); });
+  }
+  function stageShow(d) {
+    STAGE_VIEWS.forEach(v => { const o = $(v.id); if (o !== d && o.open) o.close(); });
+    if (!d.open) d.show();
+    stageTabsDraw();
+    const r = $("stage").getBoundingClientRect(); // opened from further down the page: bring the stage into view
+    if (r.top < 0 || r.top > innerHeight * 0.4) $("stage").scrollIntoView({ block: "start", behavior: "smooth" });
+  }
+  function initStage() {
+    const stage = $("stage");
+    STAGE_VIEWS.forEach(v => {
+      const d = $(v.id), dlg = d.querySelector(".dlg"), head = dlg.querySelector(":scope > .dlg-head");
+      const body = document.createElement("div"), main = document.createElement("div"), side = document.createElement("div");
+      body.className = "vbody" + (v.main ? "" : " nomain"); main.className = "vmain"; side.className = "vside";
+      if (v.mainW) body.style.setProperty("--mainW", v.mainW);
+      [...dlg.children].filter(c => c !== head).forEach(c => (v.main && v.main.some(sel => c.matches(sel)) ? main : side).appendChild(c));
+      body.append(main, side); dlg.appendChild(body);
+      d.classList.add("staged"); stage.appendChild(d);
+      d.showModal = () => stageShow(d);
+      d.addEventListener("close", stageTabsDraw);
+    });
+    $("seqView").addEventListener("click", stageCloseAll);
+    // Esc goes back to the sequencer (a drawer or pop-up on top takes its own Esc first)
+    document.addEventListener("keydown", e => {
+      if (e.key !== "Escape" || document.fullscreenElement || document.querySelector("dialog:modal")) return;
+      if (e.target.closest && e.target.closest("input, textarea, select")) return;
+      const d = stageOpenNow(); if (d && !d.classList.contains("max")) d.close();
+    });
+    // Picking the piano roll for a channel shows that roll (the bass's is in its own view)
+    ["pr1", "pr2", "pr3", "prDrums", "prGm"].forEach(k => $(k).addEventListener("change", () => { if ($(k).value === "on") { prTab = k.slice(2); $("prOpen").click(); } }));
+    $("plugNotes").addEventListener("change", () => { if ($("plugNotes").value === "roll") { prTab = "Plug"; $("prOpen").click(); } });
+    ["bassMode", "bass3Notes"].forEach(k => $(k).addEventListener("change", () => { if ($(k).value === "roll" && !$("bassDrawer").open) $("bassOpen").click(); }));
+  }
   function wireDialogs() {
     $("savePreset").addEventListener("click", saveMem);
     $("presetName").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); saveMem(); } });
@@ -5740,7 +5856,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
     $("aboutClose").addEventListener("click", () => $("about").close());
     // A click on the dimmed page around a drawer (or Settings, or About) closes it. The press has to start out there
     // too, so a knob or fader dragged past the drawer's edge doesn't close it.
-    document.querySelectorAll("dialog.drawer, #settingsDlg, #about").forEach(d => {
+    document.querySelectorAll("dialog.drawer:not(.staged), #settingsDlg, #about").forEach(d => {
       const outside = e => { const r = d.getBoundingClientRect(); return e.target === d && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom); };
       let downOut = false;
       d.addEventListener("pointerdown", e => { downOut = outside(e); });
@@ -6119,26 +6235,42 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
 
   // ---------- piano roll: a part drawn as notes on a grid of pitches and steps ----------
   // A part is "step.pitch.length" for each note, joined by commas; pitch counts semitones up from the roll's lowest note.
+  // Notes are kept in ticks, 24 to a step, so halves, thirds, quarters, sixths and eighths of a step all land on whole
+  // ticks. A part that sits on whole steps is written as before ("step.pitch.length"); a finer one starts "t:" and
+  // counts in ticks.
+  const ROLL_T = 24;
   function rollParse(str, cols, rows) {
-    const out = [];
-    String(str || "").split(",").forEach(part => {
+    const out = [], txt = String(str || ""), fine = txt.startsWith("t:"), k = fine ? 1 : ROLL_T, max = cols * ROLL_T;
+    (fine ? txt.slice(2) : txt).split(",").forEach(part => {
       const [a, b, c] = part.split(".").map(Number);
-      if ([a, b, c].every(Number.isInteger) && a >= 0 && a < cols && b >= 0 && b < rows && c >= 1) out.push({ s: a, p: b, l: Math.min(c, cols - a) });
+      if ([a, b, c].every(Number.isInteger) && a >= 0 && a * k < max && b >= 0 && b < rows && c >= 1) out.push({ s: a * k, p: b, l: Math.min(c * k, max - a * k) });
     });
     return out;
   }
-  const rollPack = notes => notes.slice().sort((a, b) => a.s - b.s || a.p - b.p).map(n => `${n.s}.${n.p}.${n.l}`).join(",");
+  const rollPack = notes => {
+    const whole = notes.every(n => n.s % ROLL_T === 0 && n.l % ROLL_T === 0), k = whole ? ROLL_T : 1;
+    return (whole || !notes.length ? "" : "t:") + notes.slice().sort((a, b) => a.s - b.s || a.p - b.p).map(n => `${n.s / k}.${n.p}.${n.l / k}`).join(",");
+  };
   // opts: key (the setting that holds the part), cols() (its length in steps), rows, low() (its lowest note, in semitones
-  // from middle C), mono (one note per step), preview(p) (sounds a note as it is drawn).
+  // from middle C), mono (one note per step), preview(p) (sounds a note as it is drawn), grid() and setGrid(g) (how many
+  // cells a step is cut into: 1, 2, 3, 4, 6 or 8; notes are drawn, moved and stretched a cell at a time).
+  // Pinching (a trackpad, or two fingers) zooms: in for a finer grid, out for a coarser one; straight grids go
+  // 1-2-4-8, triplet ones 3-6. A finer grid makes the roll wider, and it scrolls sideways.
+  const ROLL_FINER = { 1: 2, 2: 4, 4: 8, 3: 6 }, ROLL_COARSER = { 2: 1, 4: 2, 8: 4, 3: 1, 6: 3 }, ROLL_CELL = 14; // px: the narrowest cell
   function rollEditor(el, opts) {
     let drag = null;
     const key = () => (typeof opts.key === "function" ? opts.key() : opts.key);
     const nrows = () => (typeof opts.rows === "function" ? opts.rows() : opts.rows);
+    const sub = () => (opts.grid ? Math.max(1, +opts.grid() || 1) : 1);
     const notes = () => rollParse(state[key()], opts.cols(), nrows());
     const save = list => { const k = key(); state[k] = rollPack(list); $(k).value = state[k]; markEdited(k); touched(); draw(); };
+    // Outside a scroll box of its own, the roll gets one, for when a fine grid makes it wider than the page.
+    if (!el.parentElement.classList.contains("prscroll")) { const w = document.createElement("div"); w.className = "rollx"; el.before(w); w.appendChild(el); }
+    const scroller = () => el.parentElement;
     function draw() {
-      const cols = opts.cols(), rows = nrows(), sc = SCALES[seqCfg(1).scale], low = opts.low();
-      el.style.setProperty("--cols", cols); el.style.setProperty("--rows", rows);
+      const cols = opts.cols(), rows = nrows(), sc = SCALES[seqCfg(1).scale], low = opts.low(), g = sub(), T = cols * ROLL_T;
+      el.style.setProperty("--cols", cols); el.style.setProperty("--rows", rows); el.style.setProperty("--sub", g);
+      el.style.setProperty("--gridMin", `${cols * g * ROLL_CELL}px`);
       let keys = "", lanes = "";
       for (let r = rows - 1; r >= 0; r--) {
         const semi = low + r, pc = ((semi % 12) + 12) % 12, inScale = sc.includes(pc);
@@ -6148,63 +6280,94 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
         keys += `<span class="${lit ? "in" : ""}">${escapeHtml(name)}</span>`;
         lanes += `<div class="prow${lit ? " in" : ""}${cRow ? " c" : ""}" style="top:${((rows - 1 - r) / rows) * 100}%"></div>`;
       }
-      const ns = notes().map(n => `<div class="pn" style="left:${(n.s / cols) * 100}%;width:${(n.l / cols) * 100}%;top:${((rows - 1 - n.p) / rows) * 100}%"></div>`).join("");
-      el.innerHTML = `<div class="pkeys">${keys}</div><div class="pgrid">${lanes}${ns}<div class="phead"></div></div>`;
+      const ns = notes().map(n => `<div class="pn" style="left:${(n.s / T) * 100}%;width:${(n.l / T) * 100}%;top:${((rows - 1 - n.p) / rows) * 100}%"></div>`).join("");
+      el.innerHTML = `<div class="pkeys">${keys}</div><div class="pgrid${g > 1 ? " fine" : ""}">${lanes}${ns}<div class="phead"></div></div>`;
     }
+    // The cell under the pointer: s its first tick, t the exact tick (to find a note), p the row.
     const cell = e => {
-      const g = el.querySelector(".pgrid").getBoundingClientRect(), cols = opts.cols(), rows = nrows();
-      return { s: Math.min(cols - 1, Math.max(0, Math.floor(((e.clientX - g.left) / g.width) * cols))),
-        p: Math.min(rows - 1, Math.max(0, rows - 1 - Math.floor(((e.clientY - g.top) / g.height) * rows))) };
+      const g = el.querySelector(".pgrid").getBoundingClientRect(), cols = opts.cols(), rows = nrows(), n = cols * sub(), u = ROLL_T / sub();
+      const x = Math.min(0.999999, Math.max(0, (e.clientX - g.left) / g.width));
+      return { s: Math.floor(x * n) * u, t: x * cols * ROLL_T, p: Math.min(rows - 1, Math.max(0, rows - 1 - Math.floor(((e.clientY - g.top) / g.height) * rows))) };
     };
     // Where on a note the pointer is: near its left or right edge ("l", "r": drag to change its length) or inside ("move").
     const zone = (e, n) => {
-      const g = el.querySelector(".pgrid").getBoundingClientRect(), w = g.width / opts.cols();
+      const g = el.querySelector(".pgrid").getBoundingClientRect(), w = g.width / (opts.cols() * ROLL_T);
       const x0 = g.left + n.s * w, x1 = x0 + n.l * w, edge = Math.min(8, n.l * w * 0.3);
       return e.clientX - x0 <= edge ? "l" : x1 - e.clientX <= edge ? "r" : "move";
     };
-    const noteAt = (list, { s, p }) => list.find(n => n.p === p && s >= n.s && s < n.s + n.l);
-    // Puts the dragged note into the rest of the part; in a one-note-at-a-time part (the bass) it takes over its step.
+    const noteAt = (list, c) => list.find(n => n.p === c.p && c.t >= n.s && c.t < n.s + n.l);
+    // Puts the dragged note into the rest of the part; in a one-note-at-a-time part (the bass) it takes over its start.
     const place = d => { const rest = opts.mono ? d.others.filter(n => n.s !== d.note.s) : d.others; d.list = [...rest, d.note]; save(d.list); };
+    // Zooming: the grid one level finer or coarser, keeping the spot under the pointer where it was.
+    let pinch = 1;
+    const zoomBy = (f, clientX) => {
+      if (!opts.setGrid) return;
+      pinch *= f;
+      const g = sub(), to = pinch > 1.35 ? ROLL_FINER[g] : pinch < 0.74 ? ROLL_COARSER[g] : null;
+      if (pinch > 1.35 || pinch < 0.74) pinch = 1;
+      if (!to) return;
+      const sc = scroller(), r = sc.getBoundingClientRect(), x = clientX - r.left, w0 = el.scrollWidth, at = sc.scrollLeft + x;
+      opts.setGrid(to);
+      sc.scrollLeft = Math.max(0, at * el.scrollWidth / w0 - x);
+    };
+    el.addEventListener("wheel", e => { if (!e.ctrlKey) return; e.preventDefault(); zoomBy(Math.exp(-e.deltaY / 120), e.clientX); }, { passive: false });
+    let gs = 1; // Safari's own pinch events
+    el.addEventListener("gesturestart", e => { e.preventDefault(); gs = 1; });
+    el.addEventListener("gesturechange", e => { e.preventDefault(); zoomBy(e.scale / gs, e.clientX); gs = e.scale; });
+    // Two fingers on a touch screen: a pinch, and whatever the first finger began drawing is undone.
+    const touches = new Map();
+    let span = 0;
+    const spread = () => { const [a, b] = [...touches.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
     el.addEventListener("pointerdown", e => {
       if (!e.target.closest(".pgrid")) return;
       e.preventDefault();
-      const c = cell(e), list = notes(), hit = noteAt(list, c);
+      if (e.pointerType === "touch") {
+        touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (touches.size === 2) { if (drag) save(drag.before); drag = null; span = spread(); return; }
+        if (touches.size > 2) return;
+      }
+      const c = cell(e), list = notes(), hit = noteAt(list, c), u = ROLL_T / sub();
       try { el.setPointerCapture(e.pointerId); } catch { /* the pointer is already gone */ }
       if (hit) {
-        drag = { hit: true, how: zone(e, hit), note: hit, others: list.filter(n => n !== hit), list, s0: c.s, p0: c.p, from: { ...hit }, moved: false };
+        drag = { hit: true, how: zone(e, hit), note: hit, others: list.filter(n => n !== hit), list, s0: c.s, p0: c.p, from: { ...hit }, moved: false, before: list };
         return;
       }
-      const note = { s: c.s, p: c.p, l: 1 };
-      drag = { hit: false, how: "r", note, others: list, s0: c.s, p0: c.p, from: { ...note }, moved: false };
+      const note = { s: c.s, p: c.p, l: u };
+      drag = { hit: false, how: "r", note, others: list, s0: c.s, p0: c.p, from: { ...note }, moved: false, before: list };
       place(drag);
       if (opts.preview) opts.preview(c.p);
     });
     el.addEventListener("pointermove", e => {
+      if (touches.has(e.pointerId)) {
+        touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (touches.size === 2) { const d = spread(); if (span > 0) zoomBy(d / span, (e.clientX + [...touches.values()][0].x) / 2); span = d; return; }
+      }
       if (!drag) {
         const h = e.target.closest(".pgrid") && noteAt(notes(), cell(e));
         el.style.cursor = !h ? "" : zone(e, h) === "move" ? "grab" : "ew-resize";
         return;
       }
-      const { s, p } = cell(e), cols = opts.cols(), rows = nrows(), n = drag.note, f = drag.from;
+      const { s, p } = cell(e), T = opts.cols() * ROLL_T, rows = nrows(), n = drag.note, f = drag.from, u = ROLL_T / sub();
       if (s === drag.s0 && p === drag.p0 && !drag.moved) return;
       drag.moved = true;
       if (drag.how === "move") {
         el.style.cursor = "grabbing";
-        const ns = Math.max(0, Math.min(cols - f.l, f.s + s - drag.s0)), np = Math.max(0, Math.min(rows - 1, f.p + p - drag.p0));
+        const ns = Math.max(0, Math.min(T - f.l, f.s + s - drag.s0)), np = Math.max(0, Math.min(rows - 1, f.p + p - drag.p0));
         if (ns === n.s && np === n.p) return;
         const newPitch = np !== n.p;
         n.s = ns; n.p = np; place(drag);
         if (newPitch && opts.preview) opts.preview(np);
       } else if (drag.how === "r") {
-        const l = Math.max(1, Math.min(cols - f.s, s - f.s + 1));
+        const l = Math.max(Math.min(u, T - f.s), Math.min(T - f.s, s + u - f.s));
         if (l !== n.l) { n.l = l; place(drag); }
       } else {
-        const end = f.s + f.l, ns = Math.max(0, Math.min(end - 1, s));
+        const end = f.s + f.l, ns = Math.max(0, Math.min(end - Math.min(u, f.l), s));
         if (ns !== n.s) { n.s = ns; n.l = end - ns; place(drag); }
       }
     });
-    el.addEventListener("pointerup", () => { if (drag && drag.hit && !drag.moved) save(drag.others); drag = null; el.style.cursor = ""; });
-    el.addEventListener("pointercancel", () => { drag = null; el.style.cursor = ""; });
+    const lift = e => { touches.delete(e.pointerId); if (touches.size < 2) span = 0; };
+    el.addEventListener("pointerup", e => { lift(e); if (drag && drag.hit && !drag.moved) save(drag.others); drag = null; el.style.cursor = ""; });
+    el.addEventListener("pointercancel", e => { lift(e); drag = null; el.style.cursor = ""; });
     return {
       draw,
       head(st) { const h = el.querySelector(".phead"); if (!h) return; h.style.display = st < 0 ? "none" : "block"; h.style.left = `${(st / opts.cols()) * 100}%`; },
@@ -6237,7 +6400,8 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
     if (prMarks.length > 96) prMarks.splice(0, prMarks.length - 96);
     PR_CH.forEach(c => {
       if (!prOn(c)) return;
-      rollParse(state["prPart" + c], len, prRows(c)).filter(n => n.s === st).forEach(n => prPlay(c, n, t, d * n.l));
+      rollParse(state["prPart" + c], len, prRows(c)).filter(n => Math.floor(n.s / ROLL_T) === st)
+        .forEach(n => prPlay(c, n, t + (n.s % ROLL_T) / ROLL_T * d, d * n.l / ROLL_T));
     });
   }
   function prAt(t, spb) {
@@ -6277,6 +6441,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
   function initPr() {
     prEd = rollEditor($("prEd"), {
       key: () => "prPart" + prTab, cols: () => +state.prLen || 32, rows: () => prRows(prTab), low: () => PR_LOW,
+      grid: () => state.prGrid, setGrid: g => setCtl("prGrid", g),
       label: r => (prTab === "Drums" ? (GM[KITS[state.kit].keys[r]] || ["", "?"])[1] : null),
       preview: p => { ensureAudio(); ctx.resume(); prPlay(prTab, { p }, ctx.currentTime + 0.02, 0.3); },
     });
@@ -6347,7 +6512,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
     const tab = prTab, s0 = prStepAt(t), p = prRecRow(tab, note);
     if (s0 < 0 || p < 0) return;
     recHeld.set(note, { tab, s: s0, p });
-    prRecSave(tab, list => list.filter(n => !(n.s === s0 && n.p === p)).concat({ s: s0, p, l: 1 }));
+    prRecSave(tab, list => list.filter(n => !(n.s === s0 * ROLL_T && n.p === p)).concat({ s: s0 * ROLL_T, p, l: ROLL_T }));
   }
   function prRecOff(note, t) {
     const r = recHeld.get(note);
@@ -6355,7 +6520,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
     recHeld.delete(note);
     const len = +state.prLen || 32, e = prStepAt(t);
     const l = e < 0 ? 1 : Math.max(1, Math.min(len - r.s, ((e - r.s + len) % len) || 1));
-    prRecSave(r.tab, list => list.map(n => (n.s === r.s && n.p === r.p ? { ...n, l } : n)));
+    prRecSave(r.tab, list => list.map(n => (n.s === r.s * ROLL_T && n.p === r.p ? { ...n, l: l * ROLL_T } : n)));
   }
   function setRecording(on) {
     prRecording = on;
@@ -6629,9 +6794,10 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
     if (bassHeld && t >= bassHeld.until - 0.005) bassLetGo();
     const len = +state.bassRollLen || 32, st = pos % len;
     bassMarks.push([t, st]);
-    rollParse(state.bassRoll, len, 25).filter(n => n.s === st).slice(0, 1).forEach(n => {
-      if (bass303()) b303Note(bassBase() + n.p, t, d * n.l * 0.9, false, false);
-      else bassHit(bassBase() + n.p, t, d * n.l * 1.1, false, false);
+    rollParse(state.bassRoll, len, 25).filter(n => Math.floor(n.s / ROLL_T) === st).forEach(n => {
+      const at = t + (n.s % ROLL_T) / ROLL_T * d, l = n.l / ROLL_T;
+      if (bass303()) b303Note(bassBase() + n.p, at, d * l * 0.9, false, false);
+      else bassHit(bassBase() + n.p, at, d * l * 1.1, false, false);
     });
     if (bassMarks.length > 96) bassMarks.splice(0, bassMarks.length - 96);
   }
@@ -6725,7 +6891,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
     if (state.bassMode === "roll") {
       const len = +state.bassRollLen || 32, sc = SCALES[seqCfg(1).scale], notes = [];
       for (let st = 0; st < len;) {
-        if (ch(st % 4 === 0 ? 0.75 : 0.3)) { const l = ch(0.3) ? 2 : 1, oct = ch(0.25) ? 12 : 0; notes.push({ s: st, p: Math.min(24, oct + sc[Math.floor(Math.random() * sc.length)]), l }); st += l; }
+        if (ch(st % 4 === 0 ? 0.75 : 0.3)) { const l = ch(0.3) ? 2 : 1, oct = ch(0.25) ? 12 : 0; notes.push({ s: st * ROLL_T, p: Math.min(24, oct + sc[Math.floor(Math.random() * sc.length)]), l: l * ROLL_T }); st += l; }
         else st++;
       }
       bassSet("bassRoll", rollPack(notes));
@@ -6769,6 +6935,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
     if (src.length) $("bassSrc").innerHTML = src.map(o => o.outerHTML).join("");
     $("bassSrc").value = state.bassSrc;
     bassRollEd = rollEditor($("bassRollEd"), { key: "bassRoll", cols: () => +state.bassRollLen || 32, rows: 25, low: bassBase, mono: true,
+      grid: () => state.bassRollGrid, setGrid: g => setCtl("bassRollGrid", g),
       preview: p => { ensureAudio(); ctx.resume(); if (bassBus) bassHit(bassBase() + p, ctx.currentTime + 0.02, 0.25, false, false); } });
     $("bassOpen").addEventListener("click", () => { $("bassDrawer").showModal(); drawBass(); });
     $("bassClose").addEventListener("click", () => $("bassDrawer").close());
@@ -7106,14 +7273,20 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
   };
   const beatVoice = (id, key) => (BEAT_KITS[state.beatKit] || BEAT_KITS["808"]).v[id] || GM[key][2];
   // ----- playing -----
-  let beatTone = null, beatShape = null;
+  let beatTone = null, beatShape = null, beatPanN = null;
   let beatPos = 0, beatHalf = 0, beatBus = null, beatFx = null, beatDry = null, beatFx2 = null, drumOut = null;
   const beatMarks = []; // [audio time, step] for the playhead in the drawer
+  function limApply() {
+    const on = state.masterLim !== "off";
+    if (limOn) { const t = ctx.currentTime; limOn.gain.setTargetAtTime(on ? 1 : 0, t, 0.01); limOff.gain.setTargetAtTime(on ? 0 : 1, t, 0.01); }
+    const b = $("limBtn"); if (b) { b.setAttribute("aria-pressed", String(on)); b.classList.toggle("on", on); }
+  }
   function updateBeatChain() {
     if (!ctx || !beatBus) return;
     const t = ctx.currentTime, [a, b, d] = splitSends(state.beatSend, state.beatFx2);
     beatBus.gain.setTargetAtTime(0.9 * state.beatVol / 100, t, 0.02);
     beatFx.gain.setTargetAtTime(a, t, 0.02); beatFx2.gain.setTargetAtTime(b, t, 0.02); beatDry.gain.setTargetAtTime(d, t, 0.02);
+    if (beatPanN && beatPanN.pan) beatPanN.pan.setTargetAtTime(state.beatPan / 100, t, 0.02);
     const lofi = state.beatKit === "lofi";
     beatTone.frequency.setTargetAtTime(lofi ? 2800 : 20000, t, 0.02); beatTone.Q.value = lofi ? 1.2 : 0.7;
     if (lofi !== !!beatShape.curve) beatShape.curve = lofi ? Float32Array.from({ length: 1024 }, (_, i) => Math.tanh(2.6 * (i / 511.5 - 1)) / Math.tanh(2.6)) : null;
@@ -8619,7 +8792,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
   // even pixels); only a room too small for even one gets a fractional size.
   function plugFit() {
     const cv = $("plugScreen"), dev = $("plugDev");
-    if (!dev.classList.contains("full")) { cv.style.width = cv.style.height = ""; return; }
+    if (!dev.classList.contains("full") && !dev.closest(".staged")) { cv.style.width = cv.style.height = ""; return; }
     const r = $("plugScr").getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
     const n = Math.floor(Math.min(r.width * dpr / 480, r.height * dpr / 320));
     const k = n >= 1 ? n / dpr : Math.min(r.width / 480, r.height / 320);
@@ -8764,6 +8937,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
       const ch = st.dataset.mx, key = st.dataset.vol, f = st.querySelector(".fader"), m = st._m || (st._m = { r: -Infinity, p: -Infinity, hold: -Infinity, at: 0 });
       faderShow(f); // morphs, undo and presets move it too
       st.querySelector(".mxv").textContent = `${dbText(faderDb(key))} dB`;
+      if (ch === "master") $("limGr").textContent = state.masterLim === "off" ? "off" : `${dbText(limiter ? Math.min(0, limiter.reduction) : 0)} dB`;
       st.querySelector(".mxname .led").classList.toggle("on", mixLive(ch));
       let pk = 0, sum = 0;
       const an = mixTaps[ch];
@@ -8827,6 +9001,8 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
     faderShow(f);
   }
   function initMixer() {
+    $("limBtn").addEventListener("click", () => setCtl("masterLim", state.masterLim === "off" ? "on" : "off"));
+    limApply();
     const dlg = $("mixDrawer");
     dlg.querySelectorAll(".fader").forEach(initFader);
     dlg.querySelectorAll(".mxp").forEach(o => o.addEventListener("click", () => { const st = o.closest(".mxs"); if (st._m) st._m.hold = -Infinity; }));
@@ -8859,7 +9035,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
   buildControls();
   initKnobs(); initSteppers(); initBanks(); initOutputs();
   $("oeisList").innerHTML = Object.values(OEIS).map(q => `<li><a href="https://oeis.org/${q.a}" target="_blank" rel="noopener">${q.a}</a> <b>${q.label}:</b> ${q.info}</li>`).join("");
-  wireSettings(); wireDialogs(); initFormula(); initText(); initTranspose(); initSettings(); initSeq(); initTargets(); ["skip", "shift", "sway"].forEach(initXY); initSkip(); initShift(); initSway(); initCp(); initFilt(); initMorph(); initPad(); initBeat(); initBass(); initPr(); initPlug(); initMix(); initMixer(); initFxTabs(); initUndo(); initDock(); initView();
+  initStage(); wireSettings(); wireDialogs(); initFormula(); initText(); initTranspose(); initSettings(); initSeq(); initTargets(); ["skip", "shift", "sway"].forEach(initXY); initSkip(); initShift(); initSway(); initCp(); initFilt(); initMorph(); initPad(); initBeat(); initBass(); initPr(); initPlug(); initMix(); initMixer(); initFxTabs(); initUndo(); initDock(); initView();
   initMemory();
   buildKeyboard();
   updateHint();
