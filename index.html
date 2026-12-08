@@ -292,7 +292,8 @@ dialog.drawer[open] { animation: slidein 0.18s ease-out; }
 .proll .prow.c { box-shadow: inset 0 -1px 0 rgba(255, 203, 122, 0.22); }
 .proll .pn { position: absolute; height: calc(var(--rh) - 2px); margin-top: 1px; border-radius: 3px; background: var(--scr-cyan); box-shadow: 0 0 6px rgba(0, 204, 204, 0.55), inset -2px 0 0 rgba(0, 0, 0, 0.35); pointer-events: none; }
 .proll .phead { position: absolute; top: 0; bottom: 0; width: calc(100% / var(--cols)); background: rgba(0, 204, 204, 0.2); pointer-events: none; display: none; }
-.bfxtabs.prtabs { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.bfxtabs.prtabs { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+#prDrawer .prtop[hidden], #prDrawer .rollgrid[hidden], #prDrawer .bank[hidden] { display: none; }
 .prtabs .hw { font-size: 0.62rem; padding: 5px 3px; }
 .prpanel { display: grid; gap: 6px; }
 .prrec.on { color: #FF4A3D; box-shadow: inset 0 0 0 1px #FF4A3D; }
@@ -1590,7 +1591,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
         <div class="dlg-actions"><button id="prMax" class="hw" type="button" aria-pressed="false" title="Fill the screen with the piano roll">⤢ Full screen</button><button id="prClose" class="hw" type="button">Close</button></div>
       </div>
       <p class="note-text">Draw a part for any channel. A channel set to the piano roll plays its part on the sequencer's clock instead of the numbers.</p>
-      <div class="bfxtabs prtabs" role="tablist" aria-label="Which channel's part"><button type="button" class="hw" role="tab" data-prtab="1" aria-selected="false"><span class="led"></span>Osc 1</button><button type="button" class="hw" role="tab" data-prtab="2" aria-selected="false"><span class="led"></span>Osc 2</button><button type="button" class="hw" role="tab" data-prtab="3" aria-selected="false"><span class="led"></span>Osc 3</button><button type="button" class="hw" role="tab" data-prtab="Drums" aria-selected="false"><span class="led"></span>Drums</button><button type="button" class="hw" role="tab" data-prtab="Gm" aria-selected="false"><span class="led"></span>Instrument</button><button type="button" class="hw" role="tab" data-prtab="Plug" aria-selected="false"><span class="led"></span>Plugin</button></div>
+      <div class="bfxtabs prtabs" role="tablist" aria-label="Which channel's part"><button type="button" class="hw" role="tab" data-prtab="1" aria-selected="false"><span class="led"></span>Osc 1</button><button type="button" class="hw" role="tab" data-prtab="2" aria-selected="false"><span class="led"></span>Osc 2</button><button type="button" class="hw" role="tab" data-prtab="3" aria-selected="false"><span class="led"></span>Osc 3</button><button type="button" class="hw" role="tab" data-prtab="Drums" aria-selected="false"><span class="led"></span>Drums</button><button type="button" class="hw" role="tab" data-prtab="Gm" aria-selected="false"><span class="led"></span>Instrument</button><button type="button" class="hw" role="tab" data-prtab="Plug" aria-selected="false"><span class="led"></span>Plugin</button><button type="button" class="hw" role="tab" data-prtab="Bass" aria-selected="false"><span class="led"></span>Bass</button></div>
       <div class="prpanel" data-prpanel="1" hidden>
         <div class="bank grid2" data-for="pr1" data-label="Osc 1 plays"></div>
         <p class="note-text">Osc 1 plays this part instead of the sequencer's notes; the sub and the noise follow it.</p>
@@ -1611,6 +1612,11 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
         <div class="bank grid4" data-for="plugNotes" data-label="Plugin plays"></div>
         <p class="note-text">The plugin plays this part as MIDI notes when its notes come from the piano roll. Load a firmware and switch it on in the Plugin drawer.</p>
       </div>
+      <div class="prpanel" data-prpanel="Bass" hidden>
+        <div class="bank grid4 prbassnative" data-for="bassMode" data-label="Bass plays"></div>
+        <div class="bank grid4 prbass303" data-for="bass3Notes" data-label="DW-303 plays"></div>
+        <p class="note-text">The bass plays this part, one note at a time, when its notes come from the piano roll. It's the same part as in the Bass view, with its own length, pace and grid.</p>
+      </div>
       <div class="prpanel" data-prpanel="Gm" hidden>
         <div class="bank grid2" data-for="prGm" data-label="Instrument plays"></div>
         <p class="note-text">The instrument plays this part instead of the sequencer's notes. Switch it on in the oscillators.</p>
@@ -1619,8 +1625,10 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
       <p class="note-text">Click an empty spot to add a note, and drag right to make it longer. Drag a note to move it; drag its left or right edge to change its length. Click a note to take it out. Lighter rows are in the scale.</p>
       <div class="patctl"><button id="prRec" class="hw prrec" type="button" aria-pressed="false" title="Record notes from a MIDI keyboard or the on-screen keys into this part"><span class="led"></span>Record</button><span class="grow"></span><button id="prClear" class="hw" type="button">Clear this part</button></div>
       <p id="prRecMsg" class="note-text" role="status"></p>
-      <div class="beattop prtop"><div class="bank grid3" data-for="prLen" data-label="Length"></div><div class="stepper" data-for="prRate" data-label="Steps per note"></div></div>
-      <div class="bank rollgrid" data-for="prGrid" data-label="Grid: cells per step (or pinch to zoom)"></div>
+      <div class="beattop prtop prch"><div class="bank grid3" data-for="prLen" data-label="Length"></div><div class="stepper" data-for="prRate" data-label="Steps per note"></div></div>
+      <div class="bank rollgrid prch" data-for="prGrid" data-label="Grid: cells per step (or pinch to zoom)"></div>
+      <div class="beattop prtop prbass" hidden><div class="bank grid3" data-for="bassRollLen" data-label="Bass length"></div><div class="stepper" data-for="bassRate" data-label="Bass steps per note"></div></div>
+      <div class="bank rollgrid prbass" data-for="bassRollGrid" data-label="Grid: cells per step (or pinch to zoom)" hidden></div>
       <div hidden>
         <select id="pr1"><option value="off" data-short="SEQUENCER">The sequencer</option><option value="on" data-short="PIANO ROLL">The piano roll</option></select><input id="prPart1" type="hidden" value=""><select id="pr2"><option value="off" data-short="SEQUENCER">The sequencer</option><option value="on" data-short="PIANO ROLL">The piano roll</option></select><input id="prPart2" type="hidden" value=""><select id="pr3"><option value="off" data-short="SEQUENCER">The sequencer</option><option value="on" data-short="PIANO ROLL">The piano roll</option></select><input id="prPart3" type="hidden" value=""><select id="prDrums"><option value="off" data-short="SEQUENCER">The sequencer</option><option value="on" data-short="PIANO ROLL">The piano roll</option></select><input id="prPartDrums" type="hidden" value=""><select id="prGm"><option value="off" data-short="SEQUENCER">The sequencer</option><option value="on" data-short="PIANO ROLL">The piano roll</option></select><input id="prPartGm" type="hidden" value=""><input id="prPartPlug" type="hidden" value="">
         <select id="prGrid"><option value="1" data-short="1">A whole step</option><option value="2" data-short="½">Half a step</option><option value="3" data-short="⅓">A third of a step (triplets)</option><option value="4" data-short="¼">A quarter of a step</option><option value="6" data-short="⅙">A sixth of a step (triplets)</option><option value="8" data-short="⅛">An eighth of a step</option></select>
@@ -6149,7 +6157,8 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
     // Picking the piano roll for a channel shows that roll (the bass's is in its own view)
     ["pr1", "pr2", "pr3", "prDrums", "prGm"].forEach(k => $(k).addEventListener("change", () => { if ($(k).value === "on") { prTab = k.slice(2); $("prOpen").click(); } }));
     $("plugNotes").addEventListener("change", () => { if ($("plugNotes").value === "roll") { prTab = "Plug"; $("prOpen").click(); } });
-    ["bassMode", "bass3Notes"].forEach(k => $(k).addEventListener("change", () => { if ($(k).value === "roll" && !$("bassDrawer").open) $("bassOpen").click(); }));
+    ["bassMode", "bass3Notes"].forEach(k => $(k).addEventListener("change", () => { // (already on the piano roll's Bass tab: stay)
+      if ($(k).value === "roll" && !$("bassDrawer").open && !($("prDrawer").open && prTab === "Bass")) $("bassOpen").click(); }));
   }
   // The counterpoint view's roll: the last steps' melody (filled) and counter line (outlined), drawn as they play.
   let cpRollKey = null;
@@ -6646,7 +6655,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
     };
     const noteAt = (list, c) => list.find(n => n.p === c.p && c.t >= n.s && c.t < n.s + n.l);
     // Puts the dragged note into the rest of the part; in a one-note-at-a-time part (the bass) it takes over its start.
-    const place = d => { const rest = opts.mono ? d.others.filter(n => n.s !== d.note.s) : d.others; d.list = [...rest, d.note]; save(d.list); };
+    const place = d => { const rest = (typeof opts.mono === "function" ? opts.mono() : opts.mono) ? d.others.filter(n => n.s !== d.note.s) : d.others; d.list = [...rest, d.note]; save(d.list); };
     // Zooming: the width follows the fingers, the spot under them stays put, and the grid changes when cells cross
     // the width a pinch splits at.
     let pinchIdle = 0;
@@ -6733,7 +6742,10 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
   const prSetOn = c => setCtl(c === "Plug" ? "plugNotes" : "pr" + c, c === "Plug" ? "roll" : "on");
   let prPos = 0, prHalf = 0, prTab = "1", prEd = null;
   const prMarks = [];
-  const prRows = c => (c === "Drums" ? KITS[state.kit].keys.length : PR_ROWS);
+  const prRows = c => (c === "Drums" ? KITS[state.kit].keys.length : c === "Bass" ? 25 : PR_ROWS);
+  // The Bass tab edits the bass's own part (bassRoll): its length, pace and grid are the bass's, and the bass plays it.
+  const prKey = c => (c === "Bass" ? "bassRoll" : "prPart" + c);
+  const prLenOf = c => (c === "Bass" ? +state.bassRollLen || 32 : +state.prLen || 32);
   function prPlay(c, n, t, dur) {
     if (c === "Drums") {
       const key = KITS[state.kit].keys[n.p];
@@ -6766,17 +6778,25 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
   function prShow() {
     if (!prEd || !$("prDrawer").open) return;
     let st = -1;
-    if (ctx && playing && prOn(prTab)) for (const [t, x] of prMarks) { if (t <= ctx.currentTime) st = x; else break; }
+    const marks = prTab === "Bass" ? (bassOn() && bassRolls() ? bassMarks : []) : prOn(prTab) ? prMarks : [];
+    if (ctx && playing) for (const [t, x] of marks) { if (t <= ctx.currentTime) st = x; else break; }
     if (st === prShow.last) return;
     prShow.last = st;
     prEd.head(st);
   }
   function drawPr() {
     if (!$("prOpen")) return;
-    const any = PR_CH.some(prOn);
+    const bassRoll = bassOn() && bassRolls(), any = PR_CH.some(prOn) || bassRoll;
     $("prOpen").querySelector(".led").classList.toggle("on", any);
     PR_CH.forEach(c => { const l = document.querySelector(`[data-prtab="${c}"] .led`); if (l) l.classList.toggle("on", prOn(c)); });
+    document.querySelector('[data-prtab="Bass"] .led').classList.toggle("on", bassRoll);
     if (!$("prDrawer").open) return;
+    const bass = prTab === "Bass";
+    document.querySelectorAll("#prDrawer .prbass").forEach(el => { el.hidden = !bass; });
+    document.querySelectorAll("#prDrawer .prch").forEach(el => { el.hidden = bass; });
+    document.querySelector("#prDrawer .prbassnative").hidden = state.bassEngine === "303";
+    document.querySelector("#prDrawer .prbass303").hidden = state.bassEngine !== "303";
+    $("prRec").disabled = bass; // recording goes into the channels' parts
     document.querySelectorAll("[data-prtab]").forEach(b => b.setAttribute("aria-selected", String(b.dataset.prtab === prTab)));
     document.querySelectorAll("[data-prpanel]").forEach(el => { el.hidden = el.dataset.prpanel !== prTab; });
     prEd.draw();
@@ -6785,24 +6805,25 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
   // Brings the part into view: its notes, or middle C when it has none.
   function prFocus() {
     const box = $("prScroll"), rows = prRows(prTab);
-    const ps = rollParse(state["prPart" + prTab], +state.prLen || 32, rows).map(n => n.p);
-    const mid = ps.length ? (Math.min(...ps) + Math.max(...ps)) / 2 : prTab === "Drums" ? rows / 2 : -PR_LOW;
+    const ps = rollParse(state[prKey(prTab)], prLenOf(prTab), rows).map(n => n.p);
+    const mid = ps.length ? (Math.min(...ps) + Math.max(...ps)) / 2 : prTab === "Drums" || prTab === "Bass" ? rows / 2 : -PR_LOW;
     const rh = box.scrollHeight / rows;
     box.scrollTop = Math.max(0, (rows - 1 - mid) * rh - box.clientHeight / 2);
   }
   function initPr() {
     prEd = rollEditor($("prEd"), {
-      key: () => "prPart" + prTab, cols: () => +state.prLen || 32, rows: () => prRows(prTab), low: () => PR_LOW,
-      grid: () => state.prGrid, setGrid: g => setCtl("prGrid", g),
+      key: () => prKey(prTab), cols: () => prLenOf(prTab), rows: () => prRows(prTab), low: () => (prTab === "Bass" ? bassBase() : PR_LOW),
+      mono: () => prTab === "Bass",
+      grid: () => (prTab === "Bass" ? state.bassRollGrid : state.prGrid), setGrid: g => setCtl(prTab === "Bass" ? "bassRollGrid" : "prGrid", g),
       label: r => (prTab === "Drums" ? (GM[KITS[state.kit].keys[r]] || ["", "?"])[1] : null),
-      preview: p => { ensureAudio(); ctx.resume(); prPlay(prTab, { p }, ctx.currentTime + 0.02, 0.3); },
+      preview: p => { ensureAudio(); ctx.resume(); if (prTab === "Bass") { if (bassBus) bassHit(bassBase() + p, ctx.currentTime + 0.02, 0.25, false, false); } else prPlay(prTab, { p }, ctx.currentTime + 0.02, 0.3); },
     });
     $("prOpen").addEventListener("click", () => { $("prDrawer").showModal(); drawPr(); prFocus(); });
     $("prClose").addEventListener("click", () => $("prDrawer").close());
     $("prMax").addEventListener("click", () => drawerFull($("prDrawer"), $("prMax"), !$("prDrawer").classList.contains("max")));
     $("prDrawer").addEventListener("close", () => drawerFull($("prDrawer"), $("prMax"), false));
     document.querySelector(".prtabs").addEventListener("click", e => { const b = e.target.closest("[data-prtab]"); if (b) { prTab = b.dataset.prtab; drawPr(); prFocus(); if (prRecording) setRecording(true); } });
-    $("prRec").addEventListener("click", () => setRecording(!prRecording));
+    $("prRec").addEventListener("click", () => { if (prTab !== "Bass") setRecording(!prRecording); });
     $("prDrawer").addEventListener("close", () => { if (prRecording) setRecording(false); });
     // Picking "Piano roll" in the plugin drawer opens the piano roll on the plugin's tab.
     document.querySelector('#plugDrawer .bank[data-for="plugNotes"]').addEventListener("click", e => {
@@ -6810,7 +6831,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
       if (!b || $("plugNotes").options[+b.dataset.i].value !== "roll") return;
       prTab = "Plug"; $("prDrawer").showModal(); drawPr(); prFocus();
     });
-    $("prClear").addEventListener("click", () => { const k = "prPart" + prTab; state[k] = ""; $(k).value = ""; markEdited(k); touched(); drawPr(); });
+    $("prClear").addEventListener("click", () => { const k = prKey(prTab); state[k] = ""; $(k).value = ""; markEdited(k); touched(); drawPr(); if (k === "bassRoll") drawBass(); });
   }
 
   // ---------- live notes from a MIDI keyboard, and recording them into the piano roll ----------
@@ -7213,6 +7234,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
   }
   function drawBass() {
     if (!$("bassOpen")) return;
+    if (prEd) drawPr(); // the piano roll's Bass tab (and its light) shows the same part
     $("bassOpen").querySelector(".led").classList.toggle("on", bassOn());
     document.querySelector('.strip[data-strip="bass"] .chhead .led')?.classList.toggle("on", bassOn());
     document.querySelectorAll(".bassdim").forEach(el => el.classList.toggle("dim", !bassOn()));
