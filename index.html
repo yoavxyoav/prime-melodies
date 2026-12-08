@@ -700,12 +700,32 @@ dialog::backdrop { background: rgba(5, 6, 8, 0.6); }
 #bfxDrawer .vevery .xygrid { width: min(100cqw - 20px, 100cqh - 80px); max-width: none; }
 #bfxDrawer .vevery .xygrid button { aspect-ratio: 1; }
 .vside .beattop { grid-template-columns: minmax(0, 1fr); }
-@media (max-width: 760px) { /* a phone: the cards stack, and the view scrolls */
-  .vbody.lay-side, .vbody.lay-top { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; }
-  .vbody.lay-cols, #bfxDrawer .vmainc .bpanel:not([hidden]) { grid-template-columns: minmax(0, 1fr); }
-  .stage > dialog.staged:not(.max) .dlg { overflow: auto; }
-  .vmainc { container-type: inline-size; overflow: visible; }
-  #padDrawer .vmainc > #padSurf, #morphDrawer .vmainc .morphring { width: 100%; }
+@media (max-width: 760px) { /* a phone: no fixed stage; the display keeps its own size, a view is as tall as its cards,
+  stacked one under the other, and the page scrolls */
+  .stage { display: block; min-height: 0; }
+  .stage > dialog.staged:not(.max) { position: static; inset: auto; height: auto; }
+  .stage > dialog.staged .dlg { height: auto; max-height: none; overflow: visible; grid-template-rows: auto; }
+  .vbody, .vbody.lay-side, .vbody.lay-top, .vbody.lay-cols { display: flex; flex-direction: column; gap: 9px; }
+  .vtop, .vtopc, .vside, .vcol { display: flex; flex-direction: column; gap: 9px; }
+  .vtop > .vcard { flex: none; }
+  .vmainc { container-type: normal; overflow: visible; }
+  .vmainc > *, .vside > .vcard, .vcol > .vcard, .vside > .vcard:last-child, .vcol > .vcard:last-child { flex: 0 0 auto !important; }
+  .bfxtabs.prtabs { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  #prDrawer .vmainc > #prScroll { height: 62dvh; max-height: none; }
+  #beatDrawer .vmainc > #beatGrid { grid-auto-rows: auto; }
+  #beatDrawer .vmainc #beatGrid .st, #beatDrawer .vmainc #beatGrid .dice { height: 30px; }
+  #bassDrawer .vmainc #bassGrid { max-height: none; grid-auto-rows: auto; }
+  #bassDrawer .vmainc #bassGrid .st { height: 30px; min-height: 0; }
+  #bassDrawer .vmainc .proll { --rh: 13px; }
+  #plugDrawer .vmainc > #plugDev:not(.full) { grid-template-rows: none; }
+  #bfxDrawer .vmainc .bpanel:not([hidden]) { display: flex; }
+  #bfxDrawer .vevery { container-type: normal; flex: none !important; }
+  #bassDrawer .vmainc #bassGrid { grid-template-columns: 3rem repeat(16, minmax(0, 1fr)); gap: 2px; }
+  #bassDrawer .vmainc #bassGrid > .h1, #bassDrawer .vmainc #bassGrid > .h2 { display: revert; }
+  #bfxDrawer .vevery .xygrid { width: 100%; }
+  #padDrawer .vmainc > #padSurf { width: 100%; }
+  #morphDrawer .vmainc .morphring { width: min(100%, 340px); }
+  .cproll { flex: none; height: 50dvh; }
 }
 .dlg { padding: 18px 22px 20px; display: grid; gap: 11px; max-height: calc(100dvh - 50px); overflow: auto; }
 .dlg-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
@@ -9386,7 +9406,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
   // even pixels); only a room too small for even one gets a fractional size.
   function plugFit() {
     const cv = $("plugScreen"), dev = $("plugDev");
-    if (!dev.classList.contains("full") && !dev.closest(".staged")) { cv.style.width = cv.style.height = ""; return; }
+    if (!dev.classList.contains("full") && (!dev.closest(".staged") || matchMedia("(max-width: 760px)").matches)) { cv.style.width = cv.style.height = ""; return; }
     const r = $("plugScr").getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
     const n = Math.floor(Math.min(r.width * dpr / 480, r.height * dpr / 320));
     const k = n >= 1 ? n / dpr : Math.min(r.width / 480, r.height / 320);
