@@ -276,7 +276,8 @@ dialog.drawer[open] { animation: slidein 0.18s ease-out; }
 .bassgrid .st.bar { box-shadow: inset 2px 0 0 rgba(255, 255, 255, 0.18), inset 0 -2px 0 rgba(0, 0, 0, 0.25); }
 .proll { display: grid; grid-template-columns: 2.6rem minmax(0, 1fr); border: 1px solid #08090B; border-radius: 6px; overflow: hidden; background: var(--scr-bg); user-select: none; -webkit-user-select: none; --rh: 13px; }
 .proll .pkeys { display: grid; grid-auto-rows: var(--rh); border-right: 1px solid #000; position: sticky; left: 0; z-index: 2; background: var(--scr-bg); }
-.proll { width: max(100%, calc(2.6rem + var(--gridMin, 0px))); }
+.proll { width: max(100%, calc(2.6rem + var(--gridW, 0px))); transition: width 0.2s ease; }
+.proll.pinching { transition: none; }
 .proll .pgrid.fine { background-image: repeating-linear-gradient(90deg, rgba(255, 203, 122, 0.2) 0 1px, transparent 1px calc(400% / var(--cols))),
   repeating-linear-gradient(90deg, rgba(255, 203, 122, 0.09) 0 1px, transparent 1px calc(100% / var(--cols))),
   repeating-linear-gradient(90deg, rgba(255, 203, 122, 0.035) 0 1px, transparent 1px calc(100% / (var(--cols) * var(--sub)))); }
@@ -291,7 +292,7 @@ dialog.drawer[open] { animation: slidein 0.18s ease-out; }
 .proll .prow.c { box-shadow: inset 0 -1px 0 rgba(255, 203, 122, 0.22); }
 .proll .pn { position: absolute; height: calc(var(--rh) - 2px); margin-top: 1px; border-radius: 3px; background: var(--scr-cyan); box-shadow: 0 0 6px rgba(0, 204, 204, 0.55), inset -2px 0 0 rgba(0, 0, 0, 0.35); pointer-events: none; }
 .proll .phead { position: absolute; top: 0; bottom: 0; width: calc(100% / var(--cols)); background: rgba(0, 204, 204, 0.2); pointer-events: none; display: none; }
-.bfxtabs.prtabs { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.bfxtabs.prtabs { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 .prtabs .hw { font-size: 0.62rem; padding: 5px 3px; }
 .prpanel { display: grid; gap: 6px; }
 .prrec.on { color: #FF4A3D; box-shadow: inset 0 0 0 1px #FF4A3D; }
@@ -655,6 +656,7 @@ dialog::backdrop { background: rgba(5, 6, 8, 0.6); }
 .vcol { display: flex; flex-direction: column; gap: 9px; min-height: 0; min-width: 0; }
 .vcol > .vcard:last-child { flex: 1 1 auto; }
 .vtop { display: flex; flex-wrap: wrap; gap: 9px; min-width: 0; }
+.vtopc { display: grid; gap: 9px; min-width: 0; align-items: stretch; }
 .vtop > .vcard { flex: 1 1 280px; }
 .vside { display: flex; flex-direction: column; gap: 9px; min-height: 0; min-width: 0; }
 .vside > .vcard:last-child { flex: 1 1 auto; } /* the column reaches the bottom */
@@ -681,14 +683,21 @@ dialog::backdrop { background: rgba(5, 6, 8, 0.6); }
 #plugDrawer #plugDev:not(.full) .ppad { aspect-ratio: auto; height: clamp(22px, 3.6dvh, 40px); }
 #plugDrawer .plugcatlist { max-height: 210px; overflow: auto; }
 #padDrawer .vmainc { align-items: center; justify-content: center; }
+#padDrawer .vtopc .vcard { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); align-items: start; column-gap: 18px; }
+#padDrawer .vtopc .vcard > .dlg-actions { align-self: end; }
+.cproll { flex: 1 1 0; min-height: 0; position: relative; background: var(--scr-bg); border: 1px solid #08090B; border-radius: 6px; overflow: hidden; }
+.cproll canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#cpDrawer .vmainc { padding: 6px; }
 #padDrawer .vmainc > #padSurf { width: min(100cqw, calc(100cqh - 30px)); max-width: none; aspect-ratio: 1; height: auto; }
 #morphDrawer .vmainc { align-items: center; justify-content: center; }
 #morphDrawer .vmainc .morphwrap { width: 100%; }
 #morphDrawer .vmainc .morphring { width: min(100cqw, calc(100cqh - 60px)); max-width: none; }
 #bfxDrawer .vmainc { padding: 0; background: none; border: 0; box-shadow: none; }
-#bfxDrawer .vmainc .bpanel:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 9px; flex: 1 1 0; min-height: 0; }
-#bfxDrawer .vcol:nth-child(2) .xygrid { max-width: none; grid-auto-rows: minmax(0, 1fr); }
-#bfxDrawer .vcol:nth-child(2) .xygrid button { aspect-ratio: 1; }
+#bfxDrawer .vmainc .bpanel:not([hidden]) { display: flex; flex-direction: column; gap: 9px; flex: 1 1 0; min-height: 0; }
+#bfxDrawer .vevery { flex: 1 1 0; container-type: size; justify-items: center; align-content: start; }
+#bfxDrawer .vevery > h3 { justify-self: stretch; }
+#bfxDrawer .vevery .xygrid { width: min(100cqw - 20px, 100cqh - 80px); max-width: none; }
+#bfxDrawer .vevery .xygrid button { aspect-ratio: 1; }
 .vside .beattop { grid-template-columns: minmax(0, 1fr); }
 @media (max-width: 760px) { /* a phone: the cards stack, and the view scrolls */
   .vbody.lay-side, .vbody.lay-top { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; }
@@ -1527,6 +1536,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
       </div>
       <p id="cpEnvNote" class="note-text"></p>
       <p class="note-text">Osc 3 keeps its own waveform, level and pan, and its PITCH knob still moves the whole line.</p>
+      <div class="cproll"><canvas id="cpRoll" aria-label="The melody and its counter line, as they play"></canvas></div>
     </div>
   </dialog>
   <dialog id="beatDrawer" class="drawer beatdrawer" aria-labelledby="beatTitle">
@@ -5120,7 +5130,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
       }
       if (changed) { showCurrent(current); draw(); }
     }
-    morphTick(); beatShow(); bassShow(); prShow(); midiCcTick();
+    morphTick(); beatShow(); bassShow(); prShow(); midiCcTick(); cpRollDraw();
     showMods();
     requestAnimationFrame(frame);
   }
@@ -5841,11 +5851,12 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
     { id: "beatDrawer", op: "beatOpen", layout: "side", main: [".beatpages", "#beatGrid", ".patctl"], sideW: "300px" },
     { id: "bassDrawer", op: "bassOpen", layout: "side", main: "beforeH3", sideW: "minmax(0, 0.85fr)" },
     { id: "plugDrawer", op: "plugOpen", layout: "side", main: ["#plugDev"], sideW: "minmax(0, 0.8fr)" },
+    // Beat manipulation: each tab's rules in three columns on top, its Every grid big underneath
     { id: "bfxDrawer", op: "bfxOpen", layout: "top", top: [[".bfxtabs"]], main: [".bpanel"], split: ".bpanel",
-      splitCols: h => (/^Every/.test(h) ? 1 : /^(Golden|Chance)/.test(h) ? 2 : 0) }, // the rules | the X/Y grid | golden ratio and chance
-    { id: "padDrawer", op: "padOpen", layout: "side", main: ["#padSurf", "#padNow"], sideW: "minmax(0, 0.9fr)" },
-    { id: "morphDrawer", op: "morphOpen", layout: "side", main: [".morphwrap"], sideW: "minmax(0, 1fr)" },
-    { id: "cpDrawer", op: "cpOpen", layout: "cols", colsOf: h => (/^(Where|Rhythm)/.test(h) ? 1 : /^Envelope/.test(h) ? 2 : 0) },
+      splitCols: h => (/^(How|Golden)/.test(h) ? 1 : /^Chance/.test(h) ? 2 : 0) },
+    { id: "padDrawer", op: "padOpen", layout: "top", main: ["#padSurf", "#padNow"], topCols: () => 0 },
+    { id: "morphDrawer", op: "morphOpen", layout: "top", main: [".morphwrap"], topCols: h => (/^Sounds/.test(h) ? 1 : /^Timing/.test(h) ? 2 : 0) },
+    { id: "cpDrawer", op: "cpOpen", layout: "top", main: [".cproll"], topCols: h => (/^(Where|Rhythm)/.test(h) ? 1 : /^Envelope/.test(h) ? 2 : 0) },
   ];
   const isHelp = c => c.matches("p.note-text:not([id]), .credit");
   // Cards from a run of blocks: a new card at each section heading (h3).
@@ -5860,6 +5871,12 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
     cards.forEach(k => { const h = k.querySelector(":scope > h3"); cols[colOf(h ? h.textContent.trim() : "")].appendChild(k); });
     return cols.filter(c => c.children.length);
   }
+  // A row of card columns, as wide as the view, above its main part.
+  function stageTopRow(cards, colOf) {
+    const row = document.createElement("div"), cols = stageColumns(cards, colOf);
+    row.className = "vtopc"; row.style.gridTemplateColumns = `repeat(${cols.length}, minmax(0, 1fr))`; row.append(...cols);
+    return row;
+  }
   function stageBuild(v, d) {
     const dlg = d.querySelector(".dlg"), head = dlg.querySelector(":scope > .dlg-head");
     let rest = [...dlg.children].filter(c => c !== head);
@@ -5871,7 +5888,11 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
     let main = [];
     if (v.main === "beforeH3") { const i = rest.findIndex(c => c.tagName === "H3"); main = rest.slice(0, i < 0 ? rest.length : i); rest = rest.slice(main.length); }
     else if (v.main) main = take(v.main);
-    if (v.split) main.forEach(box => { const inner = sort([...box.children]); box.replaceChildren(...(v.splitCols ? stageColumns(stageCards(inner), v.splitCols) : stageCards(inner))); });
+    if (v.split) main.forEach(box => {
+      const cards = stageCards(sort([...box.children])), every = cards.find(k => /^Every/.test((k.querySelector(":scope > h3") || {}).textContent || ""));
+      if (every) every.classList.add("vevery");
+      box.replaceChildren(stageTopRow(cards.filter(k => k !== every), v.splitCols), ...(every ? [every] : []));
+    });
     const body = document.createElement("div");
     body.className = `vbody lay-${v.layout}`;
     if (v.sideW) body.style.setProperty("--sideW", v.sideW);
@@ -5879,6 +5900,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
     if (top.length) { const t = document.createElement("div"); t.className = "vtop"; top.forEach(list => { const k = document.createElement("div"); k.className = "vcard"; k.append(...list); t.appendChild(k); }); body.appendChild(t); }
     if (main.length) { const m = document.createElement("div"); m.className = "vcard vmainc"; m.append(...main); body.appendChild(m); }
     const cards = stageCards(rest);
+    if (v.topCols) { body.insertBefore(stageTopRow(cards, v.topCols), body.firstChild); cards.length = 0; }
     if (v.layout === "side") { const sd = document.createElement("div"); sd.className = "vside"; sd.append(...cards); body.appendChild(sd); }
     else if (v.colsOf) body.append(...stageColumns(cards, v.colsOf));
     else body.append(...cards);
@@ -5928,6 +5950,46 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
     ["pr1", "pr2", "pr3", "prDrums", "prGm"].forEach(k => $(k).addEventListener("change", () => { if ($(k).value === "on") { prTab = k.slice(2); $("prOpen").click(); } }));
     $("plugNotes").addEventListener("change", () => { if ($("plugNotes").value === "roll") { prTab = "Plug"; $("prOpen").click(); } });
     ["bassMode", "bass3Notes"].forEach(k => $(k).addEventListener("change", () => { if ($(k).value === "roll" && !$("bassDrawer").open) $("bassOpen").click(); }));
+  }
+  // The counterpoint view's roll: the last steps' melody (filled) and counter line (outlined), drawn as they play.
+  let cpRollKey = null;
+  function cpRollDraw() {
+    const cv = $("cpRoll");
+    if (!cv || !$("cpDrawer").open) return;
+    const W = cv.clientWidth, H = cv.clientHeight, dpr = window.devicePixelRatio || 1;
+    if (!W || !H) return;
+    if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cpRollKey = null; }
+    const last = history[history.length - 1], key = `${history.length}:${last ? last.time : ""}:${state.cp}`;
+    if (key === cpRollKey) return;
+    cpRollKey = key;
+    const g = cv.getContext("2d"), cs = getComputedStyle(document.body), amber = cs.getPropertyValue("--scr-amber").trim() || "#FFB648", cyan = cs.getPropertyValue("--scr-cyan").trim() || "#00CCCC";
+    g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+    const left = 40, right = 10, top = 22, bottom = 8, pw = W - left - right, ph = H - top - bottom;
+    const cols = Math.max(16, Math.floor(pw / 26)), shown = history.slice(-cols), slot = pw / cols, off = cols - shown.length;
+    const pitch = n => n.semi + n.base;
+    let lo = Infinity, hi = -Infinity;
+    shown.forEach(st => [...st.notes, ...(st.cpLine || [])].forEach(n => { lo = Math.min(lo, pitch(n)); hi = Math.max(hi, pitch(n)); }));
+    if (!isFinite(lo)) { lo = 0; hi = 24; }
+    lo = 12 * Math.floor((lo - 1) / 12); hi = 12 * Math.ceil((hi + 2) / 12); if (hi - lo < 24) hi = lo + 24;
+    const rh = ph / (hi - lo), y = p => top + (hi - 1 - p) * rh;
+    g.font = "10px " + cs.getPropertyValue("--mono"); g.textBaseline = "middle"; g.textAlign = "right";
+    for (let p = lo; p < hi; p++) {
+      const pc = ((p % 12) + 12) % 12;
+      g.fillStyle = pc === 0 ? "rgba(255, 203, 122, 0.10)" : [1, 3, 6, 8, 10].includes(pc) ? "rgba(0, 0, 0, 0.22)" : "rgba(255, 203, 122, 0.035)";
+      g.fillRect(left, y(p) + 0.5, pw, Math.max(1, rh - 1));
+      if (pc === 0) { g.fillStyle = "rgba(255, 203, 122, 0.55)"; g.fillText(nameFor(p, 0), left - 6, y(p) + rh / 2); }
+    }
+    const h = Math.max(3, rh - 2);
+    shown.forEach((st, i) => {
+      const x = left + (off + i) * slot, age = shown.length - 1 - i;
+      g.globalAlpha = Math.max(0.3, 1 - age / cols) * (st.silent ? 0.25 : 1);
+      g.fillStyle = amber; g.shadowColor = amber; g.shadowBlur = age ? 3 : 10;
+      st.notes.forEach(n => { g.beginPath(); g.roundRect(x + 2, y(pitch(n)) + (rh - h) / 2, Math.max(4, slot - 4), h, 2); g.fill(); });
+      g.strokeStyle = cyan; g.shadowColor = cyan; g.lineWidth = 2;
+      (st.cpLine || []).forEach(n => { g.beginPath(); g.roundRect(x + 3, y(pitch(n)) + (rh - h) / 2 + 1, Math.max(3, slot * (n.hold || 1) - 6), h - 2, 2); g.stroke(); });
+    });
+    g.globalAlpha = 1; g.shadowBlur = 0; g.textAlign = "left"; g.textBaseline = "alphabetic"; g.font = "600 10px " + cs.getPropertyValue("--display");
+    g.fillStyle = amber; g.fillText("MELODY", left, 14); g.fillStyle = cyan; g.fillText(state.cp === "on" ? "COUNTER LINE (OSC 3)" : "COUNTER LINE: SWITCH COUNTERPOINT ON", left + 70, 14);
   }
   function wireDialogs() {
     $("savePreset").addEventListener("click", saveMem);
@@ -6337,9 +6399,10 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
   // opts: key (the setting that holds the part), cols() (its length in steps), rows, low() (its lowest note, in semitones
   // from middle C), mono (one note per step), preview(p) (sounds a note as it is drawn), grid() and setGrid(g) (how many
   // cells a step is cut into: 1, 2, 3, 4, 6 or 8; notes are drawn, moved and stretched a cell at a time).
-  // Pinching (a trackpad, or two fingers) zooms: in for a finer grid, out for a coarser one; straight grids go
-  // 1-2-4-8, triplet ones 3-6. A finer grid makes the roll wider, and it scrolls sideways.
-  const ROLL_FINER = { 1: 2, 2: 4, 4: 8, 3: 6 }, ROLL_COARSER = { 2: 1, 4: 2, 8: 4, 3: 1, 6: 3 }, ROLL_CELL = 14; // px: the narrowest cell
+  // Pinching (a trackpad, or two fingers) zooms smoothly: the roll widens or narrows with the fingers (and scrolls
+  // sideways), and the grid follows: as cells get wide enough it splits them finer, as they shrink it joins them.
+  // Straight grids go 1-2-4-8, triplet ones 1-3-6.
+  const ROLL_CELL = 14, ROLL_PINCH_CELL = 26; // px: the narrowest cell to draw in; the cell width at which a pinch splits finer
   function rollEditor(el, opts) {
     let drag = null;
     const key = () => (typeof opts.key === "function" ? opts.key() : opts.key);
@@ -6350,10 +6413,13 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
     // Outside a scroll box of its own, the roll gets one, for when a fine grid makes it wider than the page.
     if (!el.parentElement.classList.contains("prscroll")) { const w = document.createElement("div"); w.className = "rollx"; el.before(w); w.appendChild(el); }
     const scroller = () => el.parentElement;
+    let zoom = 1; // how many times its fitted width the roll is drawn
+    const fitW = () => Math.max(160, scroller().clientWidth - ((el.querySelector(".pkeys") || {}).offsetWidth || 42));
+    const widthFor = (z, g) => Math.max(fitW() * z, opts.cols() * g * ROLL_CELL);
     function draw() {
       const cols = opts.cols(), rows = nrows(), sc = SCALES[seqCfg(1).scale], low = opts.low(), g = sub(), T = cols * ROLL_T;
       el.style.setProperty("--cols", cols); el.style.setProperty("--rows", rows); el.style.setProperty("--sub", g);
-      el.style.setProperty("--gridMin", `${cols * g * ROLL_CELL}px`);
+      el.style.setProperty("--gridW", `${Math.round(widthFor(zoom, g))}px`);
       let keys = "", lanes = "";
       for (let r = rows - 1; r >= 0; r--) {
         const semi = low + r, pc = ((semi % 12) + 12) % 12, inScale = sc.includes(pc);
@@ -6381,17 +6447,20 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
     const noteAt = (list, c) => list.find(n => n.p === c.p && c.t >= n.s && c.t < n.s + n.l);
     // Puts the dragged note into the rest of the part; in a one-note-at-a-time part (the bass) it takes over its start.
     const place = d => { const rest = opts.mono ? d.others.filter(n => n.s !== d.note.s) : d.others; d.list = [...rest, d.note]; save(d.list); };
-    // Zooming: the grid one level finer or coarser, keeping the spot under the pointer where it was.
-    let pinch = 1;
+    // Zooming: the width follows the fingers, the spot under them stays put, and the grid changes when cells cross
+    // the width a pinch splits at.
+    let pinchIdle = 0;
     const zoomBy = (f, clientX) => {
       if (!opts.setGrid) return;
-      pinch *= f;
-      const g = sub(), to = pinch > 1.35 ? ROLL_FINER[g] : pinch < 0.74 ? ROLL_COARSER[g] : null;
-      if (pinch > 1.35 || pinch < 0.74) pinch = 1;
-      if (!to) return;
-      const sc = scroller(), r = sc.getBoundingClientRect(), x = clientX - r.left, w0 = el.scrollWidth, at = sc.scrollLeft + x;
-      opts.setGrid(to);
-      sc.scrollLeft = Math.max(0, at * el.scrollWidth / w0 - x);
+      const g = sub(), fam = g === 3 || g === 6 ? [1, 3, 6] : [1, 2, 4, 8], cols = opts.cols(), fw = fitW();
+      const w0 = widthFor(zoom, g), zMax = (cols * 8 * ROLL_PINCH_CELL * 1.25) / fw;
+      zoom = Math.max(1, Math.min(zMax, (w0 / fw) * f));
+      const w = fw * zoom, to = fam.filter(x => w / (cols * x) >= ROLL_PINCH_CELL).pop() || 1;
+      const sc = scroller(), r = sc.getBoundingClientRect(), x = clientX - r.left, at = sc.scrollLeft + x;
+      el.classList.add("pinching"); clearTimeout(pinchIdle); pinchIdle = setTimeout(() => el.classList.remove("pinching"), 160);
+      if (to !== g) opts.setGrid(to); // redraws at the new width
+      else el.style.setProperty("--gridW", `${Math.round(widthFor(zoom, g))}px`);
+      sc.scrollLeft = Math.max(0, at * widthFor(zoom, sub()) / w0 - x);
     };
     el.addEventListener("wheel", e => { if (!e.ctrlKey) return; e.preventDefault(); zoomBy(Math.exp(-e.deltaY / 120), e.clientX); }, { passive: false });
     let gs = 1; // Safari's own pinch events
