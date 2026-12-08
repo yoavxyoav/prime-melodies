@@ -836,6 +836,18 @@ body.simple .dlg .msg { color: var(--s-accent2); }
   .modules .seq { grid-column: 1 / -1; }
   .envrow { grid-template-columns: 1fr; }
   .envscreen { max-width: 260px; justify-self: center; width: 100%; }
+  /* The oscillator grid lays its eight strips out across a full row from 640px up, so it needs the whole row here. */
+  .modules .osc { grid-column: 1 / -1; }
+}
+/* Landscape phones and small tablets: with the oscillators on their own row, the amp envelopes take a full row too,
+   the two envelopes side by side as on wide desktop, instead of half a row next to an empty one. */
+@media (min-width: 641px) and (max-width: 900px) {
+  .modules .env { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 22px; align-content: start; }
+  .modules .env > h2 { grid-column: 1 / -1; }
+  .modules .env > div:nth-of-type(1) { grid-column: 1; grid-row: 2; }
+  .modules .env > div:nth-of-type(2) { grid-column: 1; grid-row: 3; }
+  .modules .env > div:nth-of-type(3) { grid-column: 2; grid-row: 2; }
+  .modules .env > div:nth-of-type(4) { grid-column: 2; grid-row: 3; }
 }
 /* ---------- phone: edge to edge, finger-sized controls, a play bar that stays at the bottom ---------- */
 .dock { display: none; }
@@ -1847,7 +1859,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
       <div id="skipStrip" class="skipstrip" aria-label="Which of the next 32 steps play"></div>
       <p id="skipStripNote" class="note-text"></p>
 
-      <div class="bank grid2" data-for="skipMode" data-label="A skipped step is"></div>
+      <div class="bank grid3" data-for="skipMode" data-label="A skipped step is"></div>
       <p id="skipModeNote" class="note-text"></p>
 
       <h3>Rhythm</h3>
@@ -1876,7 +1888,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
         <input id="skipProb" type="range" min="0" max="100" step="1" value="0"></label>
 
       <div hidden>
-        <select id="skipMode"><option value="silent" data-short="SILENT">Silent</option><option value="cut" data-short="CUT">Cut</option></select>
+        <select id="skipMode"><option value="silent" data-short="SILENT">Silent</option><option value="cut" data-short="CUT">Cut</option><option value="insert" data-short="INSERT">Insert</option></select>
         <select id="skipX"><option value="0" data-short="OFF">Off</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option></select>
 <select id="skipGold"><option value="off" data-short="OFF">Off</option><option value="38" data-short="38% OF STEPS">Golden, about 38% of steps</option><option value="62" data-short="62% OF STEPS">Golden, about 62% of steps</option></select>
         <select id="skipY"><option value="0" data-short="OFF">Off</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option></select>
@@ -4379,14 +4391,17 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
     return Math.floor(deg / len) * 12 + sc[((deg % len) + len) % len];
   }
   // Takes one sequencer's next step, applying its skip rules. Cut steps are dropped and the next one takes their place;
-  // silent steps come back marked silent. (64 cuts in a row count as silence, so "cut everything" can't hang.)
+  // silent steps come back marked silent. Insert puts a rest in front of the step and holds the step back for the next
+  // pull, so nothing in the series is lost. (64 cuts in a row count as silence, so "cut everything" can't hang.)
   function pullStep(s, which, counts) {
-    const c = seqCfg(which);
+    const c = seqCfg(which), hk = "h" + which;
     for (let guard = 0; guard < 64; guard++) {
-      const step = s.nextStep();
+      const step = counts[hk] || s.nextStep();
+      counts[hk] = null;
       if (!step) return null;
       const skip = skipNow(c, counts[which]++);
       if (skip && c.skipMode === "cut") continue;
+      if (skip && c.skipMode === "insert") { counts[hk] = step; return { ...step, silent: true, inserted: true }; }
       step.silent = skip;
       if (shiftNow(c, counts[which] - 1)) {
         const fk = "f" + which, k = shiftAmount(c, counts[fk] || 0);
@@ -8120,12 +8135,13 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
       const cells = Array.from({ length: 32 }, (_, k) => `<b class="${skipFixed(ci, k) ? "off" : ci.skipProb > 0 ? "maybe" : ""}"></b>`).join("");
       return `<div class="striprow${i === editSeq ? " cur" : ""}${idle ? " idle" : ""}"><span class="mini">Seq ${i}</span><div class="stripcells">${cells}</div></div>`;
     }).join("");
-    const cut = c.skipMode === "cut";
+    const cut = c.skipMode === "cut", ins = c.skipMode === "insert";
     $("skipStripNote").textContent = !skipActive(c) ? `Seq ${editSeq} plays every step.` :
-      `Lit steps play, empty ones are ${cut ? "cut" : "silent"}` + (c.skipProb > 0 ? `, striped ones are skipped ${c.skipProb}% of the time.` : ".");
+      `Lit steps play, ${ins ? "empty ones are rests put in front of the next note" : `empty ones are ${cut ? "cut" : "silent"}`}` + (c.skipProb > 0 ? `, striped ones are skipped ${c.skipProb}% of the time.` : ".");
     $("skipFor").textContent = editSeq === 2 && !two ? "Seq 2 is locked to seq 1: unlock the padlock to hear it"
       : two ? `Editing seq ${editSeq} (osc ${editSeq})` : "Seq 1 plays both oscillators";
     $("skipModeNote").textContent = cut ? "Cut: removed from the reel, the next step takes its place. No gaps, the melody shifts."
+      : ins ? "Insert: a rest goes in where the step was, and the step plays next. Nothing is lost, the melody arrives a step later."
       : "Silent: a gap where the step was. The rhythm changes, the melody stays.";
     $("skipPatGrid").innerHTML = [...pat].map((ch, k) =>
       `<button type="button" class="${ch === "x" ? "x" : ""}" data-k="${k}" aria-pressed="${ch === "x"}" title="Step ${k + 1}: ${ch === "x" ? "skipped" : "plays"}">${k + 1}</button>`).join("");
@@ -8474,7 +8490,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
     state.seq2 = seq2On() ? "off" : "on"; touched();
     markEdited("seq2");
     if (seq2On()) setEditSeq(2);
-    if (playing) stream2 = seq2On() ? makeStream(2) : null; else loadPreview();
+    if (playing) { stream2 = seq2On() ? makeStream(2) : null; stepCounts.h2 = null; } else loadPreview(); // a step Insert held from the old stream 2 doesn't carry over
     syncSeqUI();
   }
   // ---------- mod targets: each modulator can aim at several ----------
