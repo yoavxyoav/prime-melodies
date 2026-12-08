@@ -1,0 +1,17 @@
+{
+  "name": "prime-melodies-strudel",
+  "private": true,
+  "description": "Builds strudel.js, the Strudel live-coding engine bundled for the Strudel view",
+  "scripts": { "build": "esbuild entry.mjs --bundle --format=esm --minify --outfile=strudel.js --legal-comments=eof" },
+  "dependencies": {
+    "@strudel/codemirror": "1.4.0",
+    "@strudel/core": "1.3.0",
+    "@strudel/draw": "1.3.0",
+    "@strudel/mini": "1.3.0",
+    "@strudel/tonal": "1.3.0",
+    "@strudel/transpiler": "1.3.0",
+    "@strudel/webaudio": "1.4.0",
+    "@strudel/soundfonts": "1.4.0"
+  },
+  "devDependencies": { "esbuild": "0.24.0" }
+}
