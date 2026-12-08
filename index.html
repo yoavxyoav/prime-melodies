@@ -6625,9 +6625,18 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
     let zoom = 1; // how many times its fitted width the roll is drawn
     const fitW = () => Math.max(160, scroller().clientWidth - ((el.querySelector(".pkeys") || {}).offsetWidth || 42));
     const widthFor = (z, g) => Math.max(fitW() * z, opts.cols() * g * ROLL_CELL);
+    // In a scroll box of its own (the Piano roll view), a part with few rows (the drum kit, the bass) grows its rows to
+    // fill the box; the full keyboard keeps its rows and scrolls.
+    const fitRows = () => {
+      if (!el.parentElement.classList.contains("prscroll")) return;
+      const rows = nrows(), h = scroller().clientHeight - 2, rh = Math.min(56, Math.floor(h / rows));
+      el.style.setProperty("--rh", rows * 13 < h && rh > 13 ? `${rh}px` : "");
+    };
+    if (window.ResizeObserver) new ResizeObserver(fitRows).observe(scroller());
     function draw() {
       const cols = opts.cols(), rows = nrows(), sc = SCALES[seqCfg(1).scale], low = opts.low(), g = sub(), T = cols * ROLL_T;
       el.style.setProperty("--cols", cols); el.style.setProperty("--rows", rows); el.style.setProperty("--sub", g);
+      fitRows();
       el.style.setProperty("--gridW", `${Math.round(widthFor(zoom, g))}px`);
       let keys = "", lanes = "";
       for (let r = rows - 1; r >= 0; r--) {
