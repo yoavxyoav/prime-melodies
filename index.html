@@ -677,6 +677,18 @@ dialog::backdrop { background: rgba(5, 6, 8, 0.6); }
 #bassDrawer .vmainc #bassGrid { flex: 1 1 auto; max-height: 340px; grid-auto-rows: minmax(0, 1fr); align-items: stretch; }
 #bassDrawer .vmainc #bassGrid .st { height: auto; min-height: 22px; }
 #bassDrawer .vmainc #bassRollBox .rollx { flex: 1 1 auto; min-height: 0; }
+/* Strudel: a code terminal, the pattern's drawings behind the text */
+.strterm { position: relative; flex: 1 1 0; min-height: 300px; display: flex; flex-direction: column; background: #08090B; border: 1px solid var(--seam); border-radius: 6px; overflow: hidden; }
+.strcanvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; opacity: 0.6; }
+.streditor { position: relative; flex: 1 1 0; min-height: 0; overflow: auto; }
+.streditor .cm-editor { min-height: 100%; background: transparent !important; }
+.streditor .cm-gutters { background: transparent !important; }
+.streditor canvas { position: static; inset: auto; display: block; max-width: 100%; } /* the drawings under a line (._pianoroll()…): not the page-wide pinned canvas */
+.strstat { position: relative; margin: 0; padding: 5px 10px; font: 0.72rem var(--mono); color: var(--scr-cyan); background: rgba(0, 0, 0, 0.45); border-top: 1px solid var(--seam); }
+.strstat.err { color: #FF7A6B; }
+#strDrawer .dlg-head { flex-wrap: wrap; row-gap: 6px; }
+#strDrawer .dlg-head .dlg-actions { flex-wrap: wrap; justify-content: flex-end; min-width: 0; }
+.strterm { min-width: 0; }
 #bassDrawer .vmainc .proll { --rh: max(13px, calc((100cqh - 420px) / 25)); }
 #plugDrawer .vmainc > #plugDev:not(.full) { flex: 1 1 0; min-height: 0; grid-template-rows: auto auto minmax(0, 1fr) auto auto auto auto; border: 0; background: none; padding: 0; }
 #plugDrawer #plugDev:not(.full) .plugscr { place-items: center; overflow: hidden; min-height: 0; }
@@ -1179,6 +1191,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
           <button id="beatOpen" class="hw skipbtn" type="button"><span class="led"></span>Drum machine</button>
           <button id="prOpen" class="hw skipbtn" type="button"><span class="led"></span>Piano roll</button>
           <button id="plugOpen" class="hw skipbtn" type="button" title="Play a VIBE FM firmware on a channel of its own"><span class="led"></span>Plugin</button>
+          <button id="strOpen" class="hw skipbtn" type="button" title="Live-code patterns in Strudel, in time with the sequencer"><span class="led"></span>Strudel</button>
           <div class="tpose" role="group" aria-label="Transpose">
             <span class="mini">Transpose</span>
             <button type="button" class="hw" data-tp="-12" title="Down an octave">Oct −</button>
@@ -1771,6 +1784,23 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
         <select id="plugNotes"><option value="off" data-short="ITS OWN">Its own: the firmware's sequencer, keys and pads</option><option value="seq1" data-short="SEQ 1">Sequencer 1's melody, as MIDI notes</option><option value="seq2" data-short="SEQ 2">Sequencer 2's melody, as MIDI notes (seq 1's while seq 2 is locked to it)</option><option value="roll" data-short="PIANO ROLL">Its part in the Piano roll drawer (the Plugin tab)</option></select>
         <input id="plugVol" type="range" min="0" max="100" step="1" value="80"><input id="plugPan" type="range" min="-100" max="100" step="1" value="0"><input id="plugSend" type="range" min="0" max="100" step="1" value="0"><input id="plugFx2" type="range" min="0" max="100" step="1" value="0">
       </div>
+    </div>
+  </dialog>
+  <dialog id="strDrawer" class="drawer strdrawer" aria-labelledby="strTitle">
+    <div class="dlg">
+      <div class="dlg-head">
+        <h2 id="strTitle">Strudel</h2>
+        <div class="dlg-actions"><button id="strRandom" class="hw" type="button" title="Write a new pattern in the sequencer's key and scale">Random</button><button id="strRun" class="hw" type="button" title="Play the code with the sequencer (Ctrl+Enter, or Cmd+Enter on a Mac)">Run</button><button id="strStop" class="hw" type="button" title="Silence Strudel (Ctrl+. or Cmd+.)">Stop</button><button id="strMax" class="hw" type="button" aria-pressed="false" title="Fill the screen with the terminal">⤢ Full screen</button><button id="strClose" class="hw" type="button">Close</button></div>
+      </div>
+      <p class="note-text">Live-code patterns in <b>Strudel</b>'s language. <b>Run</b> (Ctrl+Enter, Cmd+Enter on a Mac) plays the code, and running it again changes it on the fly; <b>Stop</b> (Ctrl+.) silences it. <b>Random</b> writes a new pattern in the sequencer's key and scale.</p>
+      <p class="note-text">It keeps time with the sequencer: one cycle is four steps, its tempo is the TEMPO knob's (a setcps() in the code is overridden), and it starts, pauses and restarts with Play. A tempo LFO moves the sequencer but not Strudel. Its sound goes through the master volume and limiter. The <b>gm_</b> instruments (gm_piano, gm_violin…) are the General MIDI channel's own.</p>
+      <p class="note-text">Drawings: end a line with ._pianoroll(), ._punchcard(), ._scope() or ._spiral() to draw it under that line, or .pianoroll() to draw it behind the code. The code is kept in this browser.</p>
+      <div class="strterm">
+        <canvas id="strCanvas" class="strcanvas" aria-hidden="true"></canvas>
+        <div id="strEditor" class="streditor"></div>
+        <p id="strStat" class="strstat" aria-live="polite"></p>
+      </div>
+      <p class="note-text credit"><a href="https://strudel.cc" target="_blank" rel="noopener">Strudel</a> (AGPL-3.0-or-later, © Strudel contributors) is bundled unchanged in this site's <code>strudel/</code> folder, built from <code>strudel/entry.mjs</code>. Samples load from copies of their packs on GitHub, pinned to one version: <a href="https://github.com/tidalcycles/Dirt-Samples" target="_blank" rel="noopener">Dirt-Samples</a> and <a href="https://github.com/tidalcycles/uzu-drumkit" target="_blank" rel="noopener">uzu-drumkit</a> (TidalCycles), <a href="https://github.com/ritchse/tidal-drum-machines" target="_blank" rel="noopener">tidal-drum-machines</a>, the piano from <a href="https://github.com/felixroos/dough-samples" target="_blank" rel="noopener">dough-samples</a>, <a href="https://github.com/sgossner/VCSL" target="_blank" rel="noopener">VCSL</a> (CC0) and <a href="https://github.com/yaxu/mrid" target="_blank" rel="noopener">mridangam</a>. Its gm_ instruments play this site's <code>gm/</code> samples.</p>
     </div>
   </dialog>
   <dialog id="mixDrawer" class="drawer mixdrawer" aria-labelledby="mixTitle">
@@ -4548,7 +4578,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
       beatAt(nextTime, spb);
       if (!playStepAt(nextTime, spb)) { stop(); return; }
       bassAt(nextTime, spb); prAt(nextTime, spb); plugAt(nextTime, spb);
-      nextTime += spb;
+      nextTime += spb; strSteps++;
     }
   }
 
@@ -4687,6 +4717,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
     nextTime = ctx.currentTime + 0.06;
     timer = setInterval(schedule, 25);
     schedule();
+    strStart();
   }
   function stop() {
     clearInterval(timer); timer = null;
@@ -4696,14 +4727,14 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
     queue.length = 0;
     if (playing && sync.mode === "lead") sendMidi([0xFC]); // stop
     playing = false; scopeRun(false);
-    $("play").classList.remove("on"); $("playTxt").textContent = "Play"; b303Stop(); plugStop();
+    $("play").classList.remove("on"); $("playTxt").textContent = "Play"; b303Stop(); plugStop(); strHalt();
   }
   // Start over from the "Start at" value and play.
   function restart() {
     stop();
     stream = makeStream(1); stream2 = seq2On() ? makeStream(2) : null; stepCounts = { 1: 0, 2: 0 };
     morphPos = 0; morphLast = null; beatPos = 0; beatHalf = 0; beatMarks.length = 0; bassReset(); prPos = 0; prHalf = 0; prMarks.length = 0; plugPos = 0;
-    history.length = 0; preview = false; lastTermShown = null;
+    history.length = 0; preview = false; lastTermShown = null; strSteps = 0;
     play();
   }
 
@@ -5194,7 +5225,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
   // ---------- wiring: every control writes its value into state, then its side effect runs ----------
   function onSetting(k) {
     switch (k) {
-      case "tempo": drawEnvelope(); updateDelayTime(); d3Draw(); break;
+      case "tempo": drawEnvelope(); updateDelayTime(); d3Draw(); strTempo(); break;
       case "atk": case "dec": case "sus": case "rel":
       case "a2atk": case "a2dec": case "a2sus": case "a2rel": case "cpAtk": case "cpDec": case "cpSus": case "cpRel": drawEnvelope(); break;
       case "cpEnv": drawCp(); break;
@@ -6094,6 +6125,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
     { id: "beatDrawer", op: "beatOpen", layout: "side", main: [".beatpages", "#beatGrid", ".patctl"], sideW: "300px" },
     { id: "bassDrawer", op: "bassOpen", layout: "side", main: "beforeH3", sideW: "minmax(0, 0.85fr)" },
     { id: "plugDrawer", op: "plugOpen", layout: "side", main: ["#plugDev"], sideW: "minmax(0, 0.8fr)" },
+    { id: "strDrawer", op: "strOpen", layout: "top", main: [".strterm"], topCols: () => 0 },
     // Beat manipulation: each tab's rules in three columns on top, its Every grid big underneath
     { id: "bfxDrawer", op: "bfxOpen", layout: "top", top: [[".bfxtabs"]], main: [".bpanel"], split: ".bpanel",
       splitCols: h => (/^(How|Golden)/.test(h) ? 1 : /^Chance/.test(h) ? 2 : 0) },
@@ -9526,6 +9558,137 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
     drawPlug();
   }
 
+  // ---------- Strudel: live-coded patterns in a terminal of their own, on the sequencer's clock ----------
+  // Strudel (strudel.cc) loads the first time its view opens: strudel/strudel.js, built from strudel/entry.mjs.
+  // It plays through this page's AudioContext into the master bus, so it keeps time with the sequencer:
+  // one Strudel cycle is four steps, its tempo is the TEMPO knob's, and it starts, pauses and restarts with Play.
+  // Its samples come from copies of Strudel's sample packs on GitHub, pinned to one commit (strudel/samples/*.json).
+  const STR_KEY = "primeMelodies.strudel";
+  let str = null, strLoading = null, strOn = false, strSteps = 0, strRolls = 0, strRunId = 0; // strRunId: Stop cancels a Run still loading
+  const strCps = () => state.tempo / 60 / 4;
+  function strSay(msg, err) { const p = $("strStat"); if (p) { p.textContent = msg; p.classList.toggle("err", !!err); } }
+  const strLed = () => $("strOpen").querySelector(".led").classList.toggle("on", strOn);
+  function strSave() { if (str) try { localStorage.setItem(STR_KEY, str.code); } catch { /* not remembered */ } }
+  function strFit() {
+    const cv = $("strCanvas"), dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
+    if (W && H && (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr))) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+  }
+  function strLoad() {
+    if (strLoading) return strLoading;
+    ensureAudio();
+    strSay("Loading Strudel…");
+    let saved = null;
+    try { saved = localStorage.getItem(STR_KEY); } catch { /* storage blocked: start from a random pattern */ }
+    strFit();
+    strLoading = import("./strudel/strudel.js")
+      .then(m => m.createStrudel({
+        audioContext: ctx, output: master, root: $("strEditor"), canvas: $("strCanvas"),
+        sampleUrl: name => `strudel/samples/${name}.json`,
+        gmFiles: [...$("gmInst").options].map(o => o.value), gmUrl: file => `gm/${file}.json`, // gm_* plays the GM channel's own instruments
+        initialCode: saved || strRandomCode(),
+        onError: e => strSay(String((e && e.message) || e), true),
+      }))
+      .then(ed => {
+        str = ed;
+        ed.setFontSize(14); ed.setFontFamily(getComputedStyle(document.body).getPropertyValue("--mono").trim() || "monospace");
+        ed.evaluate = () => strRun(); // Ctrl+Enter and Ctrl+. in the editor go through Run and Stop here
+        ed.stop = () => strOff();
+        strSay("Ready. Run (Ctrl+Enter) plays the code with the sequencer; Random writes a new pattern.");
+        return ed;
+      })
+      .catch(e => { strLoading = null; strSay(`Strudel didn't load: ${e.message || e}`, true); throw e; });
+    return strLoading;
+  }
+  // Starts Strudel's clock lined up with the sequencer's: cycle c plays when the sequencer reaches step 4c.
+  function strStart() {
+    if (!str || !strOn || !playing || !timer) return;
+    const sch = str.repl.scheduler, spb = 60 / state.tempo;
+    if (sch.started) sch.stop();
+    sch.setCps(strCps());
+    // Strudel's first tick lands minLatency + latency after now: be wherever the sequencer is at that moment
+    const at = ctx.currentTime + sch.clock.minLatency + sch.latency;
+    sch.lastEnd = Math.max(0, (strSteps - (nextTime - at) / spb) / 4);
+    sch.start();
+  }
+  function strHalt() { if (str && str.repl.scheduler.started) str.repl.scheduler.stop(); }
+  function strTempo() { if (str) str.repl.scheduler.setCps(strCps()); }
+  async function strRun() {
+    const id = ++strRunId;
+    let ed;
+    try { ed = await strLoad(); } catch { return; }
+    if (id !== strRunId) return;
+    strSave();
+    ctx.resume();
+    const sch = ed.repl.scheduler;
+    if (/\bgm_/.test(ed.code)) { strSay("Loading General MIDI instruments…"); try { await ed.preloadGm(ed.code); } catch { /* onError has shown which */ } }
+    if (id !== strRunId) return;
+    await ed.repl.evaluate(ed.code, false);
+    if (ed.repl.state.evalError || id !== strRunId) return; // onError has shown an error
+    sch.setCps(strCps()); // the TEMPO knob wins over a setcps() in the code
+    ed.flash();
+    strOn = true; strLed();
+    strSay("Playing with the sequencer. Edit and Run again to change it on the fly; Stop silences it.");
+    if (!playing) play(); else if (!sch.started) strStart();
+  }
+  function strOff() {
+    strRunId++; strSave();
+    strOn = false; strLed(); strHalt();
+    if (str) strSay("Stopped. Run plays it again.");
+  }
+  // ---- Random: a fresh pattern in the sequencer's key and scale, built from parts that always run ----
+  const STR_NOTE = ["c", "c#", "d", "eb", "e", "f", "f#", "g", "ab", "a", "bb", "b"];
+  const STR_BANKS = ["RolandTR909", "RolandTR808", "RolandTR707", "LinnDrum", "AkaiMPC60", "EmuSP12", "AlesisHR16", ""];
+  const STR_BEATS = ["bd*4, [~ sd]*2, hh*8", "bd [~ bd] sd ~, hh*8", "bd*2 [~ bd] sd [~ bd], [~ hh]*4", "bd(3,8), [~ cp]*2, hh*8",
+    "bd(5,8,2), ~ sd ~ [sd sd], [hh oh]*4", "<bd*2 [bd bd]> sd, oh(3,8)", "bd ~ ~ bd ~ ~ bd ~, ~ sd, hh*16?"];
+  const STR_LEAD = ["sawtooth", "square", "triangle", "supersaw", "piano", "sine", "gm_epiano1", "gm_vibraphone", "gm_electric_guitar_clean", "gm_flute", "gm_lead_2_sawtooth"];
+  const STR_BASS = ["sawtooth", "square", "triangle", "supersaw"];
+  const STR_FX = [".lpf(sine.range(500, 2400).slow(8))", ".room(0.5)", ".delay(0.25)", ".jux(rev)", ".sometimes(x => x.add(note(12)))", ".pan(sine.slow(4))", ".degradeBy(0.2)", ".lpq(6)"];
+  const STR_VIS = ["._pianoroll()", "._punchcard()", "._scope()", "._spiral()"];
+  function strRandomCode() {
+    const pick = a => a[Math.floor(Math.random() * a.length)];
+    const sc = SCALES[state.scale] || SCALES.major, root = ((state.transpose % 12) + 12) % 12;
+    const label = (SCALE_GROUPS.flatMap(([, l]) => l).find(e => e[0] === state.scale) || [, , state.scale])[2];
+    const name = (deg, oct) => { const d = ((deg % sc.length) + sc.length) % sc.length, o = oct + Math.floor(deg / sc.length), s = root + sc[d]; return STR_NOTE[s % 12] + (o + Math.floor(s / 12)); };
+    // the melody: a walk over the scale, with rests and the odd pair of notes in one step
+    let deg = Math.floor(Math.random() * sc.length);
+    const steps = [], len = pick([6, 8, 8, 12]);
+    for (let i = 0; i < len; i++) {
+      if (i && Math.random() < 0.18) { steps.push("~"); continue; }
+      deg = Math.max(-2, Math.min(sc.length + 4, deg + pick([-2, -1, -1, 1, 1, 2, 3, 0])));
+      steps.push(Math.random() < 0.15 ? `[${name(deg, 4)} ${name(deg + pick([1, 2, -1]), 4)}]` : name(deg, 4));
+    }
+    const bass = [0, pick([3, 4, 5]), pick([1, 2, 5]), pick([3, 4])].map(d => name(d, 2)).join(" ");
+    const fx = [...STR_FX].sort(() => Math.random() - 0.5).slice(0, 2).join("");
+    const bank = pick(STR_BANKS);
+    strRolls++;
+    return [
+      `// Random ${strRolls} · ${STR_NOTE[root].toUpperCase()} ${label} · a cycle is 4 steps, at the TEMPO knob's speed`,
+      `$: s("${pick(STR_BEATS)}")${bank ? `.bank("${bank}")` : ""}.gain(0.9)`,
+      `$: note("${steps.join(" ")}")${Math.random() < 0.4 ? ".slow(2)" : ""}.s("${pick(STR_LEAD)}")${fx}.gain(0.7)${pick(STR_VIS)}`,
+      `$: note("<${bass}>").s("${pick(STR_BASS)}").lpf(${pick([400, 600, 900])}).gain(0.8)`,
+      "",
+    ].join("\n");
+  }
+  async function strRandom() {
+    let ed;
+    try { ed = await strLoad(); } catch { return; }
+    ed.setCode(strRandomCode());
+    if (strOn) strRun(); else { strSave(); strSay("New pattern written. Run plays it."); }
+  }
+  function initStrudel() {
+    const dlg = $("strDrawer");
+    $("strOpen").addEventListener("click", () => { dlg.showModal(); strFit(); strLoad().catch(() => {}); });
+    $("strClose").addEventListener("click", () => dlg.close());
+    $("strMax").addEventListener("click", () => drawerFull(dlg, $("strMax"), !dlg.classList.contains("max")));
+    dlg.addEventListener("close", () => { strSave(); drawerFull(dlg, $("strMax"), false); });
+    window.addEventListener("pagehide", strSave);
+    $("strRun").addEventListener("click", strRun);
+    $("strStop").addEventListener("click", strOff);
+    $("strRandom").addEventListener("click", strRandom);
+    ["keyup", "input", "paste", "cut", "focusout"].forEach(ev => $("strEditor").addEventListener(ev, strSave)); // the editor's own change events aren't exposed
+    if (window.ResizeObserver) new ResizeObserver(strFit).observe($("strCanvas"));
+  }
+
   // ---------- mixer: every channel's fader, pan and sends side by side, each with a meter in dB ----------
   // The faders write the same settings as the panel's VOL knobs; the meters read a tap on each channel (after its level,
   // before its pan and the master volume) and the master's output.
@@ -9649,7 +9812,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
   buildControls();
   initKnobs(); initSteppers(); initBanks(); initOutputs();
   $("oeisList").innerHTML = Object.values(OEIS).map(q => `<li><a href="https://oeis.org/${q.a}" target="_blank" rel="noopener">${q.a}</a> <b>${q.label}:</b> ${q.info}</li>`).join("");
-  initStage(); wireSettings(); wireDialogs(); initFormula(); initText(); initTranspose(); initSettings(); initSeq(); initTargets(); ["skip", "shift", "sway"].forEach(initXY); initSkip(); initShift(); initSway(); initCp(); initFilt(); initMorph(); initPad(); initBeat(); initBass(); initPr(); initPlug(); initMix(); initMixer(); initFxTabs(); initUndo(); initDock(); initView();
+  initStage(); wireSettings(); wireDialogs(); initFormula(); initText(); initTranspose(); initSettings(); initSeq(); initTargets(); ["skip", "shift", "sway"].forEach(initXY); initSkip(); initShift(); initSway(); initCp(); initFilt(); initMorph(); initPad(); initBeat(); initBass(); initPr(); initPlug(); initStrudel(); initMix(); initMixer(); initFxTabs(); initUndo(); initDock(); initView();
   initMemory();
   buildKeyboard();
   updateHint();
