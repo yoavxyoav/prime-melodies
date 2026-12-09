@@ -1794,7 +1794,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
         <div class="dlg-actions"><div class="knobs tiny strmix"><div class="knob" data-for="strVol" data-label="VOL"></div><div class="knob" data-for="strPan" data-label="PAN"></div><div class="knob" data-for="strSend" data-label="FX 1"></div><div class="knob" data-for="strFx2" data-label="FX 2"></div></div><button id="strRandom" class="hw" type="button" title="Write a new pattern in the sequencer's key and scale">Random</button><button id="strRun" class="hw" type="button" title="Play the code with the sequencer (Ctrl+Enter, or Cmd+Enter on a Mac)">Run</button><button id="strStop" class="hw" type="button" title="Silence Strudel (Ctrl+. or Cmd+.)">Stop</button><button id="strMax" class="hw" type="button" aria-pressed="false" title="Fill the screen with the terminal">⤢ Full screen</button><button id="strClose" class="hw" type="button">Close</button></div>
       </div>
       <p class="note-text">Live-code patterns in <b>Strudel</b>'s language. <b>Run</b> (Ctrl+Enter, Cmd+Enter on a Mac) plays the code, and running it again changes it on the fly; <b>Stop</b> (Ctrl+.) silences it. <b>Random</b> writes a new pattern in the sequencer's key and scale.</p>
-      <p class="note-text">It keeps time with the sequencer: one cycle is four steps, its tempo is the TEMPO knob's (a setcps() in the code is overridden), and it starts, pauses and restarts with Play. A tempo LFO moves the sequencer but not Strudel. Its channel has its own level, pan and FX 1 / FX 2 sends (the small knobs on top, and a strip in the mixer). A patch saves the code too. The <b>gm_</b> instruments (gm_piano, gm_violin…) are the General MIDI channel's own.</p>
+      <p class="note-text">It keeps time with the sequencer: one cycle is four steps, its tempo is the TEMPO knob's (a setcps() in the code is overridden), and it starts, pauses and restarts with Play. A tempo LFO moves the sequencer but not Strudel. Its channel has its own level, pan and FX 1 / FX 2 sends (the small knobs on top, and a strip in the mixer). A patch saves the code, whether it runs, and its mix and sends. The <b>gm_</b> instruments (gm_piano, gm_violin…) are the General MIDI channel's own.</p>
       <p class="note-text">Drawings: end a line with ._pianoroll(), ._punchcard(), ._scope() or ._spiral() to draw it under that line, or .pianoroll() to draw it behind the code. The code is kept in this browser.</p>
       <div class="strterm">
         <canvas id="strCanvas" class="strcanvas" aria-hidden="true"></canvas>
@@ -2417,7 +2417,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
   // The plugin slot (a VIBE FM firmware): on or off, whether sequencer 1 plays it, and its mix.
   Object.assign(state, { plugOn: "off", plugNotes: "seq1", plugVol: 80, plugPan: 0, plugSend: 0, plugFx2: 0 });
   // Strudel: its mix, and its code (saved with a patch; a patch without code leaves the terminal as it is).
-  Object.assign(state, { strVol: 80, strPan: 0, strSend: 0, strFx2: 0, strCode: "" });
+  Object.assign(state, { strVol: 80, strPan: 0, strSend: 0, strFx2: 0, strCode: "", strPlay: "off" }); // strPlay: whether it runs
   // Skip beat: which steps to drop, and whether a dropped step leaves a gap (silent) or is cut from the reel.
   // Each sequencer has its own. skipPat is the tappable rhythm: one character per step, "x" skips, "." plays.
   Object.assign(state, { skipMode: "silent", skipProb: 0, skipPat: "........", skipX: 0, skipY: 0, skipGold: "off" });
@@ -9611,11 +9611,17 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
   const strLed = () => $("strOpen").querySelector(".led").classList.toggle("on", strOn);
   function strSave() { if (!str) return; state.strCode = str.code; try { localStorage.setItem(STR_KEY, str.code); } catch { /* not remembered */ } }
   // A patch brought its own code: put it in the terminal, and play it if Strudel is playing.
+  // A patch (or undo) set Strudel's code and whether it runs: follow it. A patch without code keeps the terminal's.
   function strFromState() {
-    if (!state.strCode || !str || state.strCode === str.code) return;
-    str.setCode(state.strCode);
-    try { localStorage.setItem(STR_KEY, state.strCode); } catch { /* not remembered */ }
-    if (strOn) strRun();
+    const want = state.strPlay === "on";
+    if (!str) { if (want) strRun(false); return; } // loads with the patch's code
+    const fresh = !!state.strCode && state.strCode !== str.code;
+    if (fresh) {
+      str.setCode(state.strCode);
+      try { localStorage.setItem(STR_KEY, state.strCode); } catch { /* not remembered */ }
+    }
+    if (want && (fresh || !strOn)) strRun(false);
+    else if (!want && strOn) strOff();
   }
   function strFit() {
     const cv = $("strCanvas"), dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
@@ -9661,7 +9667,8 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
   }
   function strHalt() { if (str && str.repl.scheduler.started) str.repl.scheduler.stop(); }
   function strTempo() { if (str) str.repl.scheduler.setCps(strCps()); }
-  async function strRun() {
+  // start: also start the sequencer if it's stopped (Run does; a patch arming Strudel doesn't, like any generator).
+  async function strRun(start = true) {
     const id = ++strRunId;
     let ed;
     try { ed = await strLoad(); } catch { return; }
@@ -9675,13 +9682,13 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
     if (ed.repl.state.evalError || id !== strRunId) return; // onError has shown an error
     sch.setCps(strCps()); // the TEMPO knob wins over a setcps() in the code
     ed.flash();
-    strOn = true; strLed();
-    strSay("Playing with the sequencer. Edit and Run again to change it on the fly; Stop silences it.");
-    if (!playing) play(); else if (!sch.started) strStart();
+    strOn = true; state.strPlay = "on"; strLed();
+    strSay(playing || start ? "Playing with the sequencer. Edit and Run again to change it on the fly; Stop silences it." : "On: it plays when the sequencer does.");
+    if (!playing) { if (start) play(); } else if (!sch.started) strStart();
   }
   function strOff() {
     strRunId++; strSave();
-    strOn = false; strLed(); strHalt();
+    strOn = false; state.strPlay = "off"; strLed(); strHalt();
     if (str) strSay("Stopped. Run plays it again.");
   }
   // ---- Random: a fresh pattern in the sequencer's key and scale, built from parts that always run ----
