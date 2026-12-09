@@ -688,6 +688,13 @@ dialog::backdrop { background: rgba(5, 6, 8, 0.6); }
 .strstat { position: relative; margin: 0; padding: 5px 10px; font: 0.72rem var(--mono); color: var(--scr-cyan); background: rgba(0, 0, 0, 0.45); border-top: 1px solid var(--seam); }
 .strstat.err { color: #FF7A6B; }
 #strDrawer .dlg-head { flex-wrap: wrap; row-gap: 6px; }
+.strprefs { position: absolute; top: 8px; right: 8px; z-index: 5; width: min(420px, calc(100% - 16px)); display: grid; gap: 10px; padding: 12px; background: var(--module); border: 1px solid rgba(255, 182, 72, 0.45); border-radius: 8px; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55); }
+.strprefs[hidden] { display: none; }
+.strsel { display: grid; grid-template-columns: 4.5rem 1fr; align-items: center; gap: 8px; }
+.strsel select { font: 0.78rem var(--mono); background: #08090B; color: var(--scr-amber); border: 1px solid var(--seam); border-radius: 5px; padding: 4px 6px; }
+.strtoggles { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 6px; }
+.strtoggles .hw { font-size: 0.62rem; padding: 6px 8px; justify-content: flex-start; }
+.strterm.themed { background: var(--background); }
 /* Strudel's docs (Ctrl+hover) and autocomplete popups, framed like the rest of the panel */
 .streditor .cm-tooltip { background: var(--module) !important; color: var(--silk, #E6E6E6) !important; border: 1px solid rgba(255, 182, 72, 0.45) !important; border-radius: 8px; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55); overflow: hidden; font: 0.8rem/1.45 var(--mono); }
 .streditor .cm-tooltip-hover, .streditor .cm-completionInfo { max-width: min(520px, 80vw); max-height: min(55vh, 420px); overflow: auto !important; }
@@ -1806,13 +1813,31 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
     <div class="dlg">
       <div class="dlg-head">
         <h2 id="strTitle">Strudel</h2>
-        <div class="dlg-actions"><div class="knobs tiny strmix"><div class="knob" data-for="strVol" data-label="VOL"></div><div class="knob" data-for="strPan" data-label="PAN"></div><div class="knob" data-for="strSend" data-label="FX 1"></div><div class="knob" data-for="strFx2" data-label="FX 2"></div></div><button id="strComplete" class="hw" type="button" aria-pressed="false" title="Suggest Strudel's functions as you type"><span class="led"></span>Autocomplete</button><button id="strDocs" class="hw" type="button" aria-pressed="false" title="Hold Ctrl and rest the pointer on a function to see its documentation"><span class="led"></span>Docs</button><button id="strSmaller" class="hw" type="button" title="Smaller code text" aria-label="Smaller code text">−</button><button id="strBigger" class="hw" type="button" title="Bigger code text" aria-label="Bigger code text">+</button><button id="strUndo" class="hw" type="button" title="Undo in the code (⌘Z / Ctrl+Z while typing)">Undo</button><button id="strRedo" class="hw" type="button" title="Redo in the code (⇧⌘Z / Ctrl+Shift+Z while typing)">Redo</button><button id="strRandom" class="hw" type="button" title="Write a new pattern in the sequencer's key and scale">Random</button><button id="strRun" class="hw" type="button" title="Play the code with the sequencer (Ctrl+Enter, or Cmd+Enter on a Mac)">Run</button><button id="strStop" class="hw" type="button" title="Silence Strudel (Ctrl+. or Cmd+.)">Stop</button><button id="strMax" class="hw" type="button" aria-pressed="false" title="Fill the screen with the terminal">⤢ Full screen</button><button id="strClose" class="hw" type="button">Close</button></div>
+        <div class="dlg-actions"><div class="knobs tiny strmix"><div class="knob" data-for="strVol" data-label="VOL"></div><div class="knob" data-for="strPan" data-label="PAN"></div><div class="knob" data-for="strSend" data-label="FX 1"></div><div class="knob" data-for="strFx2" data-label="FX 2"></div></div><button id="strEdit" class="hw" type="button" aria-expanded="false" title="Editor settings: key mode, colour theme, line wrapping and more">Editor ▾</button><button id="strComplete" class="hw" type="button" aria-pressed="false" title="Suggest Strudel's functions as you type"><span class="led"></span>Autocomplete</button><button id="strDocs" class="hw" type="button" aria-pressed="false" title="Hold Ctrl and rest the pointer on a function to see its documentation"><span class="led"></span>Docs</button><button id="strSmaller" class="hw" type="button" title="Smaller code text" aria-label="Smaller code text">−</button><button id="strBigger" class="hw" type="button" title="Bigger code text" aria-label="Bigger code text">+</button><button id="strUndo" class="hw" type="button" title="Undo in the code (⌘Z / Ctrl+Z while typing)">Undo</button><button id="strRedo" class="hw" type="button" title="Redo in the code (⇧⌘Z / Ctrl+Shift+Z while typing)">Redo</button><button id="strRandom" class="hw" type="button" title="Write a new pattern in the sequencer's key and scale">Random</button><button id="strRun" class="hw" type="button" title="Play the code with the sequencer (Ctrl+Enter, or Cmd+Enter on a Mac)">Run</button><button id="strStop" class="hw" type="button" title="Silence Strudel (Ctrl+. or Cmd+.)">Stop</button><button id="strMax" class="hw" type="button" aria-pressed="false" title="Fill the screen with the terminal">⤢ Full screen</button><button id="strClose" class="hw" type="button">Close</button></div>
       </div>
       <p class="note-text">Live-code patterns in <b>Strudel</b>'s language. <b>Undo</b> and <b>Redo</b> (Ctrl+Z or Cmd+Z, and with Shift to redo, while typing) step through the code's edits, Random included. <b>Run</b> (Ctrl+Enter, or Cmd+Enter on a Mac) plays the code, and running it again changes it on the fly; <b>Stop</b> (Ctrl+. or Cmd+.) silences it. <b>Random</b> writes a new pattern in the sequencer's key and scale. <b>−</b> and <b>+</b> make the code's text smaller and bigger. <b>Autocomplete</b> suggests Strudel's functions as you type; with <b>Docs</b> on, hold Ctrl and rest the pointer on a function to see its documentation.</p>
       <p class="note-text">It keeps time with the sequencer: one cycle is four steps, its tempo is the TEMPO knob's (a setcps() in the code is overridden), and it starts, pauses and restarts with Play. A tempo LFO moves the sequencer but not Strudel. Its channel has its own level, pan and FX 1 / FX 2 sends (the small knobs on top, and a strip in the mixer). A patch saves the code, whether it runs, and its mix and sends. The <b>gm_</b> instruments (gm_piano, gm_violin…) are the General MIDI channel's own.</p>
+      <p class="note-text"><b>Shortcuts in the code.</b> Run: Ctrl+Enter or Alt+Enter (Cmd+Enter on a Mac). Stop: Ctrl+. or Alt+. (Cmd+. on a Mac). Undo: Cmd/Ctrl+Z; redo: Shift+Cmd/Ctrl+Z or Cmd/Ctrl+Y. Next / previous pattern ($:): Alt+W / Alt+Q. Comment a line: Cmd/Ctrl+/. Move a line up or down: Alt+↑ / Alt+↓; copy it: Shift+Alt+↑ / ↓. Delete a line: Shift+Cmd/Ctrl+K. Indent less / more: Cmd/Ctrl+[ / ]. Select the line: Alt+L. Select all: Cmd/Ctrl+A. Box selection: Alt+drag. With Autocomplete on: Ctrl+Space shows suggestions, ↑ / ↓ pick, Enter takes one, Esc closes. With Docs on: hold Ctrl and rest the pointer on a function. With Multi-cursor on (Editor menu): Cmd/Ctrl+click adds a cursor. In Vim keys: :w runs and :q stops.</p>
+      <p class="note-text"><b>Shortcuts outside the code.</b> Space: play / pause. Cmd/Ctrl+Z: undo the last change to the synth; Shift+Cmd/Ctrl+Z or Ctrl+Y: redo. Esc: back to the sequencer's display.</p>
+      <p class="note-text"><b>Sliders:</b> put slider(800, 100, 4000) where a number goes, and Run, to get a slider in the code that changes the sound as you drag it. <b>Editor ▾</b> sets the key mode (Vim, Emacs, VS Code), the colour theme and the editor's switches.</p>
       <p class="note-text">Drawings: end a line with ._pianoroll(), ._punchcard(), ._scope() or ._spiral() to draw it under that line, or .pianoroll() to draw it behind the code. The code is kept in this browser.</p>
       <div class="strterm">
         <canvas id="strCanvas" class="strcanvas" aria-hidden="true"></canvas>
+        <div id="strPrefs" class="strprefs" hidden>
+          <label class="strsel"><span class="mini">Keys</span><select id="strKeys"><option value="codemirror">Standard</option><option value="vim">Vim</option><option value="emacs">Emacs</option><option value="vscode">VS Code</option></select></label>
+          <label class="strsel"><span class="mini">Theme</span><select id="strTheme"><option value="strudelTheme">strudelTheme</option></select></label>
+          <div class="strtoggles">
+            <button type="button" class="hw" data-opt="isLineWrappingEnabled"><span class="led"></span>Wrap lines</button>
+            <button type="button" class="hw" data-opt="isLineNumbersDisplayed"><span class="led"></span>Line numbers</button>
+            <button type="button" class="hw" data-opt="isBracketMatchingEnabled"><span class="led"></span>Match brackets</button>
+            <button type="button" class="hw" data-opt="isBracketClosingEnabled"><span class="led"></span>Close brackets</button>
+            <button type="button" class="hw" data-opt="isActiveLineHighlighted"><span class="led"></span>Highlight line</button>
+            <button type="button" class="hw" data-opt="isPatternHighlightingEnabled"><span class="led"></span>Light playing notes</button>
+            <button type="button" class="hw" data-opt="isFlashEnabled"><span class="led"></span>Flash on Run</button>
+            <button type="button" class="hw" data-opt="isMultiCursorEnabled"><span class="led"></span>Multi-cursor</button>
+            <button type="button" class="hw" data-opt="isTabIndentationEnabled"><span class="led"></span>Tab indents</button>
+          </div>
+        </div>
         <div id="strEditor" class="streditor"></div>
         <p id="strStat" class="strstat" aria-live="polite"></p>
       </div>
@@ -9665,6 +9690,26 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
       if (str) str.reconfigureExtension(STR_ASSIST[w][1], on);
     });
   }
+  // The Editor menu: Strudel's own editor settings (key mode, theme, and switches), kept in this browser.
+  // The defaults are Strudel's.
+  const STR_EDIT_KEY = "primeMelodies.strudelEditor";
+  const STR_EDIT_DEF = { keybindings: "codemirror", theme: "strudelTheme", isLineWrappingEnabled: false, isLineNumbersDisplayed: true,
+    isBracketMatchingEnabled: false, isBracketClosingEnabled: true, isActiveLineHighlighted: false, isPatternHighlightingEnabled: true,
+    isFlashEnabled: true, isMultiCursorEnabled: false, isTabIndentationEnabled: false };
+  function strEditPrefs() { let v = {}; try { v = JSON.parse(localStorage.getItem(STR_EDIT_KEY) || "{}") || {}; } catch { /* defaults */ } return { ...STR_EDIT_DEF, ...v }; }
+  function strEditSet(k, v) {
+    const all = { ...strEditPrefs(), [k]: v };
+    try { localStorage.setItem(STR_EDIT_KEY, JSON.stringify(all)); } catch { /* not remembered */ }
+    strEditApply([k]);
+  }
+  function strEditApply(keys = Object.keys(STR_EDIT_DEF)) {
+    const v = strEditPrefs();
+    $("strKeys").value = v.keybindings;
+    if ([...$("strTheme").options].some(o => o.value === v.theme)) $("strTheme").value = v.theme;
+    document.querySelectorAll("#strPrefs [data-opt]").forEach(b => { const on = !!v[b.dataset.opt]; b.setAttribute("aria-pressed", String(on)); b.querySelector(".led").classList.toggle("on", on); });
+    document.querySelector(".strterm").classList.toggle("themed", v.theme !== "strudelTheme");
+    if (str) keys.forEach(k => { try { str.reconfigureExtension(k, v[k]); } catch (e) { strSay(`Editor setting ${k}: ${e.message || e}`, true); } });
+  }
   function strFit() {
     const cv = $("strCanvas"), dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
     if (W && H && (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr))) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
@@ -9676,8 +9721,9 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
     let saved = null;
     try { saved = localStorage.getItem(STR_KEY); } catch { /* storage blocked: start from a random pattern */ }
     strFit();
+    let m = null;
     strLoading = import("./strudel/strudel.js")
-      .then(m => m.createStrudel({
+      .then(mod => (m = mod).createStrudel({
         audioContext: ctx, output: strBus, root: $("strEditor"), canvas: $("strCanvas"),
         sampleUrl: name => `strudel/samples/${name}.json`,
         gmFiles: [...$("gmInst").options].map(o => o.value), gmUrl: file => `gm/${file}.json`, // gm_* plays the GM channel's own instruments
@@ -9686,6 +9732,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
       }))
       .then(ed => {
         str = ed; strAssistApply();
+        $("strTheme").replaceChildren(...m.strudelThemes.map(t => new Option(t, t))); strEditApply();
         ed.setFontSize(strFont()); ed.setFontFamily(getComputedStyle(document.body).getPropertyValue("--mono").trim() || "monospace");
         ed.evaluate = () => strRun(); // Ctrl+Enter and Ctrl+. in the editor go through Run and Stop here
         ed.stop = () => strOff();
@@ -9784,6 +9831,14 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
     $("strStop").addEventListener("click", strOff);
     $("strRandom").addEventListener("click", strRandom);
     $("strSmaller").addEventListener("click", () => strZoom(-2));
+    // the Editor menu
+    const prefs = $("strPrefs"), showPrefs = on => { prefs.hidden = !on; $("strEdit").setAttribute("aria-expanded", String(on)); };
+    $("strEdit").addEventListener("click", e => { e.stopPropagation(); showPrefs(prefs.hidden); });
+    document.addEventListener("click", e => { if (!prefs.hidden && !prefs.contains(e.target) && e.target !== $("strEdit")) showPrefs(false); });
+    $("strKeys").addEventListener("change", () => strEditSet("keybindings", $("strKeys").value));
+    $("strTheme").addEventListener("change", () => strEditSet("theme", $("strTheme").value));
+    prefs.querySelectorAll("[data-opt]").forEach(b => b.addEventListener("click", () => strEditSet(b.dataset.opt, !strEditPrefs()[b.dataset.opt])));
+    strEditApply();
     Object.keys(STR_ASSIST).forEach(w => $("str" + w).addEventListener("click", () => {
       try { localStorage.setItem(STR_ASSIST[w][0], strAssistOn(w) ? "0" : "1"); } catch { /* not remembered */ }
       strAssistApply(); if (str) str.editor.focus();
