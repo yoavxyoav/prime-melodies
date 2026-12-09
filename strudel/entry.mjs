@@ -18,6 +18,7 @@ import {
 } from '@strudel/webaudio';
 import { StrudelMirror } from '@strudel/codemirror';
 import gmPresets from '@strudel/soundfonts/gm.mjs';
+import { undo, redo, isolateHistory } from '@codemirror/commands';
 
 const SAMPLE_MAPS = ['Dirt-Samples', 'tidal-drum-machines', 'piano', 'vcsl', 'mridangam', 'uzu-drumkit'];
 
@@ -63,6 +64,14 @@ export async function createStrudel({ audioContext, output, root, canvas, sample
     onEvalError: (e) => onError?.(e),
   });
   await editor.prebaked;
+  // the code's own undo and redo (the editor's history), for the view's buttons
+  editor.undo = () => undo(editor.editor);
+  editor.redo = () => redo(editor.editor);
+  // Code put in from outside (Random, a patch) is an undo step of its own, never merged with typing just before it.
+  editor.setCode = (code) => {
+    const view = editor.editor;
+    view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: code }, annotations: isolateHistory.of('full') });
+  };
   // load the GM instruments a piece of code names before it plays, so their first notes aren't late
   editor.preloadGm = (code) => Promise.all([...new Set(code.match(/\bgm_[a-z0-9_]+/g) || [])].map((s) => gmBanks.load(s)));
   return editor;
