@@ -16,9 +16,12 @@ import {
   samples,
   webaudioOutput,
 } from '@strudel/webaudio';
-import { StrudelMirror } from '@strudel/codemirror';
+import { StrudelMirror, themes } from '@strudel/codemirror';
 import gmPresets from '@strudel/soundfonts/gm.mjs';
 import { undo, redo, isolateHistory } from '@codemirror/commands';
+
+// the editor's colour themes, by name, for the view's Editor menu
+export const strudelThemes = Object.keys(themes);
 
 const SAMPLE_MAPS = ['Dirt-Samples', 'tidal-drum-machines', 'piano', 'vcsl', 'mridangam', 'uzu-drumkit'];
 
