@@ -677,6 +677,7 @@ dialog::backdrop { background: rgba(5, 6, 8, 0.6); }
 #bassDrawer .vmainc #bassGrid { flex: 1 1 auto; max-height: 340px; grid-auto-rows: minmax(0, 1fr); align-items: stretch; }
 #bassDrawer .vmainc #bassGrid .st { height: auto; min-height: 22px; }
 #bassDrawer .vmainc #bassRollBox .rollx { flex: 1 1 auto; min-height: 0; }
+#bassRollBox .rollx { overflow-y: auto; max-height: 70vh; } /* six octaves: the roll scrolls up and down */
 /* Strudel: a code terminal, the pattern's drawings behind the text */
 .strterm { position: relative; flex: 1 1 0; min-height: 300px; display: flex; flex-direction: column; background: #08090B; border: 1px solid var(--seam); border-radius: 6px; overflow: hidden; }
 .strcanvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; opacity: 0.6; }
@@ -6839,7 +6840,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
   const prSetOn = c => setCtl(c === "Plug" ? "plugNotes" : "pr" + c, c === "Plug" ? "roll" : "on");
   let prPos = 0, prHalf = 0, prTab = "1", prEd = null;
   const prMarks = [];
-  const prRows = c => (c === "Drums" ? KITS[state.kit].keys.length : c === "Bass" ? 25 : PR_ROWS);
+  const prRows = c => (c === "Drums" ? KITS[state.kit].keys.length : c === "Bass" ? BASS_ROLL_ROWS : PR_ROWS);
   // The Bass tab edits the bass's own part (bassRoll): its length, pace and grid are the bass's, and the bass plays it.
   const prKey = c => (c === "Bass" ? "bassRoll" : "prPart" + c);
   const prLenOf = c => (c === "Bass" ? +state.bassRollLen || 32 : +state.prLen || 32);
@@ -6903,7 +6904,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
   function prFocus() {
     const box = $("prScroll"), rows = prRows(prTab);
     const ps = rollParse(state[prKey(prTab)], prLenOf(prTab), rows).map(n => n.p);
-    const mid = ps.length ? (Math.min(...ps) + Math.max(...ps)) / 2 : prTab === "Drums" || prTab === "Bass" ? rows / 2 : -PR_LOW;
+    const mid = ps.length ? (Math.min(...ps) + Math.max(...ps)) / 2 : prTab === "Drums" ? rows / 2 : prTab === "Bass" ? 12 : -PR_LOW;
     const rh = box.scrollHeight / rows;
     box.scrollTop = Math.max(0, (rows - 1 - mid) * rh - box.clientHeight / 2);
   }
@@ -7009,6 +7010,16 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
   const bassMarks = [];
   const bassOn = () => state.bass === "on";
   const bassBase = () => -24 + 12 * state.bassOct; // the C two octaves under middle C, moved by the octave knob
+  // The bass's piano roll runs from that C up six octaves (to C8 at octave 0); a note's row counts up from it,
+  // so parts drawn when the roll had two octaves keep their notes.
+  const BASS_ROLL_ROWS = 73;
+  // Scrolls the bass drawer's roll to its notes, or to its lowest two octaves when it has none.
+  function bassRollFocus() {
+    const box = $("bassRollEd").closest(".rollx") || $("bassRollEd").parentElement, rows = BASS_ROLL_ROWS;
+    const ps = rollParse(state.bassRoll, +state.bassRollLen || 32, rows).map(n => n.p);
+    const mid = ps.length ? (Math.min(...ps) + Math.max(...ps)) / 2 : 12, rh = $("bassRollEd").scrollHeight / rows;
+    box.scrollTop = Math.max(0, (rows - 1 - mid) * rh - box.clientHeight / 2);
+  }
   const bassHz = semi => 261.63 * Math.pow(2, (semi + state.transpose) / 12);
   const BASS_ROWS = ["Note", "Accent", "Slide"];
   const BASS_MODE_NOTES = {
@@ -7264,7 +7275,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
     if (bassHeld && t >= bassHeld.until - 0.005) bassLetGo();
     const len = +state.bassRollLen || 32, st = pos % len;
     bassMarks.push([t, st]);
-    rollParse(state.bassRoll, len, 25).filter(n => Math.floor(n.s / ROLL_T) === st).forEach(n => {
+    rollParse(state.bassRoll, len, BASS_ROLL_ROWS).filter(n => Math.floor(n.s / ROLL_T) === st).forEach(n => {
       const at = t + (n.s % ROLL_T) / ROLL_T * d, l = n.l / ROLL_T;
       if (bass303()) b303Note(bassBase() + n.p, at, d * l * 0.9, false, false);
       else bassHit(bassBase() + n.p, at, d * l * 1.1, false, false);
@@ -7405,10 +7416,10 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
     const src = [...$("source").options].filter(o => SOURCES[o.value] && SOURCES[o.value].kind === "int");
     if (src.length) $("bassSrc").innerHTML = src.map(o => o.outerHTML).join("");
     $("bassSrc").value = state.bassSrc;
-    bassRollEd = rollEditor($("bassRollEd"), { key: "bassRoll", cols: () => +state.bassRollLen || 32, rows: 25, low: bassBase, mono: true,
+    bassRollEd = rollEditor($("bassRollEd"), { key: "bassRoll", cols: () => +state.bassRollLen || 32, rows: BASS_ROLL_ROWS, low: bassBase, mono: true,
       grid: () => state.bassRollGrid, setGrid: g => setCtl("bassRollGrid", g),
       preview: p => { ensureAudio(); ctx.resume(); if (bassBus) bassHit(bassBase() + p, ctx.currentTime + 0.02, 0.25, false, false); } });
-    $("bassOpen").addEventListener("click", () => { $("bassDrawer").showModal(); drawBass(); });
+    $("bassOpen").addEventListener("click", () => { $("bassDrawer").showModal(); drawBass(); requestAnimationFrame(bassRollFocus); });
     $("bassClose").addEventListener("click", () => $("bassDrawer").close());
     $("bassMax").addEventListener("click", () => drawerFull($("bassDrawer"), $("bassMax"), !$("bassDrawer").classList.contains("max")));
     $("bassDrawer").addEventListener("close", () => drawerFull($("bassDrawer"), $("bassMax"), false));
