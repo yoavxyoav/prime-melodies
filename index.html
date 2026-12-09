@@ -1790,15 +1790,18 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
     <div class="dlg">
       <div class="dlg-head">
         <h2 id="strTitle">Strudel</h2>
-        <div class="dlg-actions"><button id="strRandom" class="hw" type="button" title="Write a new pattern in the sequencer's key and scale">Random</button><button id="strRun" class="hw" type="button" title="Play the code with the sequencer (Ctrl+Enter, or Cmd+Enter on a Mac)">Run</button><button id="strStop" class="hw" type="button" title="Silence Strudel (Ctrl+. or Cmd+.)">Stop</button><button id="strMax" class="hw" type="button" aria-pressed="false" title="Fill the screen with the terminal">⤢ Full screen</button><button id="strClose" class="hw" type="button">Close</button></div>
+        <div class="dlg-actions"><div class="knobs tiny strmix"><div class="knob" data-for="strVol" data-label="VOL"></div><div class="knob" data-for="strPan" data-label="PAN"></div><div class="knob" data-for="strSend" data-label="FX 1"></div><div class="knob" data-for="strFx2" data-label="FX 2"></div></div><button id="strRandom" class="hw" type="button" title="Write a new pattern in the sequencer's key and scale">Random</button><button id="strRun" class="hw" type="button" title="Play the code with the sequencer (Ctrl+Enter, or Cmd+Enter on a Mac)">Run</button><button id="strStop" class="hw" type="button" title="Silence Strudel (Ctrl+. or Cmd+.)">Stop</button><button id="strMax" class="hw" type="button" aria-pressed="false" title="Fill the screen with the terminal">⤢ Full screen</button><button id="strClose" class="hw" type="button">Close</button></div>
       </div>
       <p class="note-text">Live-code patterns in <b>Strudel</b>'s language. <b>Run</b> (Ctrl+Enter, Cmd+Enter on a Mac) plays the code, and running it again changes it on the fly; <b>Stop</b> (Ctrl+.) silences it. <b>Random</b> writes a new pattern in the sequencer's key and scale.</p>
-      <p class="note-text">It keeps time with the sequencer: one cycle is four steps, its tempo is the TEMPO knob's (a setcps() in the code is overridden), and it starts, pauses and restarts with Play. A tempo LFO moves the sequencer but not Strudel. Its sound goes through the master volume and limiter. The <b>gm_</b> instruments (gm_piano, gm_violin…) are the General MIDI channel's own.</p>
+      <p class="note-text">It keeps time with the sequencer: one cycle is four steps, its tempo is the TEMPO knob's (a setcps() in the code is overridden), and it starts, pauses and restarts with Play. A tempo LFO moves the sequencer but not Strudel. Its channel has its own level, pan and FX 1 / FX 2 sends (the small knobs on top, and a strip in the mixer). A patch saves the code too. The <b>gm_</b> instruments (gm_piano, gm_violin…) are the General MIDI channel's own.</p>
       <p class="note-text">Drawings: end a line with ._pianoroll(), ._punchcard(), ._scope() or ._spiral() to draw it under that line, or .pianoroll() to draw it behind the code. The code is kept in this browser.</p>
       <div class="strterm">
         <canvas id="strCanvas" class="strcanvas" aria-hidden="true"></canvas>
         <div id="strEditor" class="streditor"></div>
         <p id="strStat" class="strstat" aria-live="polite"></p>
+      </div>
+      <div hidden>
+        <input id="strVol" type="range" min="0" max="100" step="1" value="80"><input id="strPan" type="range" min="-100" max="100" step="1" value="0"><input id="strSend" type="range" min="0" max="100" step="1" value="0"><input id="strFx2" type="range" min="0" max="100" step="1" value="0">
       </div>
       <p class="note-text credit"><a href="https://strudel.cc" target="_blank" rel="noopener">Strudel</a> (AGPL-3.0-or-later, © Strudel contributors) is bundled unchanged in this site's <code>strudel/</code> folder, built from <code>strudel/entry.mjs</code>. Samples load from copies of their packs on GitHub, pinned to one version: <a href="https://github.com/tidalcycles/Dirt-Samples" target="_blank" rel="noopener">Dirt-Samples</a> and <a href="https://github.com/tidalcycles/uzu-drumkit" target="_blank" rel="noopener">uzu-drumkit</a> (TidalCycles), <a href="https://github.com/ritchse/tidal-drum-machines" target="_blank" rel="noopener">tidal-drum-machines</a>, the piano from <a href="https://github.com/felixroos/dough-samples" target="_blank" rel="noopener">dough-samples</a>, <a href="https://github.com/sgossner/VCSL" target="_blank" rel="noopener">VCSL</a> (CC0) and <a href="https://github.com/yaxu/mrid" target="_blank" rel="noopener">mridangam</a>. Its gm_ instruments play this site's <code>gm/</code> samples.</p>
     </div>
@@ -1879,6 +1882,13 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
           <div class="msrow mxms" data-mix="plug"><button type="button" class="hw ms" data-mute="plug" aria-pressed="false" title="Mute Plugin. Alt-click unmutes every channel">M</button><button type="button" class="hw ms" data-solo="plug" aria-pressed="false" title="Solo Plugin: hear only it. Shift-click to solo several; Alt-click clears every solo">S</button></div>
           <div class="knobs tiny mxk"><div class="knob" data-for="plugFx2" data-label="FX 2"></div><div class="knob" data-for="plugSend" data-label="FX 1"></div><div class="knob" data-for="plugPan" data-label="PAN"></div></div>
           <div class="mxfader"><div class="fader" role="slider" tabindex="0" data-fader="plugVol" aria-label="Plugin level" aria-orientation="vertical"><i class="fcap"></i></div><div class="mxmeter" aria-hidden="true"><i class="rms"></i><i class="pk"></i><b class="hold"></b></div></div>
+          <div class="mxdb"><output class="mxv" title="The fader's level">0.0 dB</output><output class="mxp" title="The loudest peak just now (dBFS). Click to clear">−∞</output></div>
+        </div>
+        <div class="mxs" data-mx="str" data-vol="strVol">
+          <div class="mxname"><span class="led"></span><span>Strudel</span></div>
+          <div class="msrow mxms" data-mix="str"><button type="button" class="hw ms" data-mute="str" aria-pressed="false" title="Mute Strudel. Alt-click unmutes every channel">M</button><button type="button" class="hw ms" data-solo="str" aria-pressed="false" title="Solo Strudel: hear only it. Shift-click to solo several; Alt-click clears every solo">S</button></div>
+          <div class="knobs tiny mxk"><div class="knob" data-for="strFx2" data-label="FX 2"></div><div class="knob" data-for="strSend" data-label="FX 1"></div><div class="knob" data-for="strPan" data-label="PAN"></div></div>
+          <div class="mxfader"><div class="fader" role="slider" tabindex="0" data-fader="strVol" aria-label="Strudel level" aria-orientation="vertical"><i class="fcap"></i></div><div class="mxmeter" aria-hidden="true"><i class="rms"></i><i class="pk"></i><b class="hold"></b></div></div>
           <div class="mxdb"><output class="mxv" title="The fader's level">0.0 dB</output><output class="mxp" title="The loudest peak just now (dBFS). Click to clear">−∞</output></div>
         </div>
         <div class="mxs mxmaster" data-mx="master" data-vol="vol">
@@ -2405,6 +2415,8 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
   Object.assign(state, { subPan: 0, subSend: 0, noisePan: 0, noiseSend: 100, mixVer: 0 });
   // The plugin slot (a VIBE FM firmware): on or off, whether sequencer 1 plays it, and its mix.
   Object.assign(state, { plugOn: "off", plugNotes: "seq1", plugVol: 80, plugPan: 0, plugSend: 0, plugFx2: 0 });
+  // Strudel: its mix, and its code (saved with a patch; a patch without code leaves the terminal as it is).
+  Object.assign(state, { strVol: 80, strPan: 0, strSend: 0, strFx2: 0, strCode: "" });
   // Skip beat: which steps to drop, and whether a dropped step leaves a gap (silent) or is cut from the reel.
   // Each sequencer has its own. skipPat is the tappable rhythm: one character per step, "x" skips, "." plays.
   Object.assign(state, { skipMode: "silent", skipProb: 0, skipPat: "........", skipX: 0, skipY: 0, skipGold: "off" });
@@ -2725,6 +2737,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
     ["dly", "rev", "cho", "drv", "mfx", "enh"].forEach(k => { FMT[k + "Amt2"] = pct; });
     Object.assign(FMT, { revPre2: ms, choRate2: FMT.choRate, subPan: pan, noisePan: pan, subSend: pct, noiseSend: pct });
     Object.assign(FMT, { plugVol: pct, plugPan: pan, plugSend: pct, plugFx2: pct });
+    Object.assign(FMT, { strVol: pct, strPan: pan, strSend: pct, strFx2: pct });
     ["osc1", "osc2", "osc3", "sub", "noise", "drum", "gm", "bass", "beat"].forEach(c => { FMT[c + "Fx2"] = pct; }); }
 
   // Every setting, in the order the simple view lists them. [value, text, short text for the panel]
@@ -4009,7 +4022,13 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
     plugBus.connect(chanGate("plug", plugPanN)); plugPanN.connect(plugFxN).connect(fxIn); plugPanN.connect(plugDryN).connect(dryIn);
     plugPanN.connect(plugFx2N).connect(sendMod("plugFx2", fxIn2));
     plugMix(); plugBoot();
-    Object.assign(mixTaps, { sub: oscTaps[0], osc1: oscTaps[1], osc2: oscTaps[2], osc3: oscTaps[3], noise: oscTaps[4], gm: tapOf(gmBus), bass: tapOf(bassBus), plug: tapOf(plugBus), master: tapOf(limOn, limOff) });
+    // Strudel's own channel: its level, pan and sends, like the plugin's
+    strBus = ctx.createGain(); strPanN = ctx.createStereoPanner ? ctx.createStereoPanner() : ctx.createGain();
+    strFxN = ctx.createGain(); strDryN = ctx.createGain(); strFx2N = ctx.createGain();
+    strBus.connect(chanGate("str", strPanN)); strPanN.connect(strFxN).connect(fxIn); strPanN.connect(strDryN).connect(dryIn);
+    strPanN.connect(strFx2N).connect(sendMod("strFx2", fxIn2));
+    strMix();
+    Object.assign(mixTaps, { sub: oscTaps[0], osc1: oscTaps[1], osc2: oscTaps[2], osc3: oscTaps[3], noise: oscTaps[4], gm: tapOf(gmBus), bass: tapOf(bassBus), plug: tapOf(plugBus), str: tapOf(strBus), master: tapOf(limOn, limOff) });
     if (sync.out) applyOutput();
     [0, 1].forEach(i => {
       const osc = ctx.createOscillator(), g = {};
@@ -4218,7 +4237,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
   // entirely and 100% goes all the way through them.
   // Mute and solo: every channel passes a gate (a gain at 1 or 0) on its way to the effects and the dry path.
   // They belong to the session at the desk, not to the sound, so they are not saved with presets.
-  const CHANNELS = ["osc1", "osc2", "osc3", "sub", "noise", "drums", "beat", "bass", "gm", "plug"];
+  const CHANNELS = ["osc1", "osc2", "osc3", "sub", "noise", "drums", "beat", "bass", "gm", "plug", "str"];
   const mixMute = new Set(), mixSolo = new Set(), chanGates = {};
   const chanHeard = ch => !mixMute.has(ch) && (!mixSolo.size || mixSolo.has(ch));
   function chanGate(ch, dest) {
@@ -5235,6 +5254,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
       case "drums": syncAll(); break;
       case "plugOn": plugMix(); drawPlug(); drawFxTabs(); if (state.plugOn === "on") plugBoot(); break;
       case "plugVol": case "plugPan": case "plugSend": case "plugFx2": plugMix(); drawFxTabs(); break;
+      case "strVol": case "strPan": case "strSend": case "strFx2": strMix(); drawFxTabs(); break;
       case "gm": case "gmInst": syncAll(); if (gmOn()) loadGm(state.gmInst); gmStatus(); break;
       case "gmVol": case "gmPan": case "gmSend": case "gmFx2": updateGmChain(); drawFxTabs(); break;
       case "wave2": syncAll(); syncSeqUI(); break;
@@ -5335,7 +5355,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
     $("keyboard").addEventListener("click", e => { if (e.detail === 0) tryKey(e.target.closest(".key")); });
 
     // Space always plays/pauses, whatever has focus, except while typing text (a patch name).
-    const typing = el => el && (el.tagName === "TEXTAREA" || (el.tagName === "INPUT" && el.type === "text"));
+    const typing = el => el && (el.tagName === "TEXTAREA" || el.isContentEditable || (el.tagName === "INPUT" && el.type === "text"));
     window.addEventListener("keydown", e => {
       if (e.code !== "Space" || typing(e.target)) return;
       e.preventDefault(); e.stopPropagation();
@@ -5351,7 +5371,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
 
   // ---------- memory: sounds, patterns and patches (a patch is the whole board). Saved ones live in localStorage. ----------
   const PATTERN_KEYS = ["skipMode", "skipProb", "skipPat", "skipX", "skipY", "skipGold", "shiftProb", "shiftPat", "shiftX", "shiftY", "shiftGold", "shiftSize", "shiftUnit", "shiftDist", "shiftDir", "swayProb", "swayPat", "swayX", "swayY", "swayGold", "swayVol", "swayPan", "swayPanDir", "source", "text", "formula", "start", "transpose", "mode", "scale", "dir", "voices", "octaves", "tempo"];
-  const SOUND_KEYS = KEYS.filter(k => !PATTERN_KEYS.includes(k) && k !== "vol" && k !== "seq2" && !k.startsWith("s2") && !k.startsWith("cp") && !k.startsWith("morph") && !k.startsWith("beat") && !k.startsWith("pad") && !k.startsWith("bass") && !/^pr[A-Z0-9]/.test(k));
+  const SOUND_KEYS = KEYS.filter(k => !PATTERN_KEYS.includes(k) && k !== "vol" && k !== "seq2" && !k.startsWith("s2") && !k.startsWith("cp") && !k.startsWith("morph") && !k.startsWith("beat") && !k.startsWith("pad") && !k.startsWith("bass") && !k.startsWith("str") && !/^pr[A-Z0-9]/.test(k));
   // Factory sounds and patterns list only what differs from DEFAULTS.
   const FACTORY_SOUNDS = {
     "Soft triangle":  {},
@@ -5844,6 +5864,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
     drawEnvelope();
     syncAll();
     syncSeqUI();
+    strFromState();
     if (kind === "sound") return; // only the sound changed: the sequence carries on where it is
     if (playing) { buildKeyboard(); updateHint(); restart(); } else settingsChanged();
   }
@@ -6218,7 +6239,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
     // Esc goes back to the sequencer (a drawer or pop-up on top takes its own Esc first)
     document.addEventListener("keydown", e => {
       if (e.key !== "Escape" || document.fullscreenElement || document.querySelector("dialog:modal")) return;
-      if (e.target.closest && e.target.closest("input, textarea, select")) return;
+      if (e.target.closest && e.target.closest("input, textarea, select, [contenteditable]")) return;
       const d = stageOpenNow(); if (d && !d.classList.contains("max")) d.close();
     });
     // Picking the piano roll for a channel shows that roll (the bass's is in its own view)
@@ -6320,7 +6341,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
     window.addEventListener("keydown", e => {
       if (e.key.length !== 1 || e.metaKey || e.ctrlKey || e.altKey) return;
       const el = e.target;
-      if (el && (el.tagName === "TEXTAREA" || (el.tagName === "INPUT" && el.type === "text"))) return;
+      if (el && (el.tagName === "TEXTAREA" || el.isContentEditable || (el.tagName === "INPUT" && el.type === "text"))) return;
       typed = (typed + e.key.toLowerCase()).slice(-5);
       if (typed === "iddqd") { typed = ""; e.preventDefault(); unlockText(true); }
     });
@@ -7412,6 +7433,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
   };
   BUS_SENDS[2] = BUS_SENDS[1].map(([k, on], i) => [["osc1Fx2", "osc2Fx2", "osc3Fx2", "subFx2", "noiseFx2", "drumFx2", "bassFx2", "gmFx2", "beatFx2"][i], on]);
   BUS_SENDS[1].push(["plugSend", () => plugLive()]); BUS_SENDS[2].push(["plugFx2", () => plugLive()]);
+  BUS_SENDS[1].push(["strSend", () => strOn]); BUS_SENDS[2].push(["strFx2", () => strOn]);
   function drawFxTabs() {
     document.querySelectorAll("[data-fxtab]").forEach(t => {
       const b = +t.dataset.fxtab;
@@ -8508,7 +8530,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
     window.addEventListener("keydown", e => {
       if (e.key.toLowerCase() !== "z" || !(e.metaKey || e.ctrlKey) || e.shiftKey) return;
       const el = e.target;
-      if (el && (el.tagName === "TEXTAREA" || (el.tagName === "INPUT" && el.type === "text"))) return; // let text boxes undo typing
+      if (el && (el.tagName === "TEXTAREA" || el.isContentEditable || (el.tagName === "INPUT" && el.type === "text"))) return; // let text boxes (and the Strudel code) undo typing
       e.preventDefault(); undo();
     });
   }
@@ -9565,10 +9587,25 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
   // Its samples come from copies of Strudel's sample packs on GitHub, pinned to one commit (strudel/samples/*.json).
   const STR_KEY = "primeMelodies.strudel";
   let str = null, strLoading = null, strOn = false, strSteps = 0, strRolls = 0, strRunId = 0; // strRunId: Stop cancels a Run still loading
+  let strBus = null, strPanN = null, strFxN = null, strDryN = null, strFx2N = null;
+  function strMix(t = ctx ? ctx.currentTime : 0) {
+    if (!strBus) return;
+    const [a, b, d] = splitSends(state.strSend, state.strFx2);
+    strBus.gain.setTargetAtTime(state.strVol / 100, t, 0.02);
+    if (strPanN.pan) strPanN.pan.setTargetAtTime(state.strPan / 100, t, 0.02);
+    strFxN.gain.setTargetAtTime(a, t, 0.02); strFx2N.gain.setTargetAtTime(b, t, 0.02); strDryN.gain.setTargetAtTime(d, t, 0.02);
+  }
   const strCps = () => state.tempo / 60 / 4;
   function strSay(msg, err) { const p = $("strStat"); if (p) { p.textContent = msg; p.classList.toggle("err", !!err); } }
   const strLed = () => $("strOpen").querySelector(".led").classList.toggle("on", strOn);
-  function strSave() { if (str) try { localStorage.setItem(STR_KEY, str.code); } catch { /* not remembered */ } }
+  function strSave() { if (!str) return; state.strCode = str.code; try { localStorage.setItem(STR_KEY, str.code); } catch { /* not remembered */ } }
+  // A patch brought its own code: put it in the terminal, and play it if Strudel is playing.
+  function strFromState() {
+    if (!state.strCode || !str || state.strCode === str.code) return;
+    str.setCode(state.strCode);
+    try { localStorage.setItem(STR_KEY, state.strCode); } catch { /* not remembered */ }
+    if (strOn) strRun();
+  }
   function strFit() {
     const cv = $("strCanvas"), dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
     if (W && H && (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr))) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
@@ -9582,10 +9619,10 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
     strFit();
     strLoading = import("./strudel/strudel.js")
       .then(m => m.createStrudel({
-        audioContext: ctx, output: master, root: $("strEditor"), canvas: $("strCanvas"),
+        audioContext: ctx, output: strBus, root: $("strEditor"), canvas: $("strCanvas"),
         sampleUrl: name => `strudel/samples/${name}.json`,
         gmFiles: [...$("gmInst").options].map(o => o.value), gmUrl: file => `gm/${file}.json`, // gm_* plays the GM channel's own instruments
-        initialCode: saved || strRandomCode(),
+        initialCode: state.strCode || saved || strRandomCode(),
         onError: e => strSay(String((e && e.message) || e), true),
       }))
       .then(ed => {
@@ -9593,6 +9630,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
         ed.setFontSize(14); ed.setFontFamily(getComputedStyle(document.body).getPropertyValue("--mono").trim() || "monospace");
         ed.evaluate = () => strRun(); // Ctrl+Enter and Ctrl+. in the editor go through Run and Stop here
         ed.stop = () => strOff();
+        state.strCode = ed.code;
         strSay("Ready. Run (Ctrl+Enter) plays the code with the sequencer; Random writes a new pattern.");
         return ed;
       })
@@ -9702,6 +9740,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
     if (ch === "master") return true;
     if (ch === "beat") return state.beat === "on";
     if (ch === "plug") return plugLive();
+    if (ch === "str") return strOn;
     const led = document.querySelector(`.strip[data-strip="${ch}"] .chhead .led`);
     return !!led && led.classList.contains("on");
   }
