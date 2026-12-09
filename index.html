@@ -5986,7 +5986,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
     return v;
   }
   function randomize() {
-    applyValues("patch", { ...DEFAULTS, ...randomBoard() });
+    applyValues("patch", keepStrudel({ ...DEFAULTS, ...randomBoard() })); // Strudel keeps its code and whether it runs
     ["patch", "sound", "pattern"].forEach(kind => { MEM[kind].loaded = null; MEM[kind].edited = false; showMem(kind); });
   }
 
