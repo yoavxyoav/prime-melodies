@@ -9,7 +9,7 @@ publish_dir=$(mktemp -d)
 trap 'rm -rf -- "$publish_dir"' EXIT
 
 # Fresh extraction timestamps let sync detect same-size edits across releases.
-git archive HEAD -- index.html dw303-panel.html dw303.js vibe-host.js gm firmwares strudel \
+git archive HEAD -- index.html dw303-panel.html dw303.js vibe-host.js gm firmwares strudel walzer/tracks-view.js walzer/runtime walzer/engine walzer/notices \
   | tar -xm -C "$publish_dir"
 
 destination="s3://$SITE_BUCKET/site/"

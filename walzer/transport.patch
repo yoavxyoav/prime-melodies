@@ -1,0 +1,76 @@
+--- upstream/worklet.js
++++ worklet.js
+@@ -65,11 +65,16 @@
+           this.port.postMessage({ type: "ready" });
+         } else if (data.type === "live") {
+           this.live(data);
++        } else if (data.type === "cue") {
++          // A loaded song can accept live edits while waiting for its first downbeat.
++          this.cue = data;
++          this.started = true;
+         } else if (data.type === "play") {
+           this.started = true;
+           this.gateTarget = 1;
+           this.running = true;
+         } else if (data.type === "pause") {
++          this.cue = null;
+           this.gateTarget = 0;
+         } else if (data.type === "seek") {
+           this.seek(data);
+@@ -105,6 +110,7 @@
+           for (const tail of this.tails)
+             tail.fade ||= 1 / (FORCED_FADE * sampleRate);
+         } else if (data.type === "dispose") {
++          this.cue = null;
+           this.disposed = true;
+           this.running = false;
+           this.destroyAll();
+@@ -342,7 +348,12 @@
+     // the second pass on, notes that ring across the wrap are picked up too.
+     const heard = this.where(active).loop;
+     let frame;
+-    if (next.looping) {
++    if (data.timelineFrame !== undefined) {
++      // The sequencer owns the pass as well as the position. Restart at frame zero
++      // without picking up notes or tails from a previous pass.
++      frame = data.timelineFrame;
++      next.loopOffset = 0;
++    } else if (next.looping) {
+       const within = Math.max(
+         0,
+         Math.min(Math.round(data.position * sampleRate), next.loopFrames - 1),
+@@ -462,7 +473,25 @@
+     this.tails = [];
+   }
+   process(_inputs, outputs) {
+-    const out = outputs[0];
++    let out = outputs[0];
++    if (this.cue && out.length) {
++      const offset = Math.round(this.cue.when * sampleRate) - currentFrame;
++      if (offset < out[0].length) {
++        if (offset > 0) this.renderOutput(out.map(channel => channel.subarray(0, offset)));
++        const frame = Math.round(this.cue.position * sampleRate) + Math.max(0, -offset);
++        this.epoch = this.cue.epoch;
++        this.cue = null;
++        if (frame || this.pending || this.frame(this.active))
++          this.seek({ epoch: this.epoch, timelineFrame: frame });
++        this.running = true;
++        this.gateTarget = 1;
++        if (offset > 0) out = out.map(channel => channel.subarray(offset));
++      }
++    }
++    this.renderOutput(out);
++    return !this.disposed;
++  }
++  renderOutput(out) {
+     if (this.running && this.engine && this.active && out.length) {
+       const frames = out[0].length;
+       for (const channel of out) channel.fill(0);
+@@ -513,7 +542,6 @@
+         }
+       }
+     }
+-    return !this.disposed;
+   }
+ }
+ registerProcessor("music-engine", MusicProcessor);

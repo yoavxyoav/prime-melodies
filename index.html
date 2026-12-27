@@ -678,6 +678,77 @@ dialog::backdrop { background: rgba(5, 6, 8, 0.6); }
 #bassDrawer .vmainc #bassGrid .st { height: auto; min-height: 22px; }
 #bassDrawer .vmainc #bassRollBox .rollx { flex: 1 1 auto; min-height: 0; }
 #bassRollBox .rollx { overflow-y: auto; max-height: 70vh; } /* six octaves: the roll scrolls up and down */
+#walDrawer.max { width: 100vw; max-width: 100vw; height: 100dvh; margin: 0; border-radius: 0; }
+#walDrawer .vbody { grid-template-rows: minmax(0, 1fr); }
+#walDrawer .vmainc { overflow: auto; }
+#walLayout { display: flex; align-items: center; gap: 2px; flex-wrap: wrap; align-self: flex-start; padding: 3px; border: 1px solid var(--seam); border-radius: 6px; }
+#walLayout .hw { padding: 5px 9px; font-size: .65rem; }
+#walLayout [aria-pressed="true"], .walactions [aria-pressed="true"] { color: var(--scr-amber); box-shadow: inset 0 0 0 1px currentColor; }
+#walWorkspace { flex: 1; display: grid; min-height: 0; min-width: 0; grid-template: minmax(0,1fr) / minmax(0,1fr); --wal-handle: 14px; --wal-first: 1fr; --wal-second: 1fr; }
+#walWorkspace[data-layout="tracks"] .walcode, #walWorkspace[data-layout="code"] .walarrange { display: none; }
+#walWorkspace[data-layout="stacked"] { grid-template-rows: minmax(0,var(--wal-first)) var(--wal-handle) minmax(0,var(--wal-second)); }
+#walWorkspace[data-layout="side"] { grid-template-columns: minmax(0,var(--wal-first)) var(--wal-handle) minmax(0,var(--wal-second)); }
+#walDivider { display: none; align-items: center; justify-content: center; touch-action: none; user-select: none; }
+#walWorkspace[data-layout="side"] #walDivider { display: flex; cursor: col-resize; }
+#walWorkspace[data-layout="stacked"] #walDivider { display: flex; cursor: row-resize; }
+#walDivider::before { content: ""; background: #929da8; width: 4px; height: 36px; border-radius: 3px; }
+#walWorkspace[data-layout="stacked"] #walDivider::before { width: 36px; height: 4px; }
+#walDivider:is(:hover,:active,:focus-visible)::before { background: var(--scr-amber); }
+@media (pointer: coarse) { #walWorkspace { --wal-handle: 24px; } }
+.waldisplay { display: flex; flex-wrap: wrap; align-items: center; gap: 3px; }
+.waldisplay .hw { padding: 4px 6px; font-size: .6rem; }
+.waldisplay [aria-pressed="true"] { color: var(--scr-amber); box-shadow: inset 0 0 0 1px currentColor; }
+.walpane { display: flex; flex-direction: column; overflow: hidden; min-width: 0; min-height: 0; background: #11161c; color: #e5e9ea; border: 1px solid #36404b; border-radius: 6px; }
+.walpanehead { display: flex; align-items: baseline; justify-content: space-between; gap: .6rem; padding: 10px 12px; border-bottom: 1px solid #36404b; font: 700 .75rem var(--display); letter-spacing: .09em; text-transform: uppercase; }
+.walmeta { color: #abb9c4; font: .7rem var(--mono); letter-spacing: normal; text-transform: none; }
+.walarrange { container-type: inline-size; }
+.wallanes { overflow: auto; padding: 0 9px 9px; }
+.walrow { display: grid; grid-template-columns: minmax(55px, .22fr) minmax(0,1fr) 115px; gap: 8px; align-items: center; }
+.walaxis { padding: 10px 0 5px; color: #a9b4bf; font: .65rem var(--mono); }
+.walruler { position: relative; height: 1.2em; }
+.walruler span { position: absolute; padding-left: 3px; }
+.waltrack { padding: 7px 0; border-bottom: 1px solid #2b353e; }
+.waltrackname { color: var(--track-color); border-left: 3px solid currentColor; padding-left: 7px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 .82rem var(--mono); }
+.walroll { position: relative; background: #0a0e12; border: 1px solid #35404b; border-radius: 3px; overflow: hidden; }
+.walroll canvas { display: block; position: static; width: 100%; height: 46px; }
+.walarrange.running .walroll::after { content: ""; position: absolute; inset: 0 auto 0 var(--playhead); border-left: 2px solid white; }
+.waltrack.quiet canvas { opacity: .35; }
+.walactions { display: flex; justify-content: flex-end; gap: 3px; }
+.walactions .hw { font-size: .59rem; padding: 5px; }
+.walerror { font: .78rem var(--mono); color: #ffaaa2; overflow-wrap: anywhere; }
+#eqDrawer { width: min(720px, 96vw); }
+#masterSpectrum { position: relative; height: clamp(120px, 34dvh, 300px); overflow: hidden; border-radius: 6px; background: #11161c; }
+#masterSpectrum canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+#eqDrawer .knobs { justify-content: space-evenly; }
+dialog.staged:not(.max) .eqShortcut { display: none; }
+#eqStatus:empty { display: none; }
+.walinput { position: relative; flex: 1; min-height: 0; overflow: hidden; background: #08090b; }
+#walEditor, #walHighlight { position: absolute; inset: 0; width: 100%; height: 100%; box-sizing: border-box; margin: 0; border: 0; padding: 14px; white-space: pre-wrap; overflow-wrap: break-word; font: 14px/1.6 var(--mono); letter-spacing: normal; tab-size: 2; color: #f0e2cb; text-align: left; }
+#walHighlight { overflow: hidden; pointer-events: none; }
+#walEditor { resize: none; background: #08090b; }
+.walinput.highlighted #walEditor { background: transparent; color: transparent; caret-color: #f0e2cb; }
+.walinput.highlighted #walEditor::selection { background: #4778ac88; }
+@media (forced-colors: active) { .walinput.highlighted #walEditor { background: Canvas; color: CanvasText; caret-color: auto; } }
+@container (max-width: 480px) {
+  .walrow { grid-template-columns: minmax(0,1fr) auto; gap: 5px; }
+  .walaxis > span, .walaxis .walruler { grid-column: 1/-1; }
+  .waltrackname { grid-area: 1/1; }
+  .walactions { grid-area: 1/2; }
+  .walroll { grid-area: 2/1/3/3; }
+}
+@container (max-width: 215px) {
+  .waltrack { display: flex; flex-direction: column; align-items: stretch; }
+  .walactions { justify-content: flex-start; }
+  .walpanehead { flex-wrap: wrap; }
+}
+@media (max-width: 760px) {
+  #walWorkspace { height: 54dvh; min-height: 280px; }
+  #walDrawer.max .dlg { height: 100%; }
+  #walDrawer.max #walWorkspace { height: calc(100dvh - 160px); }
+  #walLayout .hw { padding: 5px 6px; }
+}
+#walStatus { max-height: 5em; overflow: auto; }
+#walDrawer .dlg-actions { flex-wrap: wrap; }
 /* Strudel: a code terminal, the pattern's drawings behind the text */
 .strterm { position: relative; flex: 1 1 0; min-height: 300px; display: flex; flex-direction: column; background: #08090B; border: 1px solid var(--seam); border-radius: 6px; overflow: hidden; }
 .strcanvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; opacity: 0.6; }
@@ -1157,7 +1228,8 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
         <span class="grow"></span>
         <div class="power"><span class="led on"></span>POWER</div>
         <button id="undoBtn" class="hw" type="button" title="Undo the last change (⌘Z / Ctrl+Z). Redo: ⇧⌘Z / Ctrl+Shift+Z" disabled>Undo</button>
-        <button id="mixOpen" class="hw" type="button" title="Every channel's level, pan and sends, with meters">Mixer</button>
+        <button id="eqOpen" class="hw" data-open-eq type="button" aria-controls="eqDrawer" aria-keyshortcuts="E" title="Master equalizer and live spectrum (E)">EQ</button>
+        <button id="mixOpen" class="hw" type="button" aria-keyshortcuts="M" title="Every channel's level, pan and sends, with meters (M)">Mixer</button>
         <button id="settingsOpen" class="hw" type="button">Settings</button>
         <button id="aboutOpen" class="hw" type="button">About</button>
         <div id="viewSwitch" class="viewsw" role="group" aria-label="Look">
@@ -1215,6 +1287,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
           <button id="prOpen" class="hw skipbtn" type="button"><span class="led"></span>Piano roll</button>
           <button id="plugOpen" class="hw skipbtn" type="button" title="Play a VIBE FM firmware on a channel of its own"><span class="led"></span>Plugin</button>
           <button id="strOpen" class="hw skipbtn" type="button" title="Live-code patterns in Strudel, in time with the sequencer"><span class="led"></span>Strudel</button>
+          <button id="walOpen" class="hw skipbtn" type="button" aria-controls="walDrawer" title="Write and play a Walzer song in time with the sequencer"><span class="led"></span>Walzer</button>
           <div class="tpose" role="group" aria-label="Transpose">
             <span class="mini">Transpose</span>
             <button type="button" class="hw" data-tp="-12" title="Down an octave">Oct −</button>
@@ -1809,6 +1882,58 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
       </div>
     </div>
   </dialog>
+  <dialog id="walDrawer" class="drawer" aria-labelledby="walTitle">
+    <div class="dlg">
+      <div class="dlg-head">
+        <h2 id="walTitle">Walzer</h2>
+        <div class="dlg-actions">
+          <div class="knobs tiny" role="group" aria-label="Walzer channel">
+            <div class="knob" data-for="walVol" data-label="VOL"></div><div class="knob" data-for="walPan" data-label="PAN"></div>
+            <div class="knob" data-for="walSend" data-label="FX 1"></div><div class="knob" data-for="walFx2" data-label="FX 2"></div>
+          </div>
+          <button id="walAdd" class="hw" type="button" title="Add a named synth track to the song" disabled>+ Add track</button>
+          <button class="hw" type="button" data-open-eq aria-controls="eqDrawer" title="Master EQ and spectrum (E)">EQ</button>
+          <button id="walRandomAll" class="hw" type="button" title="Randomize all named tracks together" disabled>Random all</button>
+          <button id="walRun" class="hw" type="button" title="Play or update the song (Ctrl+Enter or Cmd+Enter)">Run</button>
+          <button id="walStop" class="hw" type="button" title="Stop Walzer (Ctrl+. or Cmd+.)" disabled>Stop</button>
+          <button id="walMax" class="hw" type="button" aria-pressed="false">⤢ Full screen</button>
+          <button id="walClose" class="hw" type="button">Close</button>
+        </div>
+      </div>
+      <p class="note-text">Run starts the sequencer or joins it on the next step. One sequencer step is one Walzer beat. The Tempo knob overrides the song’s BPM, and Play, Pause and Restart control both. As with Strudel, tempo LFO modulation applies only to the sequencer. Randomize a named track to change its pattern. During playback the edit comes in at the next bar. Run again to apply typed edits. Stop here silences just Walzer. Your draft is saved in this browser and included in patches.</p>
+      <p class="note-text credit"><a href="https://github.com/DominikScholz/walzer/blob/45fb9de26cd9ab716c5fda67b9acb0ff6dddb4ea/docs/API.md" target="_blank" rel="noopener">Walzer language reference</a> · <a href="./walzer/notices/LICENSE" target="_blank" rel="noopener">License</a></p>
+      <div id="walLayout" role="group" aria-label="Walzer layout">
+        <button class="hw" type="button" data-layout="tracks" aria-pressed="true">Tracks</button>
+        <button class="hw" type="button" data-layout="code" aria-pressed="false">Code</button>
+        <button class="hw" type="button" data-layout="stacked" aria-pressed="false">Stacked</button>
+        <button class="hw" type="button" data-layout="side" aria-pressed="false">Side by side</button>
+      </div>
+      <div id="walWorkspace" data-layout="tracks">
+        <section id="walTracks" class="walpane walarrange" aria-label="Track arrangement">
+          <div class="walpanehead"><div class="waldisplay" role="group" aria-label="Track display">
+            <button type="button" class="hw" data-display="wave" aria-pressed="true">Waveforms</button>
+            <button type="button" class="hw" data-display="notes" aria-pressed="false">Notes</button>
+          </div><span class="walmeta" role="status">Loading…</span></div>
+          <div class="wallanes"></div>
+        </section>
+        <div id="walDivider" role="separator" tabindex="0" aria-label="Resize tracks and code" aria-controls="walTracks walCodePane" aria-valuemin="15" aria-valuemax="85" aria-valuenow="50" title="Drag to resize. Double-click for an even split."></div>
+        <section id="walCodePane" class="walpane walcode" aria-label="Song editor">
+          <label class="walpanehead" for="walEditor">Song code</label>
+          <div class="walinput"><pre id="walHighlight" aria-hidden="true"></pre><textarea id="walEditor" aria-label="Walzer song code" spellcheck="false" autocapitalize="off" autocomplete="off" maxlength="100000">export default song(
+  { bars: 2 },
+  {
+    pulse: note("d3 ~ a3 ~ ~ e4 ~ a3").sound("triangle").gain(0.36),
+    bass: note("&lt;d2 a1&gt;").sound("sine").gain(0.48),
+  },
+);</textarea></div>
+        </section>
+      </div>
+      <p id="walStatus" class="strstat" role="status">Ready</p>
+      <div hidden>
+        <input id="walVol" type="range" min="0" max="200" value="80"><input id="walPan" type="range" min="-100" max="100" value="0"><input id="walSend" type="range" min="0" max="100" value="0"><input id="walFx2" type="range" min="0" max="100" value="0">
+      </div>
+    </div>
+  </dialog>
   <dialog id="strDrawer" class="drawer strdrawer" aria-labelledby="strTitle">
     <div class="dlg">
       <div class="dlg-head">
@@ -1847,11 +1972,24 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
       <p class="note-text credit"><a href="https://strudel.cc" target="_blank" rel="noopener">Strudel</a> (AGPL-3.0-or-later, © Strudel contributors) is bundled unchanged in this site's <code>strudel/</code> folder, built from <code>strudel/entry.mjs</code>. Samples load from copies of their packs on GitHub, pinned to one version: <a href="https://github.com/tidalcycles/Dirt-Samples" target="_blank" rel="noopener">Dirt-Samples</a> and <a href="https://github.com/tidalcycles/uzu-drumkit" target="_blank" rel="noopener">uzu-drumkit</a> (TidalCycles), <a href="https://github.com/ritchse/tidal-drum-machines" target="_blank" rel="noopener">tidal-drum-machines</a>, the piano from <a href="https://github.com/felixroos/dough-samples" target="_blank" rel="noopener">dough-samples</a>, <a href="https://github.com/sgossner/VCSL" target="_blank" rel="noopener">VCSL</a> (CC0) and <a href="https://github.com/yaxu/mrid" target="_blank" rel="noopener">mridangam</a>. Its gm_ instruments play this site's <code>gm/</code> samples.</p>
     </div>
   </dialog>
+  <dialog id="eqDrawer" aria-labelledby="eqTitle">
+    <div class="dlg">
+      <div class="dlg-head"><h2 id="eqTitle">Master EQ</h2><button id="eqClose" class="hw" type="button">Close</button></div>
+      <div id="masterSpectrum" role="img" aria-label="Live frequency spectrum of the master output"><canvas></canvas><canvas></canvas></div>
+      <div class="knobs" role="group" aria-label="Master equalizer bands">
+        <div class="knob" data-for="eqLow" data-label="LOW · 120 HZ"></div>
+        <div class="knob" data-for="eqMid" data-label="MID · 1 KHZ"></div>
+        <div class="knob" data-for="eqHigh" data-label="HIGH · 8 KHZ"></div>
+      </div>
+      <div hidden><input id="eqLow" type="range" min="-12" max="12" step="0.5" value="0"><input id="eqMid" type="range" min="-12" max="12" step="0.5" value="0"><input id="eqHigh" type="range" min="-12" max="12" step="0.5" value="0"></div>
+      <span id="eqStatus" role="status"></span>
+    </div>
+  </dialog>
   <dialog id="mixDrawer" class="drawer mixdrawer" aria-labelledby="mixTitle">
     <div class="dlg">
       <div class="dlg-head">
         <h2 id="mixTitle">Mixer</h2>
-        <div class="dlg-actions"><button id="mixMax" class="hw" type="button" aria-pressed="false" title="Fill the screen with the mixer">⤢ Full screen</button><button id="mixClose" class="hw" type="button">Close</button></div>
+        <div class="dlg-actions"><button class="hw" type="button" data-open-eq aria-controls="eqDrawer">EQ</button><button id="mixMax" class="hw" type="button" aria-pressed="false" title="Fill the screen with the mixer">⤢ Full screen</button><button id="mixClose" class="hw" type="button">Close</button></div>
       </div>
       <p class="note-text">Every channel side by side: its fader and level in dB, pan, and sends to FX 1 and FX 2. Each meter shows that channel's signal before pan and the master volume, in dB below full scale; the lower number is its loudest peak lately (red over 0 dB).</p>
       <div class="mxrow">
@@ -1930,6 +2068,13 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
           <div class="msrow mxms" data-mix="str"><button type="button" class="hw ms" data-mute="str" aria-pressed="false" title="Mute Strudel. Alt-click unmutes every channel">M</button><button type="button" class="hw ms" data-solo="str" aria-pressed="false" title="Solo Strudel: hear only it. Shift-click to solo several; Alt-click clears every solo">S</button></div>
           <div class="knobs tiny mxk"><div class="knob" data-for="strFx2" data-label="FX 2"></div><div class="knob" data-for="strSend" data-label="FX 1"></div><div class="knob" data-for="strPan" data-label="PAN"></div></div>
           <div class="mxfader"><div class="fader" role="slider" tabindex="0" data-fader="strVol" aria-label="Strudel level" aria-orientation="vertical"><i class="fcap"></i></div><div class="mxmeter" aria-hidden="true"><i class="rms"></i><i class="pk"></i><b class="hold"></b></div></div>
+          <div class="mxdb"><output class="mxv" title="The fader's level">0.0 dB</output><output class="mxp" title="The loudest peak just now (dBFS). Click to clear">−∞</output></div>
+        </div>
+        <div class="mxs" data-mx="wal" data-vol="walVol">
+          <div class="mxname"><span class="led"></span><span>Walzer</span></div>
+          <div class="msrow mxms" data-mix="wal"><button type="button" class="hw ms" data-mute="wal" aria-pressed="false" title="Mute Walzer. Alt-click unmutes every channel">M</button><button type="button" class="hw ms" data-solo="wal" aria-pressed="false" title="Solo Walzer: hear only it. Shift-click to solo several; Alt-click clears every solo">S</button></div>
+          <div class="knobs tiny mxk"><div class="knob" data-for="walFx2" data-label="FX 2"></div><div class="knob" data-for="walSend" data-label="FX 1"></div><div class="knob" data-for="walPan" data-label="PAN"></div></div>
+          <div class="mxfader"><div class="fader" role="slider" tabindex="0" data-fader="walVol" aria-label="Walzer level" aria-orientation="vertical"><i class="fcap"></i></div><div class="mxmeter" aria-hidden="true"><i class="rms"></i><i class="pk"></i><b class="hold"></b></div></div>
           <div class="mxdb"><output class="mxv" title="The fader's level">0.0 dB</output><output class="mxp" title="The loudest peak just now (dBFS). Click to clear">−∞</output></div>
         </div>
         <div class="mxs mxmaster" data-mx="master" data-vol="vol">
@@ -2458,6 +2603,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
   Object.assign(state, { plugOn: "off", plugNotes: "seq1", plugVol: 80, plugPan: 0, plugSend: 0, plugFx2: 0 });
   // Strudel: its mix, and its code (saved with a patch; a patch without code leaves the terminal as it is).
   Object.assign(state, { strVol: 80, strPan: 0, strSend: 0, strFx2: 0, strCode: "", strPlay: "off" }); // strPlay: whether it runs
+  Object.assign(state, { walVol: 80, walPan: 0, walSend: 0, walFx2: 0, walSource: $("walEditor").defaultValue });
   // Skip beat: which steps to drop, and whether a dropped step leaves a gap (silent) or is cut from the reel.
   // Each sequencer has its own. skipPat is the tappable rhythm: one character per step, "x" skips, "." plays.
   Object.assign(state, { skipMode: "silent", skipProb: 0, skipPat: "........", skipX: 0, skipY: 0, skipGold: "off" });
@@ -2743,7 +2889,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
   // sequencer step, swing (0-100: how late the off steps come), and its own level and effects send.
   Object.assign(state, { beat: "off", beatPre: "rock", beatPat: beatPack(BEAT_PRESETS.rock.rows, 16), beatLen: 16, beatRes: "16", beatRate: "2", beatSwing: 0, beatVol: 80, beatSend: 30, beatFx2: 0, beatKit: "808", beatPan: 0 });
   // The master goes through a limiter (on unless switched off), so loud moments don't clip.
-  Object.assign(state, { masterLim: "on" });
+  Object.assign(state, { masterLim: "on", eqLow: 0, eqMid: 0, eqHigh: 0 });
   const DEFAULTS = Object.freeze({ ...state }); // a patch only needs the keys it changes
   const KEYS = Object.keys(state);
   state.mixVer = 1; // the board is always current; DEFAULTS keeps 0, so every save and link carries the 1
@@ -2779,6 +2925,8 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
     Object.assign(FMT, { revPre2: ms, choRate2: FMT.choRate, subPan: pan, noisePan: pan, subSend: pct, noiseSend: pct });
     Object.assign(FMT, { plugVol: pct, plugPan: pan, plugSend: pct, plugFx2: pct });
     Object.assign(FMT, { strVol: pct, strPan: pan, strSend: pct, strFx2: pct });
+    for (const band of ["eqLow", "eqMid", "eqHigh"]) FMT[band] = v => (v > 0 ? "+" : "") + v + " dB";
+    Object.assign(FMT, { walVol: pct, walPan: pan, walSend: pct, walFx2: pct });
     ["osc1", "osc2", "osc3", "sub", "noise", "drum", "gm", "bass", "beat"].forEach(c => { FMT[c + "Fx2"] = pct; }); }
 
   // Every setting, in the order the simple view lists them. [value, text, short text for the panel]
@@ -3987,9 +4135,13 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
     adsr(f.frequency, t, gate, secs(state.fatk, 0.003), secs(state.fdec, 0.001), state.fsus / 100, secs(state.frel, 0.01),
       l => Math.min(18000, base * Math.pow(2, oct * l)));
   }
+  const eqBands = {};
+  function applyMasterEq() {
+    for (const [key, band] of Object.entries(eqBands)) band.gain.setTargetAtTime(state[key], ctx.currentTime, 0.015);
+  }
   function applyAudioState() {
     if (!ctx) return;
-    updateDrumChain(); updateGmChain(); updateBeatChain(); updateDrumFilt();
+    updateDrumChain(); updateGmChain(); updateBeatChain(); updateDrumFilt(); applyMasterEq();
     master.gain.setTargetAtTime(volGain(), ctx.currentTime, 0.02);
     FX_BUSES.forEach(b => FX_KEYS.forEach(k => buildFx(k, b)));
     [0, 1].forEach(i => { lfos[i].osc.type = lfoKey(i, "shape"); lfos[i].osc.frequency.value = lfoHz(lfoKey(i, "rate")); anchorLfo(i); routeLfo(i); });
@@ -4010,7 +4162,15 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
     trem = ctx.createGain(); trem.gain.value = 1;
     panner = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
     master = ctx.createGain(); master.gain.value = volGain();
-    mix.connect(trem);
+    let eqInput = mix;
+    for (const [key, type, hz] of [["eqLow", "lowshelf", 120], ["eqMid", "peaking", 1000], ["eqHigh", "highshelf", 8000]]) {
+      const band = ctx.createBiquadFilter();
+      band.type = type; band.frequency.value = hz; band.gain.value = state[key];
+      eqBands[key] = band;
+      eqInput.connect(band);
+      eqInput = band;
+    }
+    eqInput.connect(trem);
     (panner ? trem.connect(panner) : trem).connect(master);
     limiter = ctx.createDynamicsCompressor(); // set as a limiter: a hard ceiling just under full scale
     limiter.threshold.value = -1; limiter.knee.value = 0; limiter.ratio.value = 20; limiter.attack.value = 0.002; limiter.release.value = 0.12;
@@ -4069,6 +4229,16 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
     strBus.connect(chanGate("str", strPanN)); strPanN.connect(strFxN).connect(fxIn); strPanN.connect(strDryN).connect(dryIn);
     strPanN.connect(strFx2N).connect(sendMod("strFx2", fxIn2));
     strMix();
+    walBus = ctx.createGain();
+    walPan = ctx.createStereoPanner ? ctx.createStereoPanner() : ctx.createGain();
+    walBus.connect(chanGate("wal", walPan));
+    walSends = [fxIn, sendMod("walFx2", fxIn2), dryIn].map(dest => {
+      const gain = ctx.createGain();
+      walPan.connect(gain).connect(dest);
+      return gain;
+    });
+    walMix();
+    mixTaps.wal = tapOf(walBus);
     Object.assign(mixTaps, { sub: oscTaps[0], osc1: oscTaps[1], osc2: oscTaps[2], osc3: oscTaps[3], noise: oscTaps[4], gm: tapOf(gmBus), bass: tapOf(bassBus), plug: tapOf(plugBus), str: tapOf(strBus), master: tapOf(limOn, limOff) });
     if (sync.out) applyOutput();
     [0, 1].forEach(i => {
@@ -4278,7 +4448,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
   // entirely and 100% goes all the way through them.
   // Mute and solo: every channel passes a gate (a gain at 1 or 0) on its way to the effects and the dry path.
   // They belong to the session at the desk, not to the sound, so they are not saved with presets.
-  const CHANNELS = ["osc1", "osc2", "osc3", "sub", "noise", "drums", "beat", "bass", "gm", "plug", "str"];
+  const CHANNELS = ["osc1", "osc2", "osc3", "sub", "noise", "drums", "beat", "bass", "gm", "plug", "str", "wal"];
   const mixMute = new Set(), mixSolo = new Set(), chanGates = {};
   const chanHeard = ch => !mixMute.has(ch) && (!mixSolo.size || mixSolo.has(ch));
   function chanGate(ch, dest) {
@@ -4632,13 +4802,15 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
     if (sync.mode === "lead") sendTicks(t, spb);
     return true;
   }
+  let transportSteps = 0; // next sequencer step, shared by the live-coding engines
   function schedule() {
     while (nextTime < ctx.currentTime + 0.12) {
       const spb = 60 / state.tempo / (1 + 0.5 * modAt("tempo", nextTime)); // a tempo mod swings between half and 1.5× speed
       beatAt(nextTime, spb);
       if (!playStepAt(nextTime, spb)) { stop(); return; }
       bassAt(nextTime, spb); prAt(nextTime, spb); plugAt(nextTime, spb);
-      nextTime += spb; strSteps++;
+      walAt(nextTime, transportSteps++);
+      nextTime += spb;
     }
   }
 
@@ -4787,14 +4959,14 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
     queue.length = 0;
     if (playing && sync.mode === "lead") sendMidi([0xFC]); // stop
     playing = false; scopeRun(false);
-    $("play").classList.remove("on"); $("playTxt").textContent = "Play"; b303Stop(); plugStop(); strHalt();
+    $("play").classList.remove("on"); $("playTxt").textContent = "Play"; b303Stop(); plugStop(); strHalt(); walPause();
   }
   // Start over from the "Start at" value and play.
   function restart() {
     stop();
     stream = makeStream(1); stream2 = seq2On() ? makeStream(2) : null; stepCounts = { 1: 0, 2: 0 };
     morphPos = 0; morphLast = null; beatPos = 0; beatHalf = 0; beatMarks.length = 0; bassReset(); prPos = 0; prHalf = 0; prMarks.length = 0; plugPos = 0;
-    history.length = 0; preview = false; lastTermShown = null; strSteps = 0;
+    history.length = 0; preview = false; lastTermShown = null; transportSteps = 0;
     play();
   }
 
@@ -5183,7 +5355,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
 
   function loadPreview() {
     stop();
-    stream = null; stream2 = null; preview = true; history.length = 0;
+    stream = null; stream2 = null; transportSteps = 0; preview = true; history.length = 0;
     const s = makeStream(1), s2 = seq2On() ? makeStream(2) : null, counter = { 1: 0, 2: 0 };
     for (let k = 0; k < 40; k++) {
       const st = nextPlayable(s, s2, counter);
@@ -5264,6 +5436,9 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
       }
       if (changed) { showCurrent(current); draw(); }
     }
+    if (walView && $("walDrawer").open && $("walWorkspace").dataset.layout !== "code") {
+      walView.position(walPlayer && playing && !walNeedsCue && !walPlayer.ended() ? walPlayer.position() : null, walScore?.seconds, walSource);
+    }
     morphTick(); beatShow(); bassShow(); prShow(); midiCcTick(); cpRollDraw();
     showMods();
     requestAnimationFrame(frame);
@@ -5285,7 +5460,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
   // ---------- wiring: every control writes its value into state, then its side effect runs ----------
   function onSetting(k) {
     switch (k) {
-      case "tempo": drawEnvelope(); updateDelayTime(); d3Draw(); strTempo(); break;
+      case "tempo": drawEnvelope(); updateDelayTime(); d3Draw(); strTempo(); walTempo(); break;
       case "atk": case "dec": case "sus": case "rel":
       case "a2atk": case "a2dec": case "a2sus": case "a2rel": case "cpAtk": case "cpDec": case "cpSus": case "cpRel": drawEnvelope(); break;
       case "cpEnv": drawCp(); break;
@@ -5296,6 +5471,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
       case "plugOn": plugMix(); drawPlug(); drawFxTabs(); if (state.plugOn === "on") plugBoot(); break;
       case "plugVol": case "plugPan": case "plugSend": case "plugFx2": plugMix(); drawFxTabs(); break;
       case "strVol": case "strPan": case "strSend": case "strFx2": strMix(); drawFxTabs(); break;
+      case "walVol": case "walPan": case "walSend": case "walFx2": walMix(); drawFxTabs(); break;
       case "gm": case "gmInst": syncAll(); if (gmOn()) loadGm(state.gmInst); gmStatus(); break;
       case "gmVol": case "gmPan": case "gmSend": case "gmFx2": updateGmChain(); drawFxTabs(); break;
       case "wave2": syncAll(); syncSeqUI(); break;
@@ -5320,6 +5496,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
       case "beatRes": beatRetime(); beatPage = 0; drawBeat(); break;
       case "beatRate": beatHalf = 0; drawBeat(); break;
       case "beatVol": case "beatSend": case "beatFx2": case "beatKit": case "beatPan": updateBeatChain(); drawFxTabs(); break;
+      case "eqLow": case "eqMid": case "eqHigh": applyMasterEq(); break;
       case "masterLim": limApply(); break;
       case "morphTime": case "morphGlide": case "morphCurve": drawMorph(); break;
       case "morphA": case "morphB": case "morphC": case "morphD": morphCache.clear(); drawMorph(); drawPad(); break;
@@ -5412,7 +5589,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
 
   // ---------- memory: sounds, patterns and patches (a patch is the whole board). Saved ones live in localStorage. ----------
   const PATTERN_KEYS = ["skipMode", "skipProb", "skipPat", "skipX", "skipY", "skipGold", "shiftProb", "shiftPat", "shiftX", "shiftY", "shiftGold", "shiftSize", "shiftUnit", "shiftDist", "shiftDir", "swayProb", "swayPat", "swayX", "swayY", "swayGold", "swayVol", "swayPan", "swayPanDir", "source", "text", "formula", "start", "transpose", "mode", "scale", "dir", "voices", "octaves", "tempo"];
-  const SOUND_KEYS = KEYS.filter(k => !PATTERN_KEYS.includes(k) && k !== "vol" && k !== "seq2" && !k.startsWith("s2") && !k.startsWith("cp") && !k.startsWith("morph") && !k.startsWith("beat") && !k.startsWith("pad") && !k.startsWith("bass") && !k.startsWith("str") && !/^pr[A-Z0-9]/.test(k));
+  const SOUND_KEYS = KEYS.filter(k => !PATTERN_KEYS.includes(k) && k !== "vol" && k !== "seq2" && !k.startsWith("s2") && !k.startsWith("cp") && !k.startsWith("morph") && !k.startsWith("beat") && !k.startsWith("pad") && !k.startsWith("bass") && !k.startsWith("str") && !k.startsWith("wal") && !k.startsWith("eq") && !/^pr[A-Z0-9]/.test(k));
   // Factory sounds and patterns list only what differs from DEFAULTS.
   const FACTORY_SOUNDS = {
     "Soft triangle":  {},
@@ -5874,7 +6051,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
     showMem(kind);
   }
   function markEdited(k) {
-    const kinds = k === "vol" || k === "seq2" || k.startsWith("cp") || k.startsWith("morph") || k.startsWith("beat") ? ["patch"] : PATTERN_KEYS.includes(k) ? ["pattern", "patch"] : ["sound", "patch"];
+    const kinds = k === "vol" || k === "seq2" || k.startsWith("wal") || k.startsWith("eq") || k.startsWith("cp") || k.startsWith("morph") || k.startsWith("beat") ? ["patch"] : PATTERN_KEYS.includes(k) ? ["pattern", "patch"] : ["sound", "patch"];
     kinds.forEach(kind => { const m = MEM[kind]; if (m.loaded && !m.edited) { m.edited = true; showMem(kind); } });
   }
 
@@ -5906,6 +6083,14 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
     syncAll();
     syncSeqUI();
     strFromState();
+    walMix(); walTempo();
+    if (kind === "patch") {
+      if (typeof raw.walSource === "string" && state.walSource !== $("walEditor").value) {
+        walStop();
+        $("walEditor").value = state.walSource;
+        walSave();
+      } else state.walSource = $("walEditor").value;
+    }
     if (kind === "sound") return; // only the sound changed: the sequence carries on where it is
     if (playing) { buildKeyboard(); updateHint(); restart(); } else settingsChanged();
   }
@@ -6026,7 +6211,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
     return v;
   }
   function randomize() {
-    applyValues("patch", keepStrudel({ ...DEFAULTS, ...randomBoard() })); // Strudel keeps its code and whether it runs
+    applyValues("patch", keepEditorDrafts({ ...DEFAULTS, ...randomBoard() })); // keep the live coding sessions
     ["patch", "sound", "pattern"].forEach(kind => { MEM[kind].loaded = null; MEM[kind].edited = false; showMem(kind); });
   }
 
@@ -6077,7 +6262,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
     const clean = {};
     KEYS.forEach(k => {
       if (!(k in raw) || typeof raw[k] !== typeof DEFAULTS[k]) return;
-      clean[k] = typeof raw[k] === "string" ? raw[k].slice(0, /^morph[A-D]$/.test(k) ? 20000 : k === "bass3Mem" ? 5000 : 2000) : raw[k];
+      clean[k] = typeof raw[k] === "string" ? raw[k].slice(0, /^morph[A-D]$/.test(k) ? 20000 : k === "bass3Mem" ? 5000 : k === "walSource" ? 100000 : 2000) : raw[k];
     });
     applyValues("patch", { ...DEFAULTS, ...clean });
     ["patch", "sound", "pattern"].forEach(kind => { MEM[kind].loaded = null; MEM[kind].edited = false; showMem(kind); });
@@ -6188,6 +6373,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
     { id: "bassDrawer", op: "bassOpen", layout: "side", main: "beforeH3", sideW: "minmax(0, 0.85fr)" },
     { id: "plugDrawer", op: "plugOpen", layout: "side", main: ["#plugDev"], sideW: "minmax(0, 0.8fr)" },
     { id: "strDrawer", op: "strOpen", layout: "top", main: [".strterm"], topCols: () => 0 },
+    { id: "walDrawer", op: "walOpen", layout: "top", main: ["#walLayout", "#walWorkspace", "#walStatus"] },
     // Beat manipulation: each tab's rules in three columns on top, its Every grid big underneath
     { id: "bfxDrawer", op: "bfxOpen", layout: "top", top: [[".bfxtabs"]], main: [".bpanel"], split: ".bpanel",
       splitCols: h => (/^(How|Golden)/.test(h) ? 1 : /^Chance/.test(h) ? 2 : 0) },
@@ -7486,6 +7672,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
   BUS_SENDS[2] = BUS_SENDS[1].map(([k, on], i) => [["osc1Fx2", "osc2Fx2", "osc3Fx2", "subFx2", "noiseFx2", "drumFx2", "bassFx2", "gmFx2", "beatFx2"][i], on]);
   BUS_SENDS[1].push(["plugSend", () => plugLive()]); BUS_SENDS[2].push(["plugFx2", () => plugLive()]);
   BUS_SENDS[1].push(["strSend", () => strOn]); BUS_SENDS[2].push(["strFx2", () => strOn]);
+  BUS_SENDS[1].push(["walSend", () => !!walPlayer]); BUS_SENDS[2].push(["walFx2", () => !!walPlayer]);
   function drawFxTabs() {
     document.querySelectorAll("[data-fxtab]").forEach(t => {
       const b = +t.dataset.fxtab;
@@ -8529,8 +8716,8 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
   const snap = () => Object.fromEntries(KEYS.map(k => [k, state[k]]));
   const undoStack = [], redoStack = [];
   let lastSnap = null, burst = null, restoring = false;
-  // Undo and redo leave Strudel's code and whether it runs alone: the code has its own undo, in its view.
-  const keepStrudel = v => ({ ...v, strCode: state.strCode, strPlay: state.strPlay });
+  // Code editors handle their own undo history.
+  const keepEditorDrafts = v => ({ ...v, strCode: state.strCode, strPlay: state.strPlay, walSource: state.walSource });
   function touched() {
     if (restoring || !lastSnap) return;
     if (!burst) { undoStack.push(lastSnap); if (undoStack.length > 100) undoStack.shift(); redoStack.length = 0; $("undoBtn").disabled = false; }
@@ -8543,7 +8730,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
     clearTimeout(burst); burst = null;
     to.push(snap());
     restoring = true;
-    applyValues("patch", keepStrudel(from.pop()));
+    applyValues("patch", keepEditorDrafts(from.pop()));
     restoring = false;
     ["patch", "sound", "pattern"].forEach(kind => { MEM[kind].loaded = null; MEM[kind].edited = false; showMem(kind); });
     lastSnap = snap();
@@ -8896,7 +9083,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
     if (st === 0xFA || st === 0xFB) { // start, continue
       if (!ctx) { syncSay("Live started, but click Play here once first (browsers only allow sound after a click)."); return; }
       ticks = 0;
-      if (st === 0xFA) { beatPos = 0; beatHalf = 0; bassReset(); prPos = 0; prHalf = 0; stream = makeStream(1); stream2 = seq2On() ? makeStream(2) : null; stepCounts = { 1: 0, 2: 0 }; history.length = 0; lastTermShown = null; }
+      if (st === 0xFA) { transportSteps = 0; walPause(); beatPos = 0; beatHalf = 0; bassReset(); prPos = 0; prHalf = 0; stream = makeStream(1); stream2 = seq2On() ? makeStream(2) : null; stepCounts = { 1: 0, 2: 0 }; history.length = 0; lastTermShown = null; }
       play();
       return;
     }
@@ -8909,7 +9096,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
       const late = Math.max(0, (performance.now() - e.timeStamp) / 1000);
       const at = ctx.currentTime + Math.max(0.01, 0.05 - late);
       beatAt(at, (tickMs * every) / 1000);
-      if (!playStepAt(at, (tickMs * every) / 1000)) stop(); else { bassAt(at, (tickMs * every) / 1000); prAt(at, (tickMs * every) / 1000); plugAt(at, (tickMs * every) / 1000); }
+      if (!playStepAt(at, (tickMs * every) / 1000)) stop(); else { bassAt(at, (tickMs * every) / 1000); prAt(at, (tickMs * every) / 1000); plugAt(at, (tickMs * every) / 1000); walAt(at, transportSteps++); }
     }
     if (ticks % 24 === 0 && tickMs) {
       const bpm = 60000 / (tickMs * 24);
@@ -9070,7 +9257,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
     raw = legacyDrums(legacySkip(raw));
     const out = {};
     keys.forEach(k => {
-      if (k in raw && typeof raw[k] === typeof DEFAULTS[k]) out[k] = typeof raw[k] === "string" ? raw[k].slice(0, 2000) : raw[k];
+      if (k in raw && typeof raw[k] === typeof DEFAULTS[k]) out[k] = typeof raw[k] === "string" ? raw[k].slice(0, k === "walSource" ? 100000 : 2000) : raw[k];
     });
     return out;
   }
@@ -9640,13 +9827,286 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
     drawPlug();
   }
 
+  // ---------- Walzer ----------
+  let walPlayer = null, walRequest = null, walEndTimer = null;
+  let walBus, walPan, walSends;
+
+  function walMix() {
+    if (!walBus) return;
+    const t = ctx.currentTime;
+    walBus.gain.setTargetAtTime(state.walVol / 100, t, 0.02);
+    walPan.pan?.setTargetAtTime(state.walPan / 100, t, 0.02);
+    const levels = splitSends(state.walSend, state.walFx2);
+    walSends.forEach((send, i) => send.gain.setTargetAtTime(levels[i], t, 0.02));
+  }
+  function walSave() {
+    state.walSource = $("walEditor").value;
+    walView?.update(state.walSource, state.tempo);
+    try { localStorage.setItem("primeMelodies.walzer", state.walSource); } catch { /* session only */ }
+  }
+  function walStatus(message, error = false) {
+    $("walStatus").textContent = message;
+    $("walStatus").classList.toggle("err", error);
+    $("walRun").disabled = !!walRequest;
+    $("walAdd").disabled = $("walRandomAll").disabled = !walView || !!walRequest;
+    walView?.setBusy(!!walRequest);
+    $("walStop").disabled = !(walPlayer || walRequest);
+    $("walOpen").querySelector(".led").classList.toggle("on", !!walPlayer);
+    drawFxTabs();
+  }
+  // One sequencer step is one Walzer beat. Remember the last successful Run
+  // separately from the editor so turning Tempo never runs an unfinished edit.
+  let walSource = "", walScore = null, walNeedsCue = false, walCued = false;
+  let walStartAfterLoad = false, walTempoTimer = null, walRequestedBpm = 0;
+  let walNotice = "";
+  function walTransportStatus() {
+    if (!walPlayer || walRequest) return;
+    const mode = !playing ? "Paused" : walNeedsCue ? "Waiting for the next step" :
+      walPlayer.ended() ? "Finished" : "Playing";
+    walStatus([mode + " · " + walScore.bpm + " BPM", walNotice].filter(Boolean).join(" · "));
+  }
+  function walAt(time, step) {
+    walTempo();
+    if (!walPlayer || !walNeedsCue || walScore.bpm !== state.tempo) return;
+    walPlayer.cue(time, step * 60 / walScore.bpm);
+    walCued = true;
+    walNeedsCue = false;
+    walWatchEnd();
+    walTransportStatus();
+  }
+  function walWatchEnd() {
+    clearInterval(walEndTimer);
+    if (walScore.loop === false) walEndTimer = setInterval(() => {
+      if (walPlayer?.ended() && !walRequest) {
+        clearInterval(walEndTimer);
+        walTransportStatus();
+      }
+    }, 250);
+  }
+  function walPause() {
+    clearInterval(walEndTimer);
+    walStartAfterLoad = false;
+    if (walPlayer) {
+      walPlayer.pause();
+      walNeedsCue = true;
+      walTransportStatus();
+    }
+  }
+  function walStop() {
+    walRequest?.abort(); walRequest = null;
+    walPlayer?.dispose(); walPlayer = null;
+    clearInterval(walEndTimer);
+    clearTimeout(walTempoTimer);
+    walScore = null; walSource = ""; walNeedsCue = false; walCued = false;
+    walStartAfterLoad = false; walRequestedBpm = 0;
+    walStatus("Stopped");
+  }
+  function walTempo() {
+    if (!walPlayer || walRequest || walRequestedBpm === state.tempo) return;
+    walRequestedBpm = state.tempo;
+    clearTimeout(walTempoTimer);
+    if (walScore.bpm !== state.tempo) {
+      walTempoTimer = setTimeout(() => walLoad(walSource, false), 60);
+    }
+  }
+  function walRun() {
+    if (!walRequest) walLoad($("walEditor").value, true);
+  }
+  async function walLoad(source, manual) {
+    if (walRequest || (!manual && !walPlayer)) return;
+    clearTimeout(walTempoTimer);
+    const request = new AbortController();
+    walRequest = request;
+    walStartAfterLoad = manual && !playing;
+    let candidate;
+    walStatus(manual ? "Compiling…" : "Updating tempo…");
+    try {
+      ensureAudio();
+      if (manual) await ctx.resume();
+      const { compileSong, Player } = await import("./walzer/runtime/player.js");
+      let song;
+      do {
+        walRequestedBpm = state.tempo;
+        song = await compileSong(source, walRequestedBpm, request.signal);
+        request.signal.throwIfAborted();
+      } while (walRequestedBpm !== state.tempo);
+      const playable = { score: song.score, sources: song.sources, deferred: song.deferred };
+      if (walPlayer && walCued && !walPlayer.ended()) {
+        await walPlayer.update(playable);
+        request.signal.throwIfAborted();
+        if (walScore.bpm !== song.score.bpm) walNeedsCue = true;
+      } else {
+        candidate = new Player({ context: ctx, output: walBus, base: new URL("./walzer/", document.baseURI) });
+        await candidate.load(playable);
+        request.signal.throwIfAborted();
+        walPlayer?.dispose();
+        walPlayer = candidate;
+        candidate = null;
+        walCued = false;
+        walNeedsCue = true;
+      }
+      walSource = source;
+      walScore = song.score;
+      if (source === $("walEditor").value) walView?.update(source, state.tempo, song);
+      else walView?.applyMix();
+      const messages = [...song.warnings];
+      if (walPlayer.missing.length) messages.push("Missing samples: " + walPlayer.missing.join(", "));
+      walNotice = messages.join(" · ");
+      if (playing && !walNeedsCue) walWatchEnd();
+      walRequest = null;
+      if (walStartAfterLoad && !playing) play();
+      walStartAfterLoad = false;
+      walTransportStatus();
+      walTempo();
+    } catch (error) {
+      if (walRequest === request) {
+        walRequest = null;
+        walStartAfterLoad = false;
+        if (manual && walPlayer && walScore.bpm !== state.tempo) walRequestedBpm = 0;
+        walStatus((walPlayer && playing ? "Previous song playing · " : "") + (error.message || error), true);
+        walTempo();
+      }
+    } finally {
+      candidate?.dispose();
+    }
+  }
+  let walView;
+  const walSplits = { side: 50, stacked: 50 };
+  function walSizeSplit(layout, percent) {
+    const value = Math.max(15, Math.min(85, Math.round(percent)));
+    walSplits[layout] = value;
+    const workspace = $("walWorkspace"), divider = $("walDivider");
+    workspace.style.setProperty("--wal-first", value + "fr");
+    workspace.style.setProperty("--wal-second", (100 - value) + "fr");
+    divider.setAttribute("aria-orientation", layout === "side" ? "vertical" : "horizontal");
+    divider.setAttribute("aria-valuenow", value);
+    divider.setAttribute("aria-valuetext", value + "% tracks");
+  }
+  function initWalDivider() {
+    const workspace = $("walWorkspace"), divider = $("walDivider");
+    for (const layout of Object.keys(walSplits)) {
+      try {
+        const value = Number(localStorage.getItem("primeMelodies.walSplit." + layout));
+        if (value >= 15 && value <= 85) walSplits[layout] = value;
+      } catch { /* session only */ }
+    }
+    function save(layout) {
+      try { localStorage.setItem("primeMelodies.walSplit." + layout, String(walSplits[layout])); } catch { /* session only */ }
+    }
+    let drag;
+    divider.addEventListener("pointerdown", e => {
+      if (!e.isPrimary || e.button !== 0) return;
+      const layout = workspace.dataset.layout, side = layout === "side";
+      const box = divider.getBoundingClientRect();
+      drag = { layout, offset: side ? e.clientX - box.left : e.clientY - box.top };
+      divider.focus({ preventScroll: true });
+      divider.setPointerCapture(e.pointerId);
+      e.preventDefault();
+    });
+    divider.addEventListener("pointermove", e => {
+      if (!drag || !divider.hasPointerCapture(e.pointerId) || workspace.dataset.layout !== drag.layout) return;
+      const box = workspace.getBoundingClientRect(), side = drag.layout === "side";
+      const start = side ? e.clientX - box.left : e.clientY - box.top;
+      const room = side ? box.width - divider.offsetWidth : box.height - divider.offsetHeight;
+      if (room > 0) walSizeSplit(drag.layout, 100 * (start - drag.offset) / room);
+    });
+    divider.addEventListener("lostpointercapture", () => { if (drag) save(drag.layout); drag = null; });
+    divider.addEventListener("dblclick", () => { walSizeSplit(workspace.dataset.layout, 50); save(workspace.dataset.layout); });
+    divider.addEventListener("keydown", e => {
+      const layout = workspace.dataset.layout, side = layout === "side";
+      const delta = { [side ? "ArrowLeft" : "ArrowUp"]: -1, [side ? "ArrowRight" : "ArrowDown"]: 1 }[e.key];
+      if (!delta && e.key !== "Home" && e.key !== "End") return;
+      e.preventDefault(); e.stopPropagation();
+      const value = e.key === "Home" ? 15 : e.key === "End" ? 85 : walSplits[layout] + delta * (e.shiftKey ? 10 : 1);
+      walSizeSplit(layout, value); save(layout);
+    });
+  }
+  function walSetLayout(layout) {
+    const buttons = [...$("walLayout").querySelectorAll("button")];
+    if (!buttons.some(b => b.dataset.layout === layout)) layout = "tracks";
+    $("walWorkspace").dataset.layout = layout;
+    if (layout in walSplits) walSizeSplit(layout, walSplits[layout]);
+    buttons.forEach(b => b.setAttribute("aria-pressed", String(b.dataset.layout === layout)));
+    try { localStorage.setItem("primeMelodies.walzerLayout", layout); } catch { /* session only */ }
+  }
+  function walRandomTrack(name) {
+    if (walRequest || !walView) return;
+    const editor = $("walEditor"), root = ((state.transpose % 12) + 12) % 12;
+    const edit = walView.edit(name, editor.value, SCALES[state.scale] || SCALES.major, root);
+    if (!edit) { walStatus("Random needs a valid song with named tracks.", true); return; }
+    walApplyEdit(edit, name == null ? "Randomized all named tracks" : "Changed " + name);
+  }
+  function walApplyEdit(edit, message) {
+    const editor = $("walEditor");
+    if (editor.value.length - (edit.to - edit.from) + edit.replacement.length > editor.maxLength) {
+      walStatus("This edit exceeds the song editor's character limit.", true); return;
+    }
+    // Native text undo needs a rendered textarea even in the tracks-only layout.
+    const workspace = $("walWorkspace"), layout = workspace.dataset.layout, focus = document.activeElement;
+    if (layout === "tracks") workspace.dataset.layout = "stacked";
+    editor.focus({ preventScroll: true });
+    editor.setSelectionRange(edit.from, edit.to);
+    // insertText records one native textarea undo step.
+    if (!document.execCommand("insertText", false, edit.replacement)) {
+      editor.setRangeText(edit.replacement, edit.from, edit.to, "end");
+      fire(editor, "input");
+    }
+    workspace.dataset.layout = layout;
+    focus?.focus({ preventScroll: true });
+    if (walPlayer) walLoad(editor.value, false);
+    else walStatus(message + " · Run to play");
+  }
+  function initWalzer() {
+    const dlg = $("walDrawer"), editor = $("walEditor");
+    try { editor.value = localStorage.getItem("primeMelodies.walzer") ?? editor.value; } catch { /* use starter */ }
+    state.walSource = editor.value;
+    initWalDivider();
+    try { walSetLayout(localStorage.getItem("primeMelodies.walzerLayout")); } catch { walSetLayout("tracks"); }
+    $("walLayout").addEventListener("click", e => {
+      const button = e.target.closest("button[data-layout]");
+      if (button) walSetLayout(button.dataset.layout);
+    });
+    $("walOpen").addEventListener("click", async () => {
+      dlg.showModal();
+      try {
+        const { createTracksView } = await import("./walzer/tracks-view.js");
+        walView ??= createTracksView(dlg.querySelector(".walarrange"), {
+          randomize: walRandomTrack, mixChanged: names => walPlayer?.setMutedTracks(names),
+          editor, highlight: $("walHighlight"),
+        });
+        walView.update(editor.value, state.tempo);
+        $("walAdd").disabled = $("walRandomAll").disabled = !!walRequest;
+      } catch (error) { dlg.querySelector(".walmeta").textContent = "Tracks could not load · " + error.message; }
+    });
+    $("walClose").addEventListener("click", () => dlg.close());
+    $("walMax").addEventListener("click", () => drawerFull(dlg, $("walMax"), !dlg.classList.contains("max")));
+    document.addEventListener("fullscreenchange", () => {
+      if (!document.fullscreenElement && dlg.classList.contains("max")) drawerFull(dlg, $("walMax"), false);
+    });
+    dlg.addEventListener("close", () => drawerFull(dlg, $("walMax"), false));
+    $("walAdd").addEventListener("click", () => {
+      const edit = walView?.add(editor.value, ((state.transpose % 12) + 12) % 12);
+      if (edit) walApplyEdit(edit, "Added " + edit.name);
+      else walStatus("Add track needs a song with an editable track map. Open Code to add a named part to song().", true);
+    });
+    $("walRandomAll").addEventListener("click", () => walRandomTrack(null));
+    $("walRun").addEventListener("click", walRun);
+    $("walStop").addEventListener("click", walStop);
+    editor.addEventListener("input", () => { walSave(); markEdited("walSource"); });
+    editor.addEventListener("keydown", e => {
+      if (!(e.metaKey || e.ctrlKey) || !["Enter", "."].includes(e.key)) return;
+      e.preventDefault();
+      if (e.key === "Enter") walRun(); else walStop();
+    });
+  }
+
   // ---------- Strudel: live-coded patterns in a terminal of their own, on the sequencer's clock ----------
   // Strudel (strudel.cc) loads the first time its view opens: strudel/strudel.js, built from strudel/entry.mjs.
   // It plays through this page's AudioContext into the master bus, so it keeps time with the sequencer:
   // one Strudel cycle is four steps, its tempo is the TEMPO knob's, and it starts, pauses and restarts with Play.
   // Its samples come from copies of Strudel's sample packs on GitHub, pinned to one commit (strudel/samples/*.json).
   const STR_KEY = "primeMelodies.strudel";
-  let str = null, strLoading = null, strOn = false, strSteps = 0, strRolls = 0, strRunId = 0; // strRunId: Stop cancels a Run still loading
+  let str = null, strLoading = null, strOn = false, strRolls = 0, strRunId = 0; // strRunId: Stop cancels a Run still loading
   let strBus = null, strPanN = null, strFxN = null, strDryN = null, strFx2N = null;
   function strMix(t = ctx ? ctx.currentTime : 0) {
     if (!strBus) return;
@@ -9751,7 +10211,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
     sch.setCps(strCps());
     // Strudel's first tick lands minLatency + latency after now: be wherever the sequencer is at that moment
     const at = ctx.currentTime + sch.clock.minLatency + sch.latency;
-    sch.lastEnd = Math.max(0, (strSteps - (nextTime - at) / spb) / 4);
+    sch.lastEnd = Math.max(0, (transportSteps - (nextTime - at) / spb) / 4);
     sch.start();
   }
   function strHalt() { if (str && str.repl.scheduler.started) str.repl.scheduler.stop(); }
@@ -9877,6 +10337,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
     if (ch === "beat") return state.beat === "on";
     if (ch === "plug") return plugLive();
     if (ch === "str") return strOn;
+    if (ch === "wal") return !!walPlayer;
     const led = document.querySelector(`.strip[data-strip="${ch}"] .chhead .led`);
     return !!led && led.classList.contains("on");
   }
@@ -9952,6 +10413,39 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
     f.addEventListener("dblclick", () => set(DEFAULTS[key]));
     faderShow(f);
   }
+  function initMasterEq() {
+    const dlg = $("eqDrawer");
+    let spectrum;
+    async function open() {
+      if (!dlg.open) dlg.showModal();
+      try {
+        const { Visualizer } = await import("./walzer/runtime/spectrum.js");
+        if (!dlg.open) return;
+        const [floor, signal] = $("masterSpectrum").querySelectorAll("canvas");
+        spectrum ??= new Visualizer(signal, floor, { analyser: () => mixTaps.master, position: () => ctx?.currentTime || 0 });
+        spectrum.setActive(true);
+        $("eqStatus").textContent = "";
+      } catch { $("eqStatus").textContent = "Spectrum could not load."; }
+    }
+    // Full-screen instruments cover the main toolbar, including on touch screens.
+    for (const actions of document.querySelectorAll("dialog.drawer .dlg-head .dlg-actions")) {
+      if (actions.querySelector("[data-open-eq]")) continue;
+      const button = document.createElement("button");
+      button.className = "hw eqShortcut"; button.type = "button"; button.textContent = "EQ";
+      button.dataset.openEq = ""; button.setAttribute("aria-controls", "eqDrawer");
+      button.title = "Master EQ and spectrum (E)";
+      actions.prepend(button);
+    }
+    document.querySelectorAll("[data-open-eq]").forEach(b => b.addEventListener("click", open));
+    $("eqClose").addEventListener("click", () => dlg.close());
+    dlg.addEventListener("close", () => { if (!dlg.open) spectrum?.setActive(false); });
+    window.addEventListener("keydown", e => {
+      if (e.key.toLowerCase() !== "e" || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || e.isComposing ||
+          e.target.closest?.("textarea, input, select, [contenteditable=true], [role=textbox]")) return;
+      e.preventDefault();
+      if (!e.repeat) { if (dlg.open) dlg.close(); else open(); }
+    });
+  }
   function initMixer() {
     $("limBtn").addEventListener("click", () => setCtl("masterLim", state.masterLim === "off" ? "on" : "off"));
     limApply();
@@ -9959,9 +10453,16 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
     dlg.querySelectorAll(".fader").forEach(initFader);
     dlg.querySelectorAll(".mxp").forEach(o => o.addEventListener("click", () => { const st = o.closest(".mxs"); if (st._m) st._m.hold = -Infinity; }));
     $("mixOpen").addEventListener("click", () => { dlg.showModal(); drawMix(); if (!mixRaf) mixRaf = requestAnimationFrame(drawMixer); });
+    window.addEventListener("keydown", e => {
+      if (e.key.toLowerCase() !== "m" || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || e.isComposing ||
+          e.target.closest?.("textarea, input, select, [contenteditable=true], [role=textbox]")) return;
+      if (!dlg.open && document.querySelector("dialog:modal")) return;
+      e.preventDefault();
+      if (!e.repeat) { if (dlg.open) dlg.close(); else $("mixOpen").click(); }
+    });
     $("mixClose").addEventListener("click", () => dlg.close());
     $("mixMax").addEventListener("click", () => drawerFull(dlg, $("mixMax"), !dlg.classList.contains("max")));
-    dlg.addEventListener("close", () => drawerFull(dlg, $("mixMax"), false));
+    dlg.addEventListener("close", () => { if (dlg.classList.contains("max")) drawerFull(dlg, $("mixMax"), false); });
   }
 
   // ---------- view toggle (remembered per browser) ----------
@@ -9987,7 +10488,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
   buildControls();
   initKnobs(); initSteppers(); initBanks(); initOutputs();
   $("oeisList").innerHTML = Object.values(OEIS).map(q => `<li><a href="https://oeis.org/${q.a}" target="_blank" rel="noopener">${q.a}</a> <b>${q.label}:</b> ${q.info}</li>`).join("");
-  initStage(); wireSettings(); wireDialogs(); initFormula(); initText(); initTranspose(); initSettings(); initSeq(); initTargets(); ["skip", "shift", "sway"].forEach(initXY); initSkip(); initShift(); initSway(); initCp(); initFilt(); initMorph(); initPad(); initBeat(); initBass(); initPr(); initPlug(); initStrudel(); initMix(); initMixer(); initFxTabs(); initUndo(); initDock(); initView();
+  initStage(); wireSettings(); wireDialogs(); initFormula(); initText(); initTranspose(); initSettings(); initSeq(); initTargets(); ["skip", "shift", "sway"].forEach(initXY); initSkip(); initShift(); initSway(); initCp(); initFilt(); initMorph(); initPad(); initBeat(); initBass(); initPr(); initPlug(); initStrudel(); initWalzer(); initMix(); initMixer(); initMasterEq(); initFxTabs(); initUndo(); initDock(); initView();
   initMemory();
   buildKeyboard();
   updateHint();
@@ -10002,5 +10503,6 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
   }
   readSharedLink();
   window.addEventListener("hashchange", readSharedLink);
+  if (new URLSearchParams(location.search).get("view") === "walzer") $("walOpen").click();
 })();
 </script>
