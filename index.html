@@ -1222,6 +1222,14 @@ body.synth2 .strip { background: rgba(0, 0, 0, 0.3); border-color: #000; box-sha
 body.synth2 .chhead { background: linear-gradient(180deg, #0F0F10, #060607); }
 body.synth2 .chname { font-size: 0.92rem; font-weight: 600; color: #F5F5F5; }
 body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180deg, #121213, #0A0A0B); }
+/* Generator activity follows the mixer while the source stays enabled. */
+.transport > .skipbtn .led { order: 2; margin-left: auto; }
+.transport > .skipbtn .led.on { background: #54D989; box-shadow: 0 0 7px #54D989; }
+.transport > .skipbtn[data-led-state="muted"] .led.on { background: #FF4A3D; box-shadow: 0 0 7px #FF4A3D; animation: generator-muted-blink 1s steps(1, end) infinite; }
+.transport > .skipbtn[data-led-state="solo"] .led.on { background: var(--scr-amber); box-shadow: 0 0 7px var(--scr-amber); }
+@keyframes generator-muted-blink { 50% { opacity: .2; box-shadow: none; } }
+@media (prefers-reduced-motion: reduce) { .transport > .skipbtn[data-led-state="muted"] .led.on { animation: none; } }
+body.simple .transport > .skipbtn .led { display: block; }
 </style>
 
 <main class="room">
@@ -1284,7 +1292,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
           <label class="lcdfield" for="start"><span id="startLabel" class="mini">Start at</span>
             <input id="start" type="number" min="1" max="2000000" value="2">
           </label>
-          <button id="seqView" class="hw skipbtn viewon" type="button" title="The sequencer's display: the numbers and the notes they play">Math Sequencer</button>
+          <button id="seqView" class="hw skipbtn viewon" type="button" title="The sequencer's display: the numbers and the notes they play">Math Sequencer<span class="led on" aria-hidden="true"></span></button>
           <button id="bfxOpen" class="hw skipbtn" type="button"><span class="led"></span>Beat manipulation</button>
           <button id="cpOpen" class="hw skipbtn" type="button" title="Osc 3 plays a counter line against the melody"><span class="led"></span>Counterpoint</button>
           <button id="morphOpen" class="hw skipbtn" type="button"><span class="led"></span>Sound morph</button>
@@ -4458,6 +4466,36 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
   const CHANNELS = ["osc1", "osc2", "osc3", "sub", "noise", "drums", "beat", "bass", "gm", "plug", "str", "wal"];
   const mixMute = new Set(), mixSolo = new Set(), chanGates = {};
   const chanHeard = ch => !mixMute.has(ch) && (!mixSolo.size || mixSolo.has(ch));
+  // Generator LEDs report the mixer state of the channels each active source feeds.
+  function generatorChannels(id) {
+    if (id === "seqView") {
+      const ch = [];
+      if (state.wave !== "off" && hears("1")) ch.push("osc1");
+      if (state.wave2 !== "off" && hears("2")) ch.push("osc2");
+      if (state.wave3 !== "off" && hears("3")) ch.push("osc3");
+      if (state.sub !== "off" && state.wave !== "off" && hears("1")) ch.push("sub");
+      if (state.noise !== "off" && hears("1")) ch.push("noise");
+      if (drumsOn() && hears("Drums")) ch.push("drums");
+      if (gmOn() && hears("Gm")) ch.push("gm");
+      return ch;
+    }
+    if (id === "prOpen") {
+      const parts = { 1: "osc1", 2: "osc2", 3: "osc3", Drums: "drums", Gm: "gm", Plug: "plug" };
+      const ch = PR_CH.filter(prOn).map(part => parts[part]);
+      if (bassOn() && bassRolls()) ch.push("bass");
+      return ch;
+    }
+    const channel = { cpOpen: "osc3", beatOpen: "beat", plugOpen: "plug", strOpen: "str", walOpen: "wal" }[id];
+    return channel ? [channel] : [];
+  }
+  function drawGeneratorLed(button) {
+    const led = button.querySelector(".led");
+    if (!led || !led.classList.contains("on")) { button.dataset.ledState = "off"; return; }
+    const channels = generatorChannels(button.id);
+    button.dataset.ledState = channels.some(ch => mixSolo.has(ch)) ? "solo"
+      : channels.length && channels.every(ch => !chanHeard(ch)) ? "muted" : "on";
+  }
+  const drawGeneratorLeds = () => document.querySelectorAll(".transport > .skipbtn").forEach(drawGeneratorLed);
   function chanGate(ch, dest) {
     const g = ctx.createGain(); g.gain.value = chanHeard(ch) ? 1 : 0; g.connect(dest);
     (chanGates[ch] = chanGates[ch] || []).push(g);
@@ -4470,6 +4508,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
       document.querySelectorAll(`[data-solo="${ch}"]`).forEach(b => b.setAttribute("aria-pressed", String(mixSolo.has(ch))));
       document.querySelectorAll(`.msrow[data-mix="${ch}"]`).forEach(row => { const st = row.closest(".strip, .mxs"); if (st) st.classList.toggle("silenced", !on); });
     });
+    drawGeneratorLeds();
   }
   function applyMix() {
     CHANNELS.forEach(ch => { const on = chanHeard(ch); (chanGates[ch] || []).forEach(g => g.gain.setTargetAtTime(on ? 1 : 0, ctx.currentTime, 0.008)); });
@@ -5124,6 +5163,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
     if ($("swayStrip")) drawSway();
     if ($("cpFor")) drawCp();
     drawFilt();
+    drawGeneratorLeds();
   }
 
   // ---------- views ----------
@@ -10500,6 +10540,8 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
   buildControls();
   initKnobs(); initSteppers(); initBanks(); initOutputs();
   $("oeisList").innerHTML = Object.values(OEIS).map(q => `<li><a href="https://oeis.org/${q.a}" target="_blank" rel="noopener">${q.a}</a> <b>${q.label}:</b> ${q.info}</li>`).join("");
+  document.querySelectorAll(".transport > .skipbtn .led").forEach(led =>
+    new MutationObserver(() => drawGeneratorLed(led.closest(".skipbtn"))).observe(led, { attributes: true, attributeFilter: ["class"] }));
   initStage(); wireSettings(); wireDialogs(); initFormula(); initText(); initTranspose(); initSettings(); initSeq(); initTargets(); ["skip", "shift", "sway"].forEach(initXY); initSkip(); initShift(); initSway(); initCp(); initFilt(); initMorph(); initPad(); initBeat(); initBass(); initPr(); initPlug(); initStrudel(); initWalzer(); initMix(); initMixer(); initMasterEq(); initFxTabs(); initUndo(); initDock(); initView();
   initMemory();
   buildKeyboard();
