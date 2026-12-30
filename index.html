@@ -703,7 +703,11 @@ dialog::backdrop { background: rgba(5, 6, 8, 0.6); }
 .walmeta { color: #abb9c4; font: .7rem var(--mono); letter-spacing: normal; text-transform: none; }
 .walarrange { container-type: inline-size; }
 .wallanes { overflow: auto; padding: 0 9px 9px; }
-.walrow { display: grid; grid-template-columns: minmax(55px, .22fr) minmax(0,1fr) 115px; gap: 8px; align-items: center; }
+.walrow { display: grid; grid-template-columns: minmax(92px, .28fr) minmax(0,1fr) 162px; gap: 8px; align-items: center; }
+.walchannel { min-width: 0; display: grid; gap: 4px; }
+.walvolume { display: flex; gap: 3px; align-items: center; font: .65rem var(--mono); color: #bac3ca; }
+.walvolume input { min-width: 0; width: 100%; accent-color: var(--track-color); }
+.walvolume output { min-width: 4ch; text-align: right; }
 .walaxis { padding: 10px 0 5px; color: #a9b4bf; font: .65rem var(--mono); }
 .walruler { position: relative; height: 1.2em; }
 .walruler span { position: absolute; padding-left: 3px; }
@@ -732,7 +736,7 @@ dialog.staged:not(.max) .eqShortcut { display: none; }
 @container (max-width: 480px) {
   .walrow { grid-template-columns: minmax(0,1fr) auto; gap: 5px; }
   .walaxis > span, .walaxis .walruler { grid-column: 1/-1; }
-  .waltrackname { grid-area: 1/1; }
+  .walchannel { grid-area: 1/1; }
   .walactions { grid-area: 1/2; }
   .walroll { grid-area: 2/1/3/3; }
 }
@@ -749,6 +753,8 @@ dialog.staged:not(.max) .eqShortcut { display: none; }
 }
 #walStatus { max-height: 5em; overflow: auto; }
 #walDrawer .dlg-actions { flex-wrap: wrap; }
+#walDrawer .waladd { display: inline-flex; align-items: center; gap: 3px; }
+#walType { width: auto; padding: 5px 8px; font-size: .7rem; appearance: auto; }
 /* Strudel: a code terminal, the pattern's drawings behind the text */
 .strterm { position: relative; flex: 1 1 0; min-height: 300px; display: flex; flex-direction: column; background: #08090B; border: 1px solid var(--seam); border-radius: 6px; overflow: hidden; }
 .strcanvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; opacity: 0.6; }
@@ -1891,9 +1897,10 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
             <div class="knob" data-for="walVol" data-label="VOL"></div><div class="knob" data-for="walPan" data-label="PAN"></div>
             <div class="knob" data-for="walSend" data-label="FX 1"></div><div class="knob" data-for="walFx2" data-label="FX 2"></div>
           </div>
-          <button id="walAdd" class="hw" type="button" title="Add a named synth track to the song" disabled>+ Add track</button>
+          <div class="waladd"><select id="walType" class="lcd" aria-label="New track type"><option value="random">Random type</option></select>
+            <button id="walAdd" class="hw" type="button" title="Add a new pattern of the selected type" disabled>+ Add track</button></div>
           <button class="hw" type="button" data-open-eq aria-controls="eqDrawer" title="Master EQ and spectrum (E)">EQ</button>
-          <button id="walRandomAll" class="hw" type="button" title="Randomize all named tracks together" disabled>Random all</button>
+          <button id="walRandomAll" class="hw" type="button" title="Reroll every named track. A pitched-only song also gets a drum kit." disabled>Random all</button>
           <button id="walRun" class="hw" type="button" title="Play or update the song (Ctrl+Enter or Cmd+Enter)">Run</button>
           <button id="walStop" class="hw" type="button" title="Stop Walzer (Ctrl+. or Cmd+.)" disabled>Stop</button>
           <button id="walMax" class="hw" type="button" aria-pressed="false">⤢ Full screen</button>
@@ -9910,6 +9917,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
     }
   }
   function walRun() {
+    if (walView?.isEmpty($("walEditor").value)) { walStatus("Add a track to play"); return; }
     if (!walRequest) walLoad($("walEditor").value, true);
   }
   async function walLoad(source, manual) {
@@ -10034,7 +10042,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
     const editor = $("walEditor"), root = ((state.transpose % 12) + 12) % 12;
     const edit = walView.edit(name, editor.value, SCALES[state.scale] || SCALES.major, root);
     if (!edit) { walStatus("Random needs a valid song with named tracks.", true); return; }
-    walApplyEdit(edit, name == null ? "Randomized all named tracks" : "Changed " + name);
+    walApplyEdit(edit, name == null ? "Randomized all named tracks" + (edit.added ? " · Added " + edit.added : "") : "Changed " + name);
   }
   function walApplyEdit(edit, message) {
     const editor = $("walEditor");
@@ -10053,7 +10061,8 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
     }
     workspace.dataset.layout = layout;
     focus?.focus({ preventScroll: true });
-    if (walPlayer) walLoad(editor.value, false);
+    if (edit.empty) { walStop(); walStatus(message + " · Add a track to play"); }
+    else if (walPlayer) walLoad(editor.value, false);
     else walStatus(message + " · Run to play");
   }
   function initWalzer() {
@@ -10069,9 +10078,12 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
     $("walOpen").addEventListener("click", async () => {
       dlg.showModal();
       try {
-        const { createTracksView } = await import("./walzer/tracks-view.js");
+        const { createTracksView, trackTypes } = await import("./walzer/tracks-view.js");
+        if (!walView) for (const [type, label] of Object.entries(trackTypes)) $("walType").add(new Option(label, type));
         walView ??= createTracksView(dlg.querySelector(".walarrange"), {
           randomize: walRandomTrack, mixChanged: names => walPlayer?.setMutedTracks(names),
+          applyEdit: walApplyEdit, status: walStatus,
+          previewLevel: (name, level, draft) => { if (walSource === draft) walPlayer?.setTrackLevel(name, level); },
           editor, highlight: $("walHighlight"),
         });
         walView.update(editor.value, state.tempo);
@@ -10085,7 +10097,7 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
     });
     dlg.addEventListener("close", () => drawerFull(dlg, $("walMax"), false));
     $("walAdd").addEventListener("click", () => {
-      const edit = walView?.add(editor.value, ((state.transpose % 12) + 12) % 12);
+      const edit = walView?.add(editor.value, ((state.transpose % 12) + 12) % 12, SCALES[state.scale] || SCALES.major, $("walType").value);
       if (edit) walApplyEdit(edit, "Added " + edit.name);
       else walStatus("Add track needs a song with an editable track map. Open Code to add a named part to song().", true);
     });

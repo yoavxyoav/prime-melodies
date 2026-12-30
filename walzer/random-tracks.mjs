@@ -1,6 +1,8 @@
 // Read source ranges without running the draft. Each edit is confined to one
 // property of the track map, including shorthand and intensity-group members.
 import { parser } from "walzer-parser";
+import { setTrackGain } from "walzer-src/ui/source-edit.ts";
+export { laneLevels } from "walzer-src/score/lanes.ts";
 
 function children(node) {
   const result = [];
@@ -47,7 +49,7 @@ function readTrackMap(source, allowIncomplete = false) {
 export function songTracks(source, { allowIncomplete = false } = {}) {
   const { map, resolve, definitions } = readTrackMap(source, allowIncomplete);
   const tracks = [];
-  function collect(map, grouped = false) {
+  function collect(map, group) {
     if (map?.name !== "ObjectExpression") return;
     for (const property of map.getChildren("Property")) {
       const [key, colon, value] = children(property);
@@ -57,28 +59,91 @@ export function songTracks(source, { allowIncomplete = false } = {}) {
       const name = key.name === "String" ? rawKey.slice(1, -1) : rawKey;
       const expr = resolve(value || key);
       if (/^(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(name)) {
-        if (!grouped) collect(expr, true);
+        if (!group) collect(expr, property);
         continue;
       }
       const ranges = [{ from: key.from, to: (value || key).to }];
       if (expr && definitions.has(expr.from))
         ranges.push({ from: definitions.get(expr.from), to: expr.to });
       tracks.push({ name, ranges, from: (value || key).from, to: (value || key).to,
-        shorthand: !value, expression: expr });
+        shorthand: !value, expression: expr, property, group });
     }
   }
   collect(map);
   return tracks;
 }
 
-export function addTrackEdit(source, names, root) {
+export function emptyTrackMap(source) {
+  const { map } = readTrackMap(source);
+  return map?.name === "ObjectExpression" && children(map).length === 2;
+}
+
+export function removeTrackEdit(source, track) {
+  let property = track.property;
+  // Walzer disallows empty intensity groups. Unreferencing the group also
+  // preserves a separately declared group object that other code may use.
+  if (track.group && children(property.parent).every(n => n.name !== "Property" || n.from === property.from))
+    property = track.group;
+  let from = property.from, to = property.to, next = property.nextSibling;
+  while (next && ["LineComment", "BlockComment"].includes(next.name)) next = next.nextSibling;
+  let replacement = "";
+  if (next?.name === ",") {
+    replacement = source.slice(to, next.from);
+    to = next.to;
+  }
+  const line = source.lastIndexOf("\n", from - 1) + 1;
+  const end = source.indexOf("\n", to);
+  if (!replacement.trim() && end >= 0 && !source.slice(line, from).trim() && !source.slice(to, end).trim()) {
+    from = line; to = end + 1; replacement = "";
+  }
+  return { from, to, replacement };
+}
+
+export function volumeEdit(source, track, gain, current, firstEvent) {
+  let change;
+  try {
+    [change] = setTrackGain(source, track.name, gain, current);
+  } catch (error) {
+    // At zero postgain the usual current/postgain ratio is undefined. Use the
+    // checked event's unscaled gain to bring an automated part back up.
+    const base = firstEvent?.p?.gain ?? 0.8;
+    if (firstEvent?.p?.postgain !== 0 || !(base > 0)) throw error;
+    const value = source.slice(track.from, track.to);
+    const level = Number((gain / base).toFixed(3));
+    const suffix = /\.postgain\(\s*0(?:\.0*)?\s*\)$/;
+    if (suffix.test(value))
+      return { from: track.from, to: track.to, replacement: value.replace(suffix, ".postgain(" + level + ")") };
+    if (!error.message.includes("starts at 0")) throw error;
+    return { from: track.to, to: track.to, replacement: (track.shorthand ? ": " + value : "") + ".postgain(" + level + ")" };
+  }
+  if (change.from >= track.from && change.to <= track.to)
+    return { from: change.from, to: change.to, replacement: change.insert };
+  // Keep declarations shared by shorthand and explicit aliases intact.
+  const expr = track.expression;
+  if (!expr || change.from < expr.from || change.to > expr.to)
+    throw new Error("Edit this part’s computed level in Code view.");
+  const value = source.slice(expr.from, change.from) + change.insert + source.slice(change.to, expr.to);
+  return { from: track.from, to: track.to, replacement: (track.shorthand ? source.slice(track.from, track.to) + ": " : "") + value };
+}
+
+export const trackTypes = {
+  lead: "Lead", bass: "Bass", chords: "Chords", drums: "Drum kit",
+  kick: "Kick", snare: "Snare", hats: "Hi-hats",
+};
+
+export function addTrackEdit(source, names, root, scale, type) {
   const { map } = readTrackMap(source);
   if (map?.name !== "ObjectExpression") return null;
   const used = new Set([...names, ...songTracks(source).map(t => t.name)]);
-  let i = 1;
-  while (used.has("track" + i)) i++;
-  const name = "track" + i;
-  const part = name + ': note("' + pitches[root] + '4").sound("triangle").gain(0.4)';
+  if (type === "random") {
+    const types = Object.keys(trackTypes);
+    const missing = types.filter(role => !used.has(role));
+    type = pick(missing.length ? missing : types);
+  }
+  if (!Object.hasOwn(trackTypes, type)) return null;
+  let name = type;
+  for (let i = 2; used.has(name); i++) name = type + i;
+  const part = name + ": " + newPart(type, scale, root);
   const terms = children(map), last = terms.at(-2);
   const from = last.to;
   const tail = source.slice(from, map.to - 1);
@@ -95,12 +160,51 @@ export function addTrackEdit(source, names, root) {
 
 const pick = list => list[Math.floor(Math.random() * list.length)];
 const pitches = ["c", "c#", "d", "eb", "e", "f", "f#", "g", "ab", "a", "bb", "b"];
+const drums = { kick: "kickSynth", snare: "snareSynth", hats: "hatSynth" };
+
+function beat(role, sound) {
+  const anchor = { kick: 0, snare: 2, hats: 1 }[role];
+  return Array.from({ length: 8 }, (_, i) => {
+    if (i === anchor) return sound;
+    const chance = role === "hats" ? (i % 2 ? 0.94 : 0.53)
+      : role === "snare" ? (i === 6 ? 0.92 : 0.10)
+      : (i === 4 ? 0.79 : 0.22);
+    return Math.random() < chance ? sound : "~";
+  }).join(" ");
+}
+
+function scalePitch(scale, root, degree, octave) {
+  const n = root + scale[degree % scale.length] + 12 * Math.floor(degree / scale.length);
+  return pitches[n % 12] + (octave + Math.floor(n / 12));
+}
+
+function chordPattern(scale, root, octave = 3) {
+  return Array.from({ length: pick([2, 3, 4]) }, () => {
+    const degree = Math.floor(Math.random() * scale.length);
+    return "[" + [0, 2, 4].map(offset => scalePitch(scale, root, degree + offset, octave)).join(",") + "]";
+  }).join(" ");
+}
+
+function newPart(type, scale, root) {
+  const hit = role => 'sound("' + beat(role, drums[role]) + '")';
+  if (type === "drums")
+    return "stack(" + [hit("kick"), hit("snare") + ".gain(0.7)", hit("hats") + ".gain(0.4)"].join(", ") + ").gain(0.55)";
+  if (Object.hasOwn(drums, type)) return hit(type) + (type === "hats" ? ".gain(0.27)" : ".gain(0.55)");
+  if (type === "chords") return 'note("' + chordPattern(scale, root) + '").sound("pad").gain(0.22)';
+  const sound = type === "bass" ? pick(["bass", "sub"]) : pick(["lead", "bell", "pluck"]);
+  return 'note("' + pattern("note", "", type, scale, root) + '").sound("' + sound + '").gain(0.4)';
+}
 
 function pattern(kind, original, track, scale, root) {
   const bass = /bass|sub/i.test(track);
   const octave = Number(original.match(/[a-g][#b]?(-?\d+)/i)?.[1] ?? (bass ? 2 : 4));
   const sounds = original.match(/[a-z_][\w-]*(?::\d+)?/gi) || ["hat"];
-  const chords = original.match(/\b[A-G][#b]?[\w#/+.-]*/gi) || ["C", "Am"];
+  if (kind === "sound") {
+    const role = Object.keys(drums).find(key => sounds.every(name => name === drums[key]));
+    if (role) return beat(role, drums[role]);
+  }
+  if (kind === "note" && /\[[^\]]*,/.test(original)) return chordPattern(scale, root, octave);
+  const chords = original.match(/\b[A-G][#b]?[\w#:+.-]*(?:\/[A-G][#b]?)?/gi) || ["C", "Am"];
   const length = pick(bass ? [4, 6, 8] : [6, 8, 12]);
   return Array.from({ length }, (_, i) => {
     if (i && Math.random() < 0.27) return "~";
@@ -108,21 +212,23 @@ function pattern(kind, original, track, scale, root) {
     if (kind === "chord") return pick(chords);
     const degree = i === 0 && bass ? 0 : Math.floor(Math.random() * scale.length);
     if (kind === "degree") return String(degree);
-    const pitch = root + scale[degree];
-    return pitches[pitch % 12] + (octave + Math.floor(pitch / 12));
+    return scalePitch(scale, root, degree, octave);
   }).join(" ");
 }
 
 export function randomTrackEdit(source, track, scale, root) {
   const expr = track.expression;
   const edits = [];
+  let hasPitch = false, hasHits = false;
   function scan(node) {
     if (node.name === "CallExpression") {
       const callee = textOf(source, node.firstChild);
+      if (["note", "degree", "chord"].includes(callee)) hasPitch = true;
+      if (["sound", "s"].includes(callee)) hasHits = true;
       const [arg] = argsOf(node);
-      if (["note", "degree", "sound", "chord"].includes(callee) && arg?.name === "String") {
+      if (["note", "degree", "sound", "s", "chord"].includes(callee) && arg?.name === "String") {
         const original = textOf(source, arg).slice(1, -1);
-        let next = pattern(callee, original, track.name, scale, root);
+        let next = pattern(callee === "s" ? "sound" : callee, original, track.name, scale, root);
         if (next === original) next += " ~";
         edits.push({ from: arg.from, to: arg.to, value: JSON.stringify(next) });
       }
@@ -146,5 +252,5 @@ export function randomTrackEdit(source, track, scale, root) {
     replacement = operand + pick(variations.filter(v => operand + v !== current));
   }
   if (track.shorthand) replacement = source.slice(track.from, track.to) + ": " + replacement;
-  return { from: track.from, to: track.to, replacement };
+  return { from: track.from, to: track.to, replacement, pitched: hasPitch && !hasHits };
 }

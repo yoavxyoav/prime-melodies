@@ -1,6 +1,7 @@
 // The arrangement is drawn from the same checked score the player consumes.
 import { compileSong, waveformAudio } from "./runtime/player.js";
-import { songTracks, randomTrackEdit, addTrackEdit } from "./runtime/random-tracks.js";
+import { songTracks, randomTrackEdit, addTrackEdit, emptyTrackMap, removeTrackEdit, volumeEdit, laneLevels } from "./runtime/random-tracks.js";
+export { trackTypes } from "./runtime/random-tracks.js";
 
 const colors = ["#efa950", "#66c9c4", "#bc9add", "#8dc287", "#e68e92", "#81aee0"];
 const element = (tag, cls, text) => {
@@ -10,9 +11,9 @@ const element = (tag, cls, text) => {
   return el;
 };
 
-export function createTracksView(pane, { randomize, mixChanged, editor, highlight }) {
+export function createTracksView(pane, { randomize, mixChanged, applyEdit, previewLevel, status, editor, highlight }) {
   const rows = pane.querySelector(".wallanes"), meta = pane.querySelector(".walmeta");
-  let score, source, sections = [], lanes = [], timer, pending, busy = false;
+  let score, source, scoredSource, sections = [], lanes = [], timer, pending, busy = false;
   let display = "wave", compiled, worker, generation = 0, summary = "";
   const muted = new Set(), solo = new Set();
   const trackColors = new Map();
@@ -157,6 +158,7 @@ export function createTracksView(pane, { randomize, mixChanged, editor, highligh
   });
   function show(song) {
     compiled = song;
+    scoredSource = source;
     const next = score = song.score;
     summary = meta.textContent = next.tracks.length + (next.tracks.length === 1 ? " track" : " tracks") +
       " · " + next.bars + (next.bars === 1 ? " bar" : " bars");
@@ -172,7 +174,7 @@ export function createTracksView(pane, { randomize, mixChanged, editor, highligh
     }
     const rulerRow = element("div", "walrow walaxis");
     rulerRow.append(element("span", "", "Bar"), ruler);
-    lanes = next.tracks.map(({name}, index) => {
+    lanes = laneLevels(next).map(({name, level}, index) => {
       const row = element("div", "walrow waltrack"), color = colorFor(name);
       row.style.setProperty("--track-color", color);
       const label = element("strong", "waltrackname", name);
@@ -187,10 +189,49 @@ export function createTracksView(pane, { randomize, mixChanged, editor, highligh
       const soloBtn = action("Solo " + name, "S", () => toggle(solo));
       const random = action("Random " + name, "Random", () => randomize(name));
       controls.append(mute, soloBtn);
-      if (sections.some(t => t.name === name)) controls.append(random);
-      random.disabled = busy;
-      row.append(label, roll, controls);
-      return { name, row, canvas, mute, solo: soloBtn, random, color, events: byTrack[index] };
+      const track = sections.find(t => t.name === name);
+      const draft = source;
+      const editable = () => !busy && editor.value === draft;
+      const remove = action("Remove " + name, "Remove", async () => {
+        if (!editable()) return;
+        const edit = removeTrackEdit(draft, track);
+        const result = draft.slice(0, edit.from) + edit.replacement + draft.slice(edit.to);
+        edit.empty = emptyTrackMap(result);
+        try {
+          // A surviving track may reference this one (for example, for ducking).
+          if (!edit.empty) await compileSong(result, next.bpm, new AbortController().signal, false);
+          if (editable()) applyEdit(edit, "Removed " + name);
+        } catch (error) { if (editable()) status(error.message, true); }
+      });
+      if (track) controls.append(random, remove);
+      const channel = element("div", "walchannel");
+      channel.append(label);
+      const slider = element("input", ""), percent = element("output", "");
+      if (track) {
+        const volume = element("label", "walvolume");
+        volume.append("Vol ", slider, percent);
+        slider.type = "range"; slider.min = 0; slider.max = 200; slider.step = 1;
+        slider.setAttribute("aria-label", name + " volume");
+        const readout = () => { percent.value = slider.value + "%"; slider.setAttribute("aria-valuetext", percent.value); };
+        const reset = () => { slider.value = Math.round(level * 100); readout(); };
+        reset();
+        slider.addEventListener("input", () => {
+          readout();
+          if (editable()) previewLevel(name, Number(slider.value) / 100, draft);
+        });
+        slider.addEventListener("change", () => {
+          if (!editable()) { reset(); previewLevel(name, undefined, draft); return; }
+          try {
+            const edit = volumeEdit(draft, track, Number(slider.value) / 100, level, byTrack[index][0]);
+            applyEdit(edit, "Changed " + name + " volume");
+          } catch (error) { reset(); previewLevel(name, undefined, draft); status(error.message, true); }
+        });
+        slider.addEventListener("pointercancel", () => { reset(); previewLevel(name, undefined, draft); });
+        channel.append(volume);
+      }
+      random.disabled = remove.disabled = slider.disabled = busy;
+      row.append(channel, roll, controls);
+      return { name, row, canvas, mute, solo: soloBtn, random, remove, slider, color, events: byTrack[index] };
     });
     rows.replaceChildren(rulerRow, ...lanes.map(l => l.row));
     lanes.forEach(draw);
@@ -203,6 +244,12 @@ export function createTracksView(pane, { randomize, mixChanged, editor, highligh
     source = text;
     sections = songTracks(text, { allowIncomplete: true });
     paintCode();
+    if (!checked && !sections.length && emptyTrackMap(text)) {
+      compiled = score = null; lanes = []; mix();
+      meta.textContent = "0 tracks";
+      rows.replaceChildren(element("p", "walmeta", "Use + Add track to start a part."));
+      return;
+    }
     if (checked) { show(checked); return; }
     meta.textContent = "Reading draft…";
     timer = setTimeout(async () => {
@@ -219,17 +266,27 @@ export function createTracksView(pane, { randomize, mixChanged, editor, highligh
   }
   return {
     update,
-    add(text, root) { return addTrackEdit(text, lanes.map(l => l.name), root); },
+    isEmpty(text) { return text === source && emptyTrackMap(text); },
+    add(text, root, scale, type) { return addTrackEdit(text, lanes.map(l => l.name), root, scale, type); },
     edit(name, text, scale, root) {
       const tracks = songTracks(text).filter(t => name == null || t.name === name);
-      const edits = tracks.map(track => randomTrackEdit(text, track, scale, root)).sort((a,b) => b.from - a.from);
+      const edits = tracks.map(track => randomTrackEdit(text, track, scale, root));
       if (!edits.length) return null;
+      let added;
+      const pitchedParts = edits.every(e => e.pitched);
+      const hasDrumVoice = scoredSource === text && score?.events.some(e =>
+        ["kick", "snare", "hat", "clap"].includes(e.src.wave) || (e.src.sample && e.note == null));
+      if (name == null && pitchedParts && !hasDrumVoice) {
+        added = addTrackEdit(text, lanes.map(l => l.name), root, scale, "drums");
+        if (added) edits.push(added);
+      }
+      edits.sort((a,b) => b.from - a.from);
       const from = edits.at(-1).from, to = edits[0].to;
       let replacement = text.slice(from, to);
       for (const e of edits) replacement = replacement.slice(0, e.from - from) + e.replacement + replacement.slice(e.to - from);
-      return { from, to, replacement };
+      return { from, to, replacement, added: added?.name };
     },
-    setBusy(value) { busy = value; lanes.forEach(l => { l.random.disabled = value; }); },
+    setBusy(value) { busy = value; lanes.forEach(l => { l.random.disabled = l.remove.disabled = l.slider.disabled = value; }); },
     position(seconds, duration, playingSource) {
       const showHead = seconds != null && duration > 0 && !!score && source === playingSource;
       pane.classList.toggle("running", showHead);
