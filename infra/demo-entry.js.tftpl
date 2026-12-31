@@ -1,0 +1,46 @@
+// A session cookie only chooses the destination. The protected destination
+// still validates the session with CheckAuthHandler on every viewer request.
+function isCurrent(token) {
+  if (!token || !token.value) return false;
+  try {
+    var payload = token.value.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+    var expires = JSON.parse(atob(payload)).exp;
+    return typeof expires === 'number' && expires > Date.now() / 1000;
+  } catch (error) {
+    return false;
+  }
+}
+
+function handler(event) {
+  var request = event.request;
+  if (request.uri === '/') {
+    var prefix = 'CognitoIdentityServiceProvider.${client_id}.';
+    var user = request.cookies[prefix + 'LastAuthUser'];
+    var token = user && request.cookies[prefix + user.value + '.idToken'];
+    if (isCurrent(token)) {
+      var query = [];
+      Object.keys(request.querystring).forEach(function (key) {
+        var entry = request.querystring[key];
+        (entry.multiValue || [entry]).forEach(function (item) {
+          query.push(key + '=' + item.value);
+        });
+      });
+      return {
+        statusCode: 302,
+        headers: {
+          location: {value: '/index.html' + (query.length ? '?' + query.join('&') : '')},
+          'cache-control': {value: 'private, no-store'}
+        }
+      };
+    }
+  }
+  if (request.uri === '/' || request.uri === '/try' || request.uri === '/try/') {
+    request.uri = '/try/index.html';
+  }
+  // The public origin is already rooted at site/try. Forward only these
+  // literal filenames, independent of how CloudFront matched the URL.
+  var assets = ${public_assets};
+  if (assets.indexOf(request.uri) < 0) return {statusCode: 404};
+  request.uri = request.uri.slice('/try'.length);
+  return request;
+}

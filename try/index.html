@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#161a1c">
+  <title>Prime Melodies · Free synth</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/try/demo.css">
+  <script defer src="/try/wav-encoder.js"></script>
+  <script defer src="/try/demo.js"></script>
+</head>
+<body>
+  <main>
+    <header><h1>Prime Melodies</h1><a id="studio" href="/index.html">Sign in to the full studio ↗</a></header>
+    <section aria-labelledby="sequencer">
+      <h2 id="sequencer">Prime sequencer</h2>
+      <p>Each prime picks a note in your scale. Press play to hear the sequence.</p>
+      <div id="steps" aria-label="Upcoming primes and notes"></div>
+      <div class="controls">
+        <label>Sound<select id="wave"><option value="sine">Sine bell</option><option value="triangle" selected>Triangle pluck</option><option value="square">Square pulse</option></select></label>
+        <label>Scale<select id="scale"><option value="major">Major</option><option value="minor">Natural minor</option><option value="pentaMin">Minor pentatonic</option></select></label>
+        <label>First prime<select id="start"><option>2</option><option>11</option><option>41</option><option>101</option></select></label>
+      </div>
+      <div class="transport">
+        <button id="play" type="button" aria-pressed="false">▶ Play</button>
+        <label class="tempo">Notes per minute <output for="tempo" id="rate">220</output>
+          <input type="range" id="tempo" min="60" max="480" step="1" value="220">
+        </label>
+      </div>
+    </section>
+    <details>
+      <summary>Export WAV <span>up to 30 seconds</span></summary>
+      <form id="export">
+        <label>Recording credit<input required id="creator" autocomplete="name" maxlength="80" placeholder="Your name"></label>
+        <label>Seconds<input required id="seconds" type="number" min="1" max="30" step="1" value="10"></label>
+        <label class="consent"><input required type="checkbox" id="license"> <span>I agree to release this recording under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> with attribution.</span></label>
+        <button type="submit">Download WAV</button>
+      </form>
+    </details>
+    <p role="status" id="status"></p>
+    <footer>Free synth · The full studio adds drums, effects and multitrack editing.</footer>
+  </main>
+</body>
+</html>

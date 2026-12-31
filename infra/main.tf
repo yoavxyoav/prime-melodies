@@ -129,10 +129,17 @@ resource "aws_cloudfront_response_headers_policy" "site" {
 }
 
 resource "aws_cloudfront_distribution" "site" {
-  comment             = local.name
-  enabled             = true
-  is_ipv6_enabled     = true
-  default_root_object = "index.html"
+  comment         = local.name
+  enabled         = true
+  is_ipv6_enabled = true
+  # The public entry function handles /. /index.html stays on the Cognito behavior.
+
+  origin {
+    domain_name              = aws_s3_bucket.site.bucket_regional_domain_name
+    origin_id                = "demo"
+    origin_path              = "/${local.site_prefix}/try"
+    origin_access_control_id = aws_cloudfront_origin_access_control.site.id
+  }
 
   origin {
     domain_name              = aws_s3_bucket.site.bucket_regional_domain_name
@@ -169,6 +176,26 @@ resource "aws_cloudfront_distribution" "site" {
     lambda_function_association {
       event_type = "origin-response"
       lambda_arn = aws_serverlessapplicationrepository_cloudformation_stack.auth.outputs["HttpHeadersHandler"]
+    }
+  }
+
+  dynamic "ordered_cache_behavior" {
+    for_each = ["/", "/try", "/try/*"]
+
+    content {
+      path_pattern               = ordered_cache_behavior.value
+      target_origin_id           = "demo"
+      viewer_protocol_policy     = "redirect-to-https"
+      allowed_methods            = ["GET", "HEAD"]
+      cached_methods             = ["GET", "HEAD"]
+      compress                   = true
+      cache_policy_id            = data.aws_cloudfront_cache_policy.auth.id
+      response_headers_policy_id = aws_cloudfront_response_headers_policy.site.id
+
+      function_association {
+        event_type   = "viewer-request"
+        function_arn = aws_cloudfront_function.demo.arn
+      }
     }
   }
 
