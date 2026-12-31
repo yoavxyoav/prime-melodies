@@ -4395,7 +4395,7 @@ body.custom-theme .synth .screen { --scr-ink: var(--theme-display-ink); --scr-bg
   let limiter = null, limOn = null, limOff = null, monitorGain = null;
   let ctx = null, master = null, trem = null, panner = null, timer = null, nextTime = 0, stream = null, stream2 = null;
   let fxIn = null, dryIn = null, fxIn2 = null; // each channel splits between these: through FX 1, around both chains, through FX 2
-  const arrangementInputs = {}, arrangementVoiceSends = {};
+  const arrangementInputs = {}, arrangementVoiceSends = {}, arrangementVoicePans = {};
   function arrangementFeed(ch, destination) {
     const feed = ctx.createGain(); feed.connect(destination); arrangementInputs[ch] = feed;
     return feed;
@@ -4405,6 +4405,8 @@ body.custom-theme .synth .screen { --scr-ink: var(--theme-display-ink); --scr-bg
     for (const ch of VOICE_CH) {
       const sends = arrangementVoiceSends[ch]; if (!sends) continue;
       const sendKey = ch.startsWith("osc") ? "send" + ch.slice(3) : ch + "Send";
+      const panKey = ch.startsWith("osc") ? "pan" + ch.slice(3) : ch + "Pan";
+      arrangementVoicePans[ch].pan?.setTargetAtTime(state[panKey] / 100, ctx.currentTime, 0.01);
       splitSends(state[sendKey], state[ch + "Fx2"]).forEach((share, i) =>
         sends[i].gain.setTargetAtTime(share, ctx.currentTime, 0.01));
     }
@@ -4945,9 +4947,10 @@ body.custom-theme .synth .screen { --scr-ink: var(--theme-display-ink); --scr-bg
     voiceIns = Object.fromEntries(VOICE_CH.map(ch => [ch, [chanGate(ch, ch === "sub" || ch === "noise" ? sendMod(ch + "Send", fxIn) : fxIn),
       chanGate(ch, dryIn), chanGate(ch, sendMod(ch + "Fx2", fxIn2))]]));
     for (const ch of VOICE_CH) {
-      const feed = ctx.createGain(); arrangementInputs[ch] = feed;
+      const feed = ctx.createGain(), pan = ctx.createStereoPanner ? ctx.createStereoPanner() : ctx.createGain();
+      feed.connect(pan); arrangementInputs[ch] = feed; arrangementVoicePans[ch] = pan;
       arrangementVoiceSends[ch] = [voiceIns[ch][0], voiceIns[ch][2], voiceIns[ch][1]].map(dest => {
-        const send = ctx.createGain(); feed.connect(send).connect(dest); return send;
+        const send = ctx.createGain(); pan.connect(send).connect(dest); return send;
       });
     }
     // Each source also feeds a listening-only analyser for its tiny scope: [sub and noise, osc 1, osc 2, osc 3].
