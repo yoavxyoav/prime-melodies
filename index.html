@@ -997,7 +997,7 @@ body.simple .dlg .msg { color: var(--s-accent2); }
   .mem .mini { flex: 0 0 100%; width: auto; }
   .mem select.lcd { min-width: 0; }
   .mem .hw { min-width: 40px; }
-  .mem .rnd, .mem .shr { flex: 1 1 calc(50% - 3px); }
+  .mem .rnd-split, .mem .shr { flex: 1 1 calc(50% - 3px); }
   .screen { grid-template-columns: 1fr; }
   .readout { border-right: 0; border-bottom: 1px solid var(--scr-line); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
   .seqsel { margin-top: 0; align-content: start; }
@@ -1065,6 +1065,21 @@ body.simple .dlg .msg { color: var(--s-accent2); }
 @media (max-width: 380px) {
   .readout { grid-template-columns: 1fr; }
   .dock .dplay { min-width: 0; }
+}
+.rnd-split { display: inline-flex; align-items: stretch; }
+.rnd-split .hw:first-child { flex: 1; border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.rnd-split .hw.rnd-arrow { border-radius: 0 5px 5px 0; border-left: 0; padding-inline: 6px; min-width: 24px; }
+.rnd-split .hw:focus-visible { position: relative; z-index: 1; }
+#rndMenu { inset: auto; margin: 0; width: min(240px, calc(100vw - 16px)); padding: 0 5px 5px; color: var(--silk); }
+.rnd-head { display: flex; align-items: center; gap: 4px; position: sticky; top: 0; z-index: 1; padding: 8px 5px; background: #2d313b; }
+.rnd-head strong { flex: 1; font: 600 .82rem var(--body); }
+.rnd-head .hw { padding: 4px 7px; font-size: .65rem; }
+#rndOptions input { accent-color: var(--scr-cyan); margin: 0; }
+body.simple #rndMenu { color: var(--s-ink); }
+body.simple .rnd-head { background: var(--s-surface); }
+@media (orientation: landscape) and (max-height: 500px) and (min-width: 641px) {
+  .dock .rnd-split .ico { min-width: 25px; }
+  .dock .rnd-split .rnd-arrow { min-width: 20px; padding-inline: 2px; }
 }
 /* Touch screens: no double-tap zoom on buttons, and lists and fields at 16px so iOS doesn't zoom in when one is tapped. */
 button { touch-action: manipulation; }
@@ -1249,6 +1264,7 @@ body.simple .transport > .skipbtn .led { display: block; }
         <div id="viewSwitch" class="viewsw" role="group" aria-label="Look">
           <button type="button" class="hw" data-view="synth" aria-pressed="false" title="The synth panel">Synth 1</button><button type="button" class="hw" data-view="synth2" aria-pressed="false" title="The synth panel in brushed black metal">Synth 2</button><button type="button" class="hw" data-view="simple" aria-pressed="false" title="A plain list of every setting">Simple</button>
         </div>
+        <div id="rndStatus" class="msg" role="status" hidden></div>
         <div class="membar">
           <div class="mem" data-kind="patch"></div>
           <div class="mem" data-kind="sound"></div>
@@ -2400,7 +2416,7 @@ body.simple .transport > .skipbtn .led { display: block; }
       <p><b>Transpose</b> (in Transport) moves every pitched note up or down: ±1 for a semitone, Oct for twelve. Double-click the number to reset it. Drums don't move.</p>
       <p><b>Effects</b> come as two chains, <b>FX 1</b> and <b>FX 2</b>, side by side, each with all six effects and its own settings (the tabs in the Effects panel). Every channel has an FX 1 and an FX 2 knob: how much of it goes through each chain; what is left plays dry. FX 2 is silent until a channel sends to it. Each chain runs in the order drive, mod, chorus, delay, reverb, enhance. <b>Drive:</b> overdrive (warm and smooth, in the spirit of the classic green overdrive pedal), fuzz (thick and buzzy, with the scooped mids of a big fuzz box), octave fuzz (folds the wave over so the octave above rings out), tape saturation (gentle squash and warmth) or bitcrusher (the sound cut into a few coarse steps, like an old sampler). The more drive, the harder it clips; the level stays about the same. <b>Mod FX:</b> phaser (sweeping notches), ring modulator (multiplies the sound by a tone an octave above the key, for bells and metal), robot (the same at 30 Hz, the old TV-robot voice), rotary speaker (the spinning organ cabinet: lows and highs swirl separately) or auto-wah (a filter that snaps open on every step and closes over it). <b>Chorus:</b> chorus, ensemble (three voices, wider) or flanger (a sweeping jet sound); <b>speed</b> sweeps it from a quarter to four times its usual rate. <b>Delay:</b> slapback (one quick echo), echo, ping-pong (echoes bounce left and right) or tape (echoes get darker and wobble). Its <b>Time</b> is a number of steps, so it follows the tempo (1½ steps, a dotted feel, unless you change it), or a fixed number of milliseconds that ignores the tempo; slapback is always 90 ms. <b>Reverb:</b> room, plate, hall or space, from shortest to longest; <b>pre-delay</b> waits up to 250 ms before the reverb starts, so the note stays clear in front of it. <b>Enhance:</b> exciter (adds new harmonics to the highs, for sparkle), bass warmth (adds harmonics above the bass, so it is heard even on small speakers), stereo widener (spreads the mids and highs; the bass stays in the middle) or glue (a gentle bus compressor that pulls the notes together). Amount sets how much of each you hear; 0 turns it off.</p>
       <h3>Sounds, patterns and patches</h3>
-      <p>A <b>sound</b> is how it sounds: oscillator, envelopes, filter, modulators and effects. A <b>pattern</b> is the maths: source (and your formula), start, scale, mapping, arpeggio, octaves, notes at once, tempo and transpose. A <b>patch</b> is the whole board, sound and pattern together (and volume). Mix any sound with any pattern. Pick from a list or step with ◀ ▶; + saves what you have now under a name, and ✕ deletes one of yours (click it twice). <b>Randomize</b>, next to Patch, rolls a whole new board (it keeps your volume); it is not the same as Random f(n), which only invents a formula. <b>Undo</b> (or ⌘Z / Ctrl+Z) steps back through your changes, a knob drag counting as one. <b>Skip beat</b> (in Transport) drops steps by chance, by a repeating random rhythm, or every Xth and Yth step, either leaving a gap or cutting them out. <b>Settings</b> picks the audio output, syncs with Ableton Live over MIDI clock, and exports or imports your saved sounds, patterns and patches as a file. <b>Share</b> makes a link that carries the whole board, so whoever opens it hears exactly what you hear. Change a knob after loading and the name shows "edited". Saved items live in this browser only.</p>
+      <p>A <b>sound</b> is how it sounds: oscillator, envelopes, filter, modulators and effects. A <b>pattern</b> is the maths: source (and your formula), start, scale, mapping, arpeggio, octaves, notes at once, tempo and transpose. A <b>patch</b> is the whole board, sound and pattern together (and volume). Mix any sound with any pattern. Pick from a list or step with ◀ ▶; + saves what you have now under a name, and ✕ deletes one of yours (click it twice). <b>Randomize</b>, next to Patch, changes the modules checked under its arrow. Only Math Sequencer is checked at first. All and None change the selection. Random f(n) invents a formula. <b>Undo</b> (or ⌘Z / Ctrl+Z) steps back through your changes, a knob drag counting as one. <b>Skip beat</b> (in Transport) drops steps by chance, by a repeating random rhythm, or every Xth and Yth step, either leaving a gap or cutting them out. <b>Settings</b> picks the audio output, syncs with Ableton Live over MIDI clock, and exports or imports your saved sounds, patterns and patches as a file. <b>Share</b> makes a link that carries the whole board, so whoever opens it hears exactly what you hear. Change a knob after loading and the name shows "edited". Saved items live in this browser only.</p>
       <h3>Controls</h3>
       <p>Space always plays and pauses, except while you type a name. Drag a knob up or down (hold Shift for fine steps), scroll on it, or focus it and use the arrow keys. Double-click a knob to reset it. Click the screen-style boxes to pick from a list, or step with the arrows. Click a key on the keyboard to hear it.</p>
       <p class="credit">By <b>Yoav Vollansky</b><br><span class="note-text">Fonts: Barlow and Barlow Condensed (Jeremy Tribby), Share Tech Mono (Carrois Apostrophe), all under the SIL Open Font License.</span></p>
@@ -2412,9 +2428,15 @@ body.simple .transport > .skipbtn .led { display: block; }
   <div id="dNote" class="lcd dnote" aria-live="off">—</div>
   <button id="dRestart" class="hw ico" type="button" title="Restart" aria-label="Restart"><svg viewBox="0 0 24 24"><path d="M6 5v14"/><path d="M18 5.5 9 12l9 6.5z"/></svg></button>
   <button id="dUndo" class="hw ico" type="button" title="Undo" aria-label="Undo" disabled><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
-  <button id="dRnd" class="hw ico" type="button" title="Randomize: a random sound and pattern" aria-label="Randomize"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><circle class="pip" cx="8.5" cy="8.5" r="1.3"/><circle class="pip" cx="12" cy="12" r="1.3"/><circle class="pip" cx="15.5" cy="15.5" r="1.3"/></svg></button>
+  <button id="dRnd" class="hw ico" type="button" aria-label="Randomize"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><circle class="pip" cx="8.5" cy="8.5" r="1.3"/><circle class="pip" cx="12" cy="12" r="1.3"/><circle class="pip" cx="15.5" cy="15.5" r="1.3"/></svg></button>
 </div>
 
+<div id="rndMenu" class="tgtmenu" popover="auto" role="group" aria-labelledby="rndHeading">
+  <div class="rnd-head"><strong id="rndHeading">Randomize modules</strong>
+    <button type="button" class="hw" data-select="all">All</button><button type="button" class="hw" data-select="none">None</button>
+  </div>
+  <div id="rndOptions"></div>
+</div>
 <script>
 (() => {
   const MAX = 2000000;
@@ -5622,12 +5644,12 @@ body.simple .transport > .skipbtn .led { display: block; }
     // Space always plays/pauses, whatever has focus, except while typing text (a patch name).
     const typing = el => el && (el.tagName === "TEXTAREA" || el.isContentEditable || (el.tagName === "INPUT" && el.type === "text"));
     window.addEventListener("keydown", e => {
-      if (e.code !== "Space" || typing(e.target)) return;
+      if (e.code !== "Space" || typing(e.target) || e.target.closest(".rnd-split, #rndMenu")) return;
       e.preventDefault(); e.stopPropagation();
       if (!e.repeat) (playing ? stop() : play());
     }, true);
     // A focused button would otherwise "click" on Space release.
-    window.addEventListener("keyup", e => { if (e.code === "Space" && !typing(e.target)) { e.preventDefault(); e.stopPropagation(); } }, true);
+    window.addEventListener("keyup", e => { if (e.code === "Space" && !typing(e.target) && !e.target.closest(".rnd-split, #rndMenu")) { e.preventDefault(); e.stopPropagation(); } }, true);
 
     new ResizeObserver(resize).observe(canvas);
     new ResizeObserver(sizeKeyboard).observe(document.querySelector(".kbwrap"));
@@ -6185,81 +6207,162 @@ body.simple .transport > .skipbtn .led { display: block; }
     loadMem(kind, vals[i < 0 ? (dir > 0 ? 0 : vals.length - 1) : (i + dir + vals.length) % vals.length]);
   }
 
-  // Randomize: a whole new board, kept inside ranges that usually sound musical. Volume stays where it is.
-  function randomBoard() {
+  // Generate just the settings owned by the selected synth panels.
+  function randomPanelValues(selected) {
     const r = (a, b, step = 1) => a + step * Math.floor(Math.random() * (Math.floor((b - a) / step) + 1));
     const chance = p => Math.random() < p;
     const opts = id => [...$(id).options].map(o => o.value);
     const v = {};
-    v.source = chance(0.12) ? "custom" : pick(opts("source").filter(x => x !== "custom" && x !== "text"));
-    if (v.source === "custom") v.formula = randomFormula();
-    const src = SOURCES[v.source];
-    v.start = { primes: r(2, 100000), collatz: r(1, 1000), custom: r(0, 50) }[v.source] ?? (src.kind === "const" ? r(1, 2000) : Math.min(src.max, r(src.min || 1, 40)));
-    v.mode = src.kind === "int" && chance(0.3) ? "mod" : chance(0.25) ? "digmod" : "digits";
-    v.scale = pick(opts("scale"));
-    v.dir = pick(opts("dir"));
-    v.voices = pick([1, 1, 1, 2, 2, 3]);
-    v.octaves = r(1, 3);
-    v.tempo = r(100, 480, 10);
-    v.transpose = pick([0, 0, 0, -12, -5, -2, 2, 5, 7, 12]);
-    v.drums = chance(0.2) ? "on" : "off";
-    v.gm = chance(0.2) ? "on" : "off";
-    v.gmInst = pick(opts("gmInst").slice(0, 96)); // the melodic programs; 97-128 are effects and sound effects
-    v.wave = (v.drums === "on" || v.gm === "on") && chance(0.5) ? "off" : pick(["triangle", "sine", "square", "sawtooth"]);
-    Object.assign(v, { gmVol: r(60, 95), gmPan: chance(0.7) ? 0 : r(-40, 40), gmSend: r(40, 100) });
-    Object.assign(v, { pitch1: chance(0.8) ? 0 : pick([12, -12, 7]), fine1: chance(0.7) ? 0 : r(-10, 10), drumVol: r(70, 100), drumPan: chance(0.7) ? 0 : r(-40, 40), drumSend: r(30, 100) });
-    v.kit = pick(opts("kit"));
-    Object.assign(v, { atk: pick([0, 0, 5, 10, 30, 80, 200]), dec: r(60, 1200, 10), sus: r(0, 80), rel: r(60, 1500, 10) });
-    Object.assign(v, { vol1: r(70, 100), pan1: chance(0.6) ? 0 : r(-50, 50), send1: r(40, 100) });
-    Object.assign(v, {
-      wave2: chance(0.6) ? "off" : pick(["triangle", "sine", "square", "sawtooth"]), pitch2: pick([0, 0, 12, -12, 7, 5, 24]),
-      fine2: r(-15, 15), vol2: r(30, 80), pan2: chance(0.5) ? 0 : r(-60, 60), send2: r(40, 100),
-      a2atk: pick([0, 5, 30, 150, 400]), a2dec: r(60, 1200, 10), a2sus: r(0, 80), a2rel: r(60, 2000, 10),
-      wave3: chance(0.75) ? "off" : pick(["triangle", "sine", "square", "sawtooth"]), pitch3: pick([0, 0, 0, 12, -12, 7, 19]),
-      fine3: r(-15, 15), vol3: r(30, 80), pan3: chance(0.5) ? 0 : r(-60, 60), send3: r(40, 100),
-      sub: chance(0.7) ? "off" : pick(["1", "1", "2"]), subWave: pick(opts("subWave")), subVol: r(40, 90),
-      noise: chance(0.85) ? "off" : pick(["white", "pink", "brown"]), noiseVol: r(10, 40),
-    });
-    Object.assign(v, { ftype: pick(["lowpass", "lowpass", "lowpass", "bandpass", "highpass"]), cutoff: r(35, 100), res: r(0, 60), famt: r(0, 60) });
-    Object.assign(v, { fLock: chance(0.7) ? "on" : "off", fDrums: chance(0.85) ? "off" : "on", fBass: chance(0.85) ? "off" : "on" });
-    [2, 3].forEach(i => Object.assign(v, { [`f${i}type`]: pick(["lowpass", "lowpass", "bandpass", "highpass"]), [`f${i}cut`]: r(35, 100), [`f${i}res`]: r(0, 60), [`f${i}amt`]: r(0, 60) }));
-    Object.assign(v, { fatk: r(0, 300, 10), fdec: r(50, 1200, 10), fsus: r(0, 100), frel: r(50, 1500, 10) });
-    ["l1", "l2"].forEach(l => {
+    if (selected.has("Math Sequencer")) {
+      v.source = chance(0.12) ? "custom" : pick(opts("source").filter(x => x !== "custom" && x !== "text"));
+      if (v.source === "custom") v.formula = randomFormula();
+      const src = SOURCES[v.source];
+      v.start = { primes: r(2, 100000), collatz: r(1, 1000), custom: r(0, 50) }[v.source] ?? (src.kind === "const" ? r(1, 2000) : Math.min(src.max, r(src.min || 1, 40)));
+      v.mode = src.kind === "int" && chance(0.3) ? "mod" : chance(0.25) ? "digmod" : "digits";
+      v.scale = pick(opts("scale"));
+      v.dir = pick(opts("dir"));
+      v.voices = pick([1, 1, 1, 2, 2, 3]);
+      v.octaves = r(1, 3);
+      v.tempo = r(100, 480, 10);
+      v.transpose = pick([0, 0, 0, -12, -5, -2, 2, 5, 7, 12]);
+    }
+    if (selected.has("Oscillators")) {
+      v.drums = chance(0.2) ? "on" : "off";
+      v.gm = chance(0.2) ? "on" : "off";
+      v.gmInst = pick(opts("gmInst").slice(0, 96)); // the melodic programs; 97-128 are effects and sound effects
+      v.wave = (v.drums === "on" || v.gm === "on") && chance(0.5) ? "off" : pick(["triangle", "sine", "square", "sawtooth"]);
+      Object.assign(v, { gmVol: r(60, 95), gmPan: chance(0.7) ? 0 : r(-40, 40), gmSend: r(40, 100) });
+      Object.assign(v, { pitch1: chance(0.8) ? 0 : pick([12, -12, 7]), fine1: chance(0.7) ? 0 : r(-10, 10), drumVol: r(70, 100), drumPan: chance(0.7) ? 0 : r(-40, 40), drumSend: r(30, 100) });
+      v.kit = pick(opts("kit"));
+      Object.assign(v, { vol1: r(70, 100), pan1: chance(0.6) ? 0 : r(-50, 50), send1: r(40, 100) });
+      Object.assign(v, {
+        wave2: chance(0.6) ? "off" : pick(["triangle", "sine", "square", "sawtooth"]), pitch2: pick([0, 0, 12, -12, 7, 5, 24]),
+        fine2: r(-15, 15), vol2: r(30, 80), pan2: chance(0.5) ? 0 : r(-60, 60), send2: r(40, 100),
+        wave3: chance(0.75) ? "off" : pick(["triangle", "sine", "square", "sawtooth"]), pitch3: pick([0, 0, 0, 12, -12, 7, 19]),
+        fine3: r(-15, 15), vol3: r(30, 80), pan3: chance(0.5) ? 0 : r(-60, 60), send3: r(40, 100),
+        sub: chance(0.7) ? "off" : pick(["1", "1", "2"]), subWave: pick(opts("subWave")), subVol: r(40, 90),
+        noise: chance(0.85) ? "off" : pick(["white", "pink", "brown"]), noiseVol: r(10, 40),
+      });
+      Object.assign(v, {
+        ...Object.fromEntries(["osc1Fx2", "osc2Fx2", "osc3Fx2", "subFx2", "noiseFx2", "drumFx2", "gmFx2"].map(k => [k, chance(0.25) ? r(20, 80) : 0])),
+        subPan: 0, subSend: chance(0.85) ? 0 : r(10, 40), noisePan: chance(0.6) ? 0 : r(-50, 50), noiseSend: r(40, 100),
+      });
+    }
+    if (selected.has("Amp envelopes")) {
+      Object.assign(v, { atk: pick([0, 0, 5, 10, 30, 80, 200]), dec: r(60, 1200, 10), sus: r(0, 80), rel: r(60, 1500, 10) });
+      Object.assign(v, {
+        a2atk: pick([0, 5, 30, 150, 400]), a2dec: r(60, 1200, 10), a2sus: r(0, 80), a2rel: r(60, 2000, 10),
+      });
+    }
+    if (selected.has("Filter")) {
+      Object.assign(v, { ftype: pick(["lowpass", "lowpass", "lowpass", "bandpass", "highpass"]), cutoff: r(35, 100), res: r(0, 60), famt: r(0, 60) });
+      Object.assign(v, { fLock: chance(0.7) ? "on" : "off", fDrums: chance(0.85) ? "off" : "on", fBass: chance(0.85) ? "off" : "on" });
+      [2, 3].forEach(i => Object.assign(v, { [`f${i}type`]: pick(["lowpass", "lowpass", "bandpass", "highpass"]), [`f${i}cut`]: r(35, 100), [`f${i}res`]: r(0, 60), [`f${i}amt`]: r(0, 60) }));
+    }
+    if (selected.has("Filter envelope")) {
+      Object.assign(v, { fatk: r(0, 300, 10), fdec: r(50, 1200, 10), fsus: r(0, 100), frel: r(50, 1500, 10) });
+    }
+    ["Mod 1", "Mod 2"].forEach((name, i) => {
+      if (!selected.has(name)) return;
+      const l = "l" + (i + 1);
       const pool = ["pitch", "pitch2", "cutoff", "cutoff", "res", "volume", "pan", "spread", "mix", "dlyAmt", "revAmt", "tempo", "gate", "velocity", "velocity", "decay", "famt"];
       const n = chance(0.45) ? 0 : pick([1, 1, 1, 2, 2, 3]), dests = new Set();
       while (dests.size < n) dests.add(pick(pool));
-      v[l + "dest"] = dests.size ? [...dests].join(",") : "off";
+      v[l + "dest"] = cleanDests([...dests].join(","), i);
       v[l + "shape"] = pick(opts(l + "shape"));
       v[l + "rate"] = r(10, 80);
       v[l + "depth"] = [...dests].some(d => /^pitch/.test(d)) ? r(5, 25) : dests.has("tempo") ? r(10, 40) : r(15, 80);
     });
-    Object.assign(v, {
-      dlyType: pick(opts("dlyType")), dlyAmt: chance(0.5) ? r(10, 45) : 0, dlyDiv: pick(["s0.5", "s1", "s1.5", "s1.5", "s2", "s3", "m250", "m400"]),
-      revType: pick(opts("revType")), revAmt: chance(0.7) ? r(10, 50) : 0, revPre: chance(0.6) ? 0 : pick([10, 20, 40, 60, 100]), choRate: chance(0.6) ? 50 : r(20, 85),
-      choType: pick(opts("choType")), choAmt: chance(0.3) ? r(20, 60) : 0,
-      drvType: pick(opts("drvType")), drvAmt: chance(0.15) ? r(10, 60) : 0,
-      mfxType: pick(opts("mfxType")), mfxAmt: chance(0.2) ? r(20, 70) : 0,
-      enhType: pick(opts("enhType")), enhAmt: chance(0.25) ? r(15, 60) : 0,
-      dlyType2: pick(opts("dlyType2")), dlyAmt2: chance(0.4) ? r(15, 60) : 0, dlyDiv2: pick(["s0.5", "s1", "s1.5", "s2", "s3", "m250", "m400"]),
-      revType2: pick(opts("revType2")), revAmt2: chance(0.5) ? r(20, 70) : 0, revPre2: chance(0.6) ? 0 : pick([10, 20, 40, 60, 100]), choRate2: chance(0.6) ? 50 : r(20, 85),
-      choType2: pick(opts("choType2")), choAmt2: chance(0.25) ? r(20, 60) : 0, drvType2: pick(opts("drvType2")), drvAmt2: chance(0.1) ? r(10, 60) : 0,
-      mfxType2: pick(opts("mfxType2")), mfxAmt2: chance(0.2) ? r(20, 70) : 0, enhType2: pick(opts("enhType2")), enhAmt2: chance(0.15) ? r(15, 60) : 0,
-      ...Object.fromEntries(["osc1Fx2", "osc2Fx2", "osc3Fx2", "subFx2", "noiseFx2", "drumFx2", "gmFx2"].map(k => [k, chance(0.25) ? r(20, 80) : 0])),
-      subPan: 0, subSend: chance(0.85) ? 0 : r(10, 40), noisePan: chance(0.6) ? 0 : r(-50, 50), noiseSend: r(40, 100), mixVer: 1,
-      ...(v.wave !== "off" && chance(0.25)
-        ? { cp: "on", wave3: v.wave3 === "off" ? pick(["triangle", "sine"]) : v.wave3, cpMode: pick(opts("cpMode")), cpSide: pick(opts("cpSide")), cpInt: +pick(opts("cpInt")), cpEvery: pick([1, 1, 1, 2, 4]), cpLag: r(1, 6), pitch3: 0, fine3: 0 } : {}),
-      // the rhythm tricks: skip, shift and sway beats, each now and then
-      ...(chance(0.35) ? skipVals() : {}), ...(chance(0.3) ? shiftVals() : {}), ...(chance(0.3) ? swayVals() : {}),
-      vol: state.vol,
-      pad: state.pad, padX: state.padX, padY: state.padY, padMap: state.padMap,
-      morph: "off", morphTime: state.morphTime, morphGlide: state.morphGlide, morphCurve: state.morphCurve, morphA: state.morphA, morphB: state.morphB, morphC: state.morphC, morphD: state.morphD,
-      ...Object.fromEntries(KEYS.filter(k => k.startsWith("beat") || k.startsWith("bass") || /^pr[A-Z0-9]/.test(k)).map(k => [k, state[k]])), // the drum machine stays as it is
-    });
+    if (selected.has("Effects")) {
+      Object.assign(v, {
+        dlyType: pick(opts("dlyType")), dlyAmt: chance(0.5) ? r(10, 45) : 0, dlyDiv: pick(["s0.5", "s1", "s1.5", "s1.5", "s2", "s3", "m250", "m400"]),
+        revType: pick(opts("revType")), revAmt: chance(0.7) ? r(10, 50) : 0, revPre: chance(0.6) ? 0 : pick([10, 20, 40, 60, 100]), choRate: chance(0.6) ? 50 : r(20, 85),
+        choType: pick(opts("choType")), choAmt: chance(0.3) ? r(20, 60) : 0,
+        drvType: pick(opts("drvType")), drvAmt: chance(0.15) ? r(10, 60) : 0,
+        mfxType: pick(opts("mfxType")), mfxAmt: chance(0.2) ? r(20, 70) : 0,
+        enhType: pick(opts("enhType")), enhAmt: chance(0.25) ? r(15, 60) : 0,
+        dlyType2: pick(opts("dlyType2")), dlyAmt2: chance(0.4) ? r(15, 60) : 0, dlyDiv2: pick(["s0.5", "s1", "s1.5", "s2", "s3", "m250", "m400"]),
+        revType2: pick(opts("revType2")), revAmt2: chance(0.5) ? r(20, 70) : 0, revPre2: chance(0.6) ? 0 : pick([10, 20, 40, 60, 100]), choRate2: chance(0.6) ? 50 : r(20, 85),
+        choType2: pick(opts("choType2")), choAmt2: chance(0.25) ? r(20, 60) : 0, drvType2: pick(opts("drvType2")), drvAmt2: chance(0.1) ? r(10, 60) : 0,
+        mfxType2: pick(opts("mfxType2")), mfxAmt2: chance(0.2) ? r(20, 70) : 0, enhType2: pick(opts("enhType2")), enhAmt2: chance(0.15) ? r(15, 60) : 0,
+      });
+    }
+    if (selected.has("Master EQ")) {
+      for (const key of ["eqLow", "eqMid", "eqHigh"]) v[key] = ri(-4, 4);
+    }
     return v;
   }
-  function randomize() {
-    applyValues("patch", keepEditorDrafts({ ...DEFAULTS, ...randomBoard() })); // keep the live coding sessions
-    ["patch", "sound", "pattern"].forEach(kind => { MEM[kind].loaded = null; MEM[kind].edited = false; showMem(kind); });
+
+  const randomPanels = ["Math Sequencer", "Oscillators", "Amp envelopes", "Filter", "Filter envelope", "Mod 1", "Mod 2", "Effects", "Master EQ"];
+  const randomModules = {
+    "Beat manipulation": () => { randomSkip(); randomShift(); randomSway(); },
+    "Counterpoint": () => randomCp(false),
+    "Sound morph": () => randomMorph(false),
+    "XY pad": () => padMove(ri(0, 100), ri(0, 100)),
+    "Drum machine": () => beatRandomAll(false),
+    "Bass": () => {
+      if (state.bassEngine !== "303") return bassRandom();
+      for (const k of ["bass3Cut", "bass3Res", "bass3Env", "bass3Dec", "bass3Acc"]) setCtl(k, ri(15, 85));
+    },
+    "Piano roll": randomPianoRoll,
+    "Plugin mix": () => {
+      setCtl("plugPan", ri(-55, 55)); setCtl("plugSend", ri(0, 55)); setCtl("plugFx2", ri(0, 55));
+    },
+    "Strudel": randomStrudelDraft,
+    "Walzer": () => {
+      if (walRequest) throw new Error("A song is loading. Try again when it is ready.");
+      if (!walRandomTrack(null)) throw new Error($("walStatus").textContent);
+    },
+  };
+
+  function applyRandomPanels(selected) {
+    const values = randomPanelValues(selected);
+    if (!Object.keys(values).length) return;
+    for (const [key, value] of Object.entries(values)) {
+      const control = $(key);
+      control.value = value;
+      state[sk(key)] = typeof value === "number" ? +control.value : control.value;
+      markEdited(key);
+    }
+    touched();
+    if (selected.has("Oscillators")) {
+      updateDrumChain(); updateGmChain();
+      if (gmOn()) loadGm(state.gmInst);
+    }
+    if (selected.has("Filter")) updateDrumFilt();
+    if (selected.has("Master EQ")) applyMasterEq();
+    if (ctx && selected.has("Effects")) {
+      FX_BUSES.forEach(bus => FX_KEYS.forEach(key => buildFx(key, bus)));
+      updateDelayTime();
+    }
+    for (const key of Object.keys(values)) if (/^l[12]/.test(key)) onSetting(key);
+    if (selected.has("Math Sequencer")) {
+      $("start").value = state[sk("start")] = clampStart(state[sk("start")]);
+      onSetting("tempo"); onSetting("transpose");
+      buildKeyboard(); updateHint();
+      if (playing) {
+        stream = makeStream(1); stream2 = seq2On() ? makeStream(2) : null;
+        stepCounts = { 1: 0, 2: 0 }; queue.length = 0; lastTermShown = null;
+      } else loadPreview();
+    }
+    drawEnvelope(); syncAll(); syncSeqUI();
+  }
+
+  function randomPianoRoll() {
+    const scale = SCALES[seqCfg(1).scale];
+    for (const channel of PR_CH) {
+      const notes = [], len = prLenOf(channel);
+      for (let step = 0; step < len;) {
+        const length = Math.min(len - step, pick([1, 1, 2, 4]));
+        const pitch = channel === "Drums" ? ri(0, prRows(channel) - 1) : -PR_LOW + pick(scale) + pick([-12, 0, 0, 12]);
+        notes.push({ s: step * ROLL_T, p: pitch, l: length * ROLL_T });
+        step += length + pick([0, 0, 1, 2]);
+      }
+      const key = prKey(channel);
+      state[key] = $(key).value = rollPack(notes);
+      markEdited(key);
+    }
+    touched(); drawPr();
   }
 
   // ---------- share: the whole board travels in the link, as the settings that differ from the defaults ----------
@@ -6385,6 +6488,114 @@ body.simple .transport > .skipbtn .led { display: block; }
     m.loaded = null; m.edited = false;
     refreshMem(kind);
   }
+  function initRandomize(main) {
+    const menu = $("rndMenu"), options = $("rndOptions"), actions = [main, $("dRnd")];
+    const names = ["Math Sequencer", ...Object.keys(randomModules), ...randomPanels.slice(1)];
+    const pref = "primeMelodies.randomModules";
+    let selected = new Set(["Math Sequencer"]), anchor, busy = false;
+    try {
+      const saved = JSON.parse(localStorage.getItem(pref));
+      if (Array.isArray(saved)) selected = new Set(names.filter(name => saved.includes(name)));
+    } catch { /* use the default when storage is unavailable */ }
+    options.innerHTML = names.map(name =>
+      `<label class="tgtrow"><input type="checkbox" value="${name}">${name}</label>`).join("");
+    const boxes = [...options.querySelectorAll("input")];
+    function sync() {
+      for (const box of boxes) box.checked = selected.has(box.value);
+      for (const button of actions) {
+        button.disabled = busy || !selected.size;
+        button.title = selected.size ? "Randomize " + [...selected].join(", ") : "Choose modules to randomize";
+      }
+    }
+    function saveSelection() {
+      selected = new Set(boxes.filter(box => box.checked).map(box => box.value));
+      try { localStorage.setItem(pref, JSON.stringify([...selected])); } catch { /* session only */ }
+      sync();
+    }
+    options.addEventListener("change", saveSelection);
+    menu.addEventListener("click", event => {
+      const button = event.target.closest("[data-select]");
+      if (!button) return;
+      for (const box of boxes) box.checked = button.dataset.select === "all";
+      saveSelection();
+    });
+
+    function position() {
+      if (!anchor) return;
+      const rect = anchor.parentElement.getBoundingClientRect();
+      const width = document.documentElement.clientWidth, height = window.innerHeight;
+      const below = height - rect.bottom - 12, above = rect.top - 12;
+      const down = below >= Math.min(menu.scrollHeight, 360) || below >= above;
+      menu.style.left = Math.max(8, Math.min(rect.left, width - menu.offsetWidth - 8)) + "px";
+      menu.style.maxHeight = Math.max(0, down ? below : above) + "px";
+      menu.style.top = down ? rect.bottom + 4 + "px" : "auto";
+      menu.style.bottom = down ? "auto" : height - rect.top + 4 + "px";
+    }
+    async function roll() {
+      if (busy || !selected.size) return;
+      const targets = new Set(selected), errors = [], status = $("rndStatus");
+      status.hidden = true;
+      busy = true;
+      sync();
+      try {
+        // Finish loading editors before taking the undo snapshot or changing the board.
+        for (const [name, load] of [["Strudel", strLoad], ["Walzer", loadWalTracks]]) {
+          if (!targets.has(name)) continue;
+          try { await load(); }
+          catch (error) { targets.delete(name); errors.push(name + ": " + error.message); }
+        }
+        finishUndoBurst();
+        lastSnap = snap();
+        const before = lastSnap;
+        applyRandomPanels(targets);
+        for (const [name, randomize] of Object.entries(randomModules)) {
+          if (!targets.has(name)) continue;
+          const draftKey = name === "Walzer" ? "walSource" : name === "Strudel" ? "strCode" : null;
+          if (draftKey) before[draftKey] = name === "Walzer" ? $("walEditor").value : str.code;
+          try {
+            randomize();
+            if (draftKey && before[draftKey] !== state[draftKey]) {
+              (before.rolledDrafts ??= {})[draftKey] = state[draftKey];
+              touched();
+            }
+          } catch (error) { errors.push(name + ": " + error.message); }
+        }
+        finishUndoBurst();
+        status.textContent = errors.join(" · ");
+        status.hidden = !errors.length;
+      } finally {
+        busy = false;
+        sync();
+      }
+    }
+    for (const button of actions) {
+      const split = document.createElement("span");
+      split.className = "rnd-split";
+      button.before(split);
+      split.append(button);
+      const arrow = document.createElement("button");
+      arrow.type = "button"; arrow.className = "hw rnd-arrow"; arrow.textContent = "▾";
+      arrow.title = "Choose modules to randomize";
+      arrow.setAttribute("aria-label", arrow.title);
+      arrow.setAttribute("popovertarget", menu.id);
+      arrow.addEventListener("click", event => {
+        event.preventDefault();
+        if (anchor === arrow && menu.matches(":popover-open")) { menu.hidePopover(); return; }
+        anchor = arrow;
+        menu.showPopover({ source: arrow });
+        position();
+        menu.scrollTop = 0;
+        menu.querySelector("button").focus({ preventScroll: true });
+      });
+      split.append(arrow);
+      button.addEventListener("click", roll);
+    }
+    window.addEventListener("resize", () => { if (menu.matches(":popover-open")) position(); });
+    document.addEventListener("scroll", e => {
+      if (e.target !== menu && menu.matches(":popover-open")) position();
+    }, true);
+    sync();
+  }
   function initMemory() {
     document.querySelectorAll(".mem").forEach(el => {
       const kind = el.dataset.kind, m = MEM[kind], l = m.label.toLowerCase();
@@ -6394,10 +6605,10 @@ body.simple .transport > .skipbtn .led { display: block; }
         `<button type="button" class="hw" aria-label="Next ${l}">▶</button>` +
         `<button type="button" class="hw" title="Save the current ${l} as…" aria-label="Save the current ${l} as…">+</button>` +
         `<button type="button" class="hw del" title="Delete this saved ${l}" aria-label="Delete this saved ${l}">✕</button>`;
-      if (kind === "patch") el.insertAdjacentHTML("beforeend", `<button type="button" class="hw rnd" title="A random sound and pattern (keeps your volume)">Randomize</button>` +
+      if (kind === "patch") el.insertAdjacentHTML("beforeend", `<button type="button" class="hw rnd">Randomize</button>` +
         `<button type="button" class="hw shr" title="A link to the whole board, to send to someone">Share</button>`);
       const [prev, next, save, del, rnd, shr] = el.querySelectorAll("button");
-      if (rnd) rnd.addEventListener("click", randomize);
+      if (rnd) initRandomize(rnd);
       if (shr) shr.addEventListener("click", openShare);
       Object.assign(m, { sel: el.querySelector("select"), del, loaded: null, edited: false, armed: null });
       prev.addEventListener("click", () => stepMem(kind, -1));
@@ -6908,24 +7119,24 @@ body.simple .transport > .skipbtn .led { display: block; }
     });
     morphCache.clear(); markEdited("morph"); touched(); drawMorph();
   }
-  function randomMorph() {
+  function randomMorph(enable = true) {
     const n = morphCount() || 4, base = boardSound();
     // Every slot a fresh variation of what plays now, the first too, so the change is heard wherever the needle rests
     // (Undo brings the old ones back).
     for (let i = 0; i < 4; i++) state[MORPH_SLOTS[i]] = packSound(`Variation ${i + 1}`, morphVary(base));
     const was = morphCount();
-    if (!was) state.morph = String(n);
+    if (!was && enable) state.morph = String(n);
     refreshControls(); morphCache.clear(); markEdited("morph"); touched();
     // Heard at once: a running morph keeps its place (so the new sounds play from there, not from sound 1, your board);
     // with the pad on corners, the pad plays them.
-    if (!was) morphStart(); else { morphPos %= morphCount(); morphApply(); }
+    if (was) { morphPos %= was; morphApply(); } else if (enable) morphStart();
     if (state.pad === "corners") padApply();
     syncAll(); drawMorph();
   }
   function initMorph() {
     $("morphOpen").addEventListener("click", () => { $("morphDrawer").showModal(); drawMorph(); });
     $("morphClose").addEventListener("click", () => $("morphDrawer").close());
-    $("morphRandom").addEventListener("click", randomMorph);
+    $("morphRandom").addEventListener("click", () => randomMorph());
     $("morphClear").addEventListener("click", () => {
       MORPH_SLOTS.forEach(k => { state[k] = ""; $(k).value = ""; });
       state.morph = "off"; $("morph").value = "off";
@@ -8327,11 +8538,11 @@ body.simple .transport > .skipbtn .led { display: block; }
   // The hi-hats share a pedal: a closed hat on a step silences the open one, as on the real machine.
   const chokeHats = rows => { const oh = BEAT_ROWS.findIndex(r => r[0] === "OH"), chh = BEAT_ROWS.findIndex(r => r[0] === "CH");
     rows[oh] = [...rows[oh]].map((c, s) => (rows[chh][s] === "x" ? "." : c)).join(""); return rows; };
-  function beatRandomAll() {
+  function beatRandomAll(enable = true) {
     const len = beatLenNow();
     let rows;
     do rows = BEAT_ROWS.map((_, r) => beatRandomRow(r, len)); while (rows.slice(1).every(x => !x.includes("x")));
-    setBeat({ beatPat: chokeHats(rows).join("|"), beatPre: "custom", ...(beatOn() ? {} : { beat: "on" }) });
+    setBeat({ beatPat: chokeHats(rows).join("|"), beatPre: "custom", ...(enable && !beatOn() ? { beat: "on" } : {}) });
     syncAll();
   }
   function beatRandomOne(r) {
@@ -8423,7 +8634,7 @@ body.simple .transport > .skipbtn .led { display: block; }
     $("beatDrawer").addEventListener("close", () => { beatFull(false); beatPage = 0; });
     // Leaving the browser's full screen (Esc, or the phone's back gesture) also shrinks the drawer back.
     document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement && beatFull.went) beatFull(false); });
-    $("beatRandom").addEventListener("click", beatRandomAll);
+    $("beatRandom").addEventListener("click", () => beatRandomAll());
     $("beatGrid").addEventListener("click", e => {
       const b = e.target.closest("button.st"), d = e.target.closest("button[data-dice]");
       if (d) { beatRandomOne(+d.dataset.dice); return; }
@@ -8691,10 +8902,10 @@ body.simple .transport > .skipbtn .led { display: block; }
       : "The counter line follows osc 1's amp envelope. Pick OWN to shape it separately.";
     drawEnv("shape3", state.cpAtk, state.cpDec, state.cpSus, state.cpRel);
   }
-  function randomCp() {
+  function randomCp(enable = true) {
     const pick = a => a[Math.floor(Math.random() * a.length)];
     const v = { cpMode: pick(["free", "free", "parallel", "contrary", "oblique", "canon"]), cpSide: pick(["below", "above"]), cpInt: pick([2, 4, 5, 5, 7]),
-      cpEvery: pick([1, 1, 1, 2, 2, 4]), cpLag: pick([1, 2, 3, 4, 4, 8]), cp: "on",
+      cpEvery: pick([1, 1, 1, 2, 2, 4]), cpLag: pick([1, 2, 3, 4, 4, 8]), ...(enable ? { cp: "on" } : {}),
       cpEnv: pick(["osc1", "own", "own"]), cpAtk: pick([0, 5, 30, 120, 400]), cpDec: pick([80, 200, 400, 800, 1200]), cpSus: pick([0, 20, 50, 80]), cpRel: pick([60, 150, 400, 900, 1800]) };
     Object.entries(v).forEach(([k, x]) => { const el = $(k); el.value = String(x); fire(el, "change"); });
   }
@@ -8737,7 +8948,7 @@ body.simple .transport > .skipbtn .led { display: block; }
   function initCp() {
     $("cpOpen").addEventListener("click", () => { drawCp(); $("cpDrawer").showModal(); });
     $("cpClose").addEventListener("click", () => $("cpDrawer").close());
-    $("cpRandom").addEventListener("click", randomCp);
+    $("cpRandom").addEventListener("click", () => randomCp());
   }
   function initShift() {
 
@@ -8764,20 +8975,36 @@ body.simple .transport > .skipbtn .led { display: block; }
   const undoStack = [], redoStack = [];
   let lastSnap = null, burst = null, restoring = false;
   // Code editors handle their own undo history.
-  const keepEditorDrafts = v => ({ ...v, strCode: state.strCode, strPlay: state.strPlay, walSource: state.walSource });
+  const keepEditorDrafts = v => ({ ...v, strCode: str?.code ?? state.strCode, strPlay: state.strPlay, walSource: $("walEditor").value });
+  function finishUndoBurst() {
+    if (!burst) return;
+    clearTimeout(burst);
+    burst = null;
+    lastSnap = snap();
+  }
   function touched() {
     if (restoring || !lastSnap) return;
     if (!burst) { undoStack.push(lastSnap); if (undoStack.length > 100) undoStack.shift(); redoStack.length = 0; $("undoBtn").disabled = false; }
     clearTimeout(burst);
-    burst = setTimeout(() => { burst = null; lastSnap = snap(); }, 600);
+    burst = setTimeout(finishUndoBurst, 600);
   }
   // Undo steps back a change and keeps where it was, for redo; redo steps forward again. A new change ends the redos.
   function undoStep(from, to) {
     if (!from.length) return;
     clearTimeout(burst); burst = null;
-    to.push(snap());
+    const previous = from.pop(), current = snap(), restore = keepEditorDrafts(previous);
+    // Only undo a generated draft while the editor still contains that exact roll.
+    for (const [key, expected] of Object.entries(previous.rolledDrafts || {})) {
+      const draft = key === "strCode" ? str?.code : $("walEditor").value;
+      if (draft !== expected) continue;
+      current[key] = draft;
+      (current.rolledDrafts ??= {})[key] = previous[key];
+      restore[key] = previous[key];
+      if (key === "strCode" && !restore[key]) { str.setCode(""); strSave(); }
+    }
+    to.push(current);
     restoring = true;
-    applyValues("patch", keepEditorDrafts(from.pop()));
+    applyValues("patch", restore);
     restoring = false;
     ["patch", "sound", "pattern"].forEach(kind => { MEM[kind].loaded = null; MEM[kind].edited = false; showMem(kind); });
     lastSnap = snap();
@@ -8790,7 +9017,6 @@ body.simple .transport > .skipbtn .led { display: block; }
     $("dPlay").addEventListener("click", () => $("play").click());
     $("dRestart").addEventListener("click", () => $("restart").click());
     $("dUndo").addEventListener("click", () => $("undoBtn").click());
-    $("dRnd").addEventListener("click", () => document.querySelector('.mem[data-kind="patch"] .rnd')?.click());
     // The left inset: some browsers (Chrome on iPhone) already keep the page clear of the notch and still report the inset,
     // and on the side away from the notch it isn't needed, so the rail only pads for it when the notch is really there.
     const fitInset = () => {
@@ -10082,7 +10308,7 @@ body.simple .transport > .skipbtn .led { display: block; }
     const editor = $("walEditor"), root = ((state.transpose % 12) + 12) % 12;
     const edit = walView.edit(name, editor.value, SCALES[state.scale] || SCALES.major, root);
     if (!edit) { walStatus("Random needs a valid song with named tracks.", true); return; }
-    walApplyEdit(edit, name == null ? "Randomized all named tracks" + (edit.added ? " · Added " + edit.added : "") : "Changed " + name);
+    return walApplyEdit(edit, name == null ? "Randomized all named tracks" + (edit.added ? " · Added " + edit.added : "") : "Changed " + name);
   }
   function walApplyEdit(edit, message) {
     const editor = $("walEditor");
@@ -10095,7 +10321,7 @@ body.simple .transport > .skipbtn .led { display: block; }
     editor.focus({ preventScroll: true });
     editor.setSelectionRange(edit.from, edit.to);
     // insertText records one native textarea undo step.
-    if (!document.execCommand("insertText", false, edit.replacement)) {
+    if (document.activeElement !== editor || !document.execCommand("insertText", false, edit.replacement)) {
       editor.setRangeText(edit.replacement, edit.from, edit.to, "end");
       fire(editor, "input");
     }
@@ -10104,6 +10330,21 @@ body.simple .transport > .skipbtn .led { display: block; }
     if (edit.empty) { walStop(); walStatus(message + " · Add a track to play"); }
     else if (walPlayer) walLoad(editor.value, false);
     else walStatus(message + " · Run to play");
+    return true;
+  }
+  async function loadWalTracks() {
+    if (location.protocol === "file:") throw new Error("Open start-local.command in this folder to load tracks.");
+    const dlg = $("walDrawer"), editor = $("walEditor");
+    const { createTracksView, trackTypes } = await import("./walzer/tracks-view.js");
+    if (!walView) for (const [type, label] of Object.entries(trackTypes)) $("walType").add(new Option(label, type));
+    walView ??= createTracksView(dlg.querySelector(".walarrange"), {
+      randomize: walRandomTrack, mixChanged: names => walPlayer?.setMutedTracks(names),
+      applyEdit: walApplyEdit, status: walStatus,
+      previewLevel: (name, level, draft) => { if (walSource === draft) walPlayer?.setTrackLevel(name, level); },
+      editor, highlight: $("walHighlight"),
+    });
+    walView.update(editor.value, state.tempo);
+    $("walAdd").disabled = $("walRandomAll").disabled = !!walRequest;
   }
   function initWalzer() {
     const dlg = $("walDrawer"), editor = $("walEditor");
@@ -10117,18 +10358,8 @@ body.simple .transport > .skipbtn .led { display: block; }
     });
     $("walOpen").addEventListener("click", async () => {
       dlg.showModal();
-      try {
-        const { createTracksView, trackTypes } = await import("./walzer/tracks-view.js");
-        if (!walView) for (const [type, label] of Object.entries(trackTypes)) $("walType").add(new Option(label, type));
-        walView ??= createTracksView(dlg.querySelector(".walarrange"), {
-          randomize: walRandomTrack, mixChanged: names => walPlayer?.setMutedTracks(names),
-          applyEdit: walApplyEdit, status: walStatus,
-          previewLevel: (name, level, draft) => { if (walSource === draft) walPlayer?.setTrackLevel(name, level); },
-          editor, highlight: $("walHighlight"),
-        });
-        walView.update(editor.value, state.tempo);
-        $("walAdd").disabled = $("walRandomAll").disabled = !!walRequest;
-      } catch (error) { dlg.querySelector(".walmeta").textContent = "Tracks could not load · " + error.message; }
+      try { await loadWalTracks(); }
+      catch (error) { dlg.querySelector(".walmeta").textContent = error.message; }
     });
     $("walClose").addEventListener("click", () => dlg.close());
     $("walMax").addEventListener("click", () => drawerFull(dlg, $("walMax"), !dlg.classList.contains("max")));
@@ -10327,10 +10558,14 @@ body.simple .transport > .skipbtn .led { display: block; }
     ].join("\n");
   }
   async function strRandom() {
-    let ed;
-    try { ed = await strLoad(); } catch { return; }
-    ed.setCode(strRandomCode());
-    if (strOn) strRun(); else { strSave(); strSay("New pattern written. Run plays it."); }
+    try { await strLoad(); } catch { return; }
+    randomStrudelDraft();
+  }
+  function randomStrudelDraft() {
+    str.setCode(strRandomCode());
+    strSave();
+    markEdited("strCode");
+    if (strOn) strRun(); else strSay("New pattern written. Run plays it.");
   }
   function initStrudel() {
     const dlg = $("strDrawer");
