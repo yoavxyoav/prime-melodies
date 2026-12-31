@@ -23,3 +23,55 @@ function audioExportWav(chunks, frames, sampleRate, creator) {
   }
   return new Blob([header, ...chunks, list], { type: "audio/wav" });
 }
+
+function audioBufferExportWav(buffer, creator) {
+  const frames = buffer.length;
+  const left = buffer.getChannelData(0);
+  const right = buffer.getChannelData(Math.min(1, buffer.numberOfChannels - 1));
+  const pcm = new Int16Array(frames * 2);
+  for (let i = 0; i < frames; i++) {
+    const l = Math.max(-1, Math.min(1, left[i] || 0));
+    const r = Math.max(-1, Math.min(1, right[i] || 0));
+    pcm[i * 2] = l < 0 ? Math.round(l * 32768) : Math.round(l * 32767);
+    pcm[i * 2 + 1] = r < 0 ? Math.round(r * 32768) : Math.round(r * 32767);
+  }
+  return audioExportWav([pcm.buffer], frames, buffer.sampleRate, creator);
+}
+
+async function audioExportZip(entries) {
+  const enc = new TextEncoder(), parts = [], central = [];
+  const crcTable = Array.from({ length: 256 }, (_, n) => {
+    for (let i = 0; i < 8; i++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1;
+    return n >>> 0;
+  });
+  let offset = 0;
+  for (const { name, blob } of entries) {
+    const filename = enc.encode(name);
+    let crc = 0xffffffff;
+    const reader = blob.stream().getReader();
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      for (const byte of value) crc = crcTable[(crc ^ byte) & 255] ^ (crc >>> 8);
+    }
+    crc = (crc ^ 0xffffffff) >>> 0;
+    const local = new ArrayBuffer(30 + filename.length), h = new DataView(local);
+    h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true);
+    h.setUint32(14, crc, true); h.setUint32(18, blob.size, true); h.setUint32(22, blob.size, true);
+    h.setUint16(26, filename.length, true); new Uint8Array(local, 30).set(filename);
+    parts.push(local, blob);
+    const record = new ArrayBuffer(46 + filename.length), c = new DataView(record);
+    c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true);
+    c.setUint16(8, 0x0800, true); c.setUint32(16, crc, true);
+    c.setUint32(20, blob.size, true); c.setUint32(24, blob.size, true);
+    c.setUint16(28, filename.length, true); c.setUint32(42, offset, true);
+    new Uint8Array(record, 46).set(filename); central.push(record);
+    offset += local.byteLength + blob.size;
+  }
+  const directorySize = central.reduce((sum, record) => sum + record.byteLength, 0);
+  const end = new ArrayBuffer(22), e = new DataView(end);
+  e.setUint32(0, 0x06054b50, true); e.setUint16(8, entries.length, true);
+  e.setUint16(10, entries.length, true); e.setUint32(12, directorySize, true);
+  e.setUint32(16, offset, true);
+  return new Blob([...parts, ...central, end], { type: "application/zip" });
+}
