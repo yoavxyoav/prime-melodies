@@ -3,6 +3,9 @@ class ExportRecorder extends AudioWorkletProcessor {
   constructor(options) {
     super();
     this.remaining = Math.round(options.processorOptions.seconds * sampleRate);
+    // An absolute AudioContext frame lets an arrangement render its earlier
+    // clips first, so delay/reverb state is correct at the chosen in point.
+    this.startFrame = Math.max(0, Math.round(options.processorOptions.startFrame || 0));
     this.pcm = new Int16Array(4096);
     this.used = 0;
   }
@@ -17,8 +20,11 @@ class ExportRecorder extends AudioWorkletProcessor {
   process(inputs) {
     const input = inputs[0];
     const left = input?.[0], right = input?.[1] || left;
-    const frames = Math.min(this.remaining, left?.length || 128);
-    for (let i = 0; i < frames; i++) {
+    const blockLength = left?.length || 128;
+    const first = Math.max(0, Math.min(blockLength, this.startFrame - (typeof currentFrame === "number" ? currentFrame : 0)));
+    if (first === blockLength) return true;
+    const frames = Math.min(this.remaining, blockLength - first);
+    for (let i = first; i < first + frames; i++) {
       for (const channel of [left, right]) {
         const value = Math.max(-1, Math.min(1, channel?.[i] || 0));
         this.pcm[this.used++] = value < 0 ? Math.round(value * 32768) : Math.round(value * 32767);

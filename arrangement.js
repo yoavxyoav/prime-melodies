@@ -6,22 +6,11 @@
   const MAX_TAKE = 120;
   const COLORS = ["#e9a85b", "#78b9e9", "#c7a0e7", "#89c88d", "#e58292", "#e4c86d"];
   const format = seconds => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
-  function wavBlob(buffer) {
-    const channels = Math.min(2, buffer.numberOfChannels), frames = buffer.length;
-    const bytes = new ArrayBuffer(44 + frames * channels * 2), view = new DataView(bytes);
-    const word = (at, value) => { for (let i = 0; i < value.length; i++) view.setUint8(at + i, value.charCodeAt(i)); };
-    word(0, "RIFF"); view.setUint32(4, bytes.byteLength - 8, true); word(8, "WAVE"); word(12, "fmt ");
-    view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, channels, true);
-    view.setUint32(24, buffer.sampleRate, true); view.setUint32(28, buffer.sampleRate * channels * 2, true);
-    view.setUint16(32, channels * 2, true); view.setUint16(34, 16, true);
-    word(36, "data"); view.setUint32(40, frames * channels * 2, true);
-    const data = Array.from({ length: channels }, (_, i) => buffer.getChannelData(i));
-    let at = 44;
-    for (let frame = 0; frame < frames; frame++) for (const channel of data) {
-      const sample = Math.max(-1, Math.min(1, channel[frame]));
-      view.setInt16(at, sample < 0 ? Math.round(sample * 32768) : Math.round(sample * 32767), true); at += 2;
-    }
-    return new Blob([bytes], { type: "audio/wav" });
+  function download(blob, filename) {
+    const url = URL.createObjectURL(blob), link = document.createElement("a");
+    link.href = url; link.download = filename;
+    document.body.append(link); link.click(); link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60_000);
   }
   function summarize(buffer) {
     const bins = Math.min(2048, Math.max(128, Math.ceil(buffer.duration * 12)));
@@ -65,7 +54,9 @@
     });
   }
 
-  function create({ root, context, taps, channels, names, isGuest, exportAllowed, requestExportAccess, heard, onPlay, onStop, isPlaying, output }) {
+  function create({ root, context, taps, channels, names, isGuest, exportAllowed, requestExportAccess, heard,
+    onPlay, onStop, isPlaying, inputs, output, masterTap, exportLimit = 300, isGlobalExporting = () => false,
+    setBounceChannel = () => {}, setMonitorMuted = () => {} }) {
     const rows = root.querySelector(".arr-rows");
     const ruler = root.querySelector(".arr-ruler");
     const recordButton = root.querySelector(".arr-record");
@@ -77,6 +68,26 @@
     const dbName = isGuest ? DB + "-guest" : DB;
     const colorKey = dbName + "-colors";
     let clips = [], takes = [], recording = null, playback = null, loadingPlayback = false, playbackGeneration = 0, cursor = 0, raf = 0;
+    let bouncing = false, bounceGeneration = 0, cancelRender = null, exportModuleReady = false;
+    const bounceButton = root.querySelector(".arr-bounce-open");
+    const bouncePanel = root.querySelector(".arr-bounce");
+    const bounceFrom = root.querySelector(".arr-bounce-from");
+    const bounceTo = root.querySelector(".arr-bounce-to");
+    const bounceTarget = root.querySelector(".arr-bounce-target");
+    const bounceStage = root.querySelector(".arr-bounce-stage");
+    const bounceStemsField = root.querySelector(".arr-bounce-stems-field");
+    const bounceStems = root.querySelector(".arr-bounce-stems");
+    const bounceCreator = root.querySelector(".arr-bounce-creator");
+    const bounceLicense = root.querySelector(".arr-bounce-license");
+    const bounceStart = root.querySelector(".arr-bounce-start");
+    const bounceCancel = root.querySelector(".arr-bounce-cancel");
+    bounceButton.hidden = !canExport;
+    if (canExport) {
+      for (const ch of channels) {
+        const option = document.createElement("option");
+        option.value = ch; option.textContent = names[ch]; bounceTarget.append(option);
+      }
+    }
     recordButton.disabled = true;
     const laneOrder = [...channels, "master"];
     const laneEls = new Map();
@@ -88,8 +99,8 @@
     const colorFor = ch => colors.get(ch) || COLORS[laneOrder.indexOf(ch) % COLORS.length];
     root.querySelector(".arr-export-note").textContent =
       `Takes last up to ${MAX_TAKE / 60} minutes and stay in this browser. Space plays or pauses while this view has focus. ` + (canExport
-        ? "Export WAV clips with their arrows. Stems are captured before channel pan and shared effects; Master has the finished mix."
-        : "Export is available to signed-in users on the main site.");
+        ? "Bounce a chosen range as a master, a track, or a ZIP of tracks and master. Recorded stems contain the captured channel sound."
+        : "Arrangement export is available to signed-in users on the main site.");
 
     function length() { return Math.max(0, ...clips.map(c => c.at + c.duration)); }
     function widthSeconds() { return Math.max(16, Math.ceil((length() + 4) / 4) * 4); }
@@ -147,22 +158,10 @@
           const label = document.createElement("span"); label.textContent = `Take ${clip.take}`;
           const canvas = document.createElement("canvas");
           const actions = document.createElement("span"); actions.className = "arr-clip-actions";
-          if (canExport || requestExportAccess) {
+          if (canExport) {
             const exportButton = document.createElement("button"); exportButton.type = "button";
-            exportButton.textContent = "↓"; exportButton.title = `Export ${names[ch]} take ${clip.take}`;
-            if (!canExport) {
-              exportButton.classList.add("studio-only");
-              exportButton.title = "Sign in to export this clip";
-            }
-            exportButton.addEventListener("click", async () => {
-              if (!canExport) { requestExportAccess(); return; }
-              try { clip.buffer ||= await context.decodeAudioData(await clip.blob.arrayBuffer()); }
-              catch { setMessage("This browser cannot decode the recording for WAV export."); return; }
-              const url = URL.createObjectURL(wavBlob(clip.buffer)), link = document.createElement("a");
-              link.href = url; link.download = `prime-${ch}-take-${clip.take}-at-${Math.round(clip.at * 1000)}ms.wav`;
-              link.click(); setTimeout(() => URL.revokeObjectURL(url), 60_000);
-              if (!playback) clip.buffer = null;
-            });
+            exportButton.textContent = "↓"; exportButton.title = `Set bounce range for ${names[ch]} take ${clip.take}`;
+            exportButton.addEventListener("click", () => showBounce(ch, clip.at, clip.at + clip.duration));
             actions.append(exportButton);
           }
           const remove = document.createElement("button"); remove.type = "button"; remove.textContent = "×";
@@ -174,7 +173,7 @@
           });
           actions.append(remove); el.append(label, canvas, actions); track.append(el);
           el.addEventListener("pointerdown", event => {
-            if (event.target.closest("button") || recording || playback) return;
+            if (event.target.closest("button") || recording || playback || bouncing) return;
             const initial = clip.at, x = event.clientX;
             el.setPointerCapture(event.pointerId);
             el.onpointermove = move => {
@@ -195,7 +194,8 @@
         }
       }
       drawHead();
-      playButton.disabled = !clips.some(c => c.channel !== "master") || !!recording || loadingPlayback;
+      playButton.disabled = !clips.some(c => c.channel !== "master") || !!recording || loadingPlayback || bouncing;
+      bounceStart.disabled = bouncing || !clips.some(c => c.channel !== "master");
     }
     for (const ch of laneOrder) {
       const row = document.createElement("div"); row.className = "arr-row";
@@ -212,14 +212,14 @@
       label.append(title, color);
       const track = document.createElement("div"); track.className = "arr-track";
       track.addEventListener("click", e => {
-        if (e.target !== track || recording || playback) return;
+        if (e.target !== track || recording || playback || bouncing) return;
         cursor = Math.max(0, e.offsetX / scale()); drawHead();
       });
       row.append(label, track); rows.append(row); laneEls.set(ch, { row, track });
     }
 
     async function startRecording() {
-      if (recording || playback) return;
+      if (recording || playback || bouncing) return;
       if (!window.MediaRecorder || !context.createMediaStreamDestination) {
         setMessage("This browser does not support multitrack recording."); return;
       }
@@ -283,7 +283,7 @@
       if (!status.textContent.includes("storage is full")) setMessage(`Take ${session.take} saved · ${format(duration)} · ${clips.filter(c => c.take === session.take).length} active channels`);
     }
     async function startPlayback() {
-      if (recording || playback || loadingPlayback) return;
+      if (recording || playback || loadingPlayback || bouncing) return;
       if (!clips.some(c => c.channel !== "master")) { setMessage("Record a mixer track before playing the arrangement."); return; }
       loadingPlayback = true; playButton.disabled = true;
       const generation = ++playbackGeneration;
@@ -311,7 +311,7 @@
         const started = context.currentTime + 0.06;
         for (const clip of prepared) {
           const source = context.createBufferSource(); source.buffer = clip.buffer;
-          source.connect(output);
+          source.connect(inputs?.[clip.channel] || output);
           const offset = Math.max(0, at - clip.at);
           source.start(started + Math.max(0, clip.at - at), offset);
           sources.push(source);
@@ -336,20 +336,207 @@
       for (const clip of clips) clip.buffer = null;
       playback = null; playButton.textContent = "Play arrangement"; setMessage("Arrangement paused");
     }
+    function showBounce(target = "master", from = 0, to = Math.min(length(), exportLimit)) {
+      if (!canExport) { requestExportAccess?.(); return; }
+      bouncePanel.hidden = false;
+      bounceButton.setAttribute("aria-expanded", "true");
+      bounceTarget.value = target;
+      updateBounceOptions();
+      bounceFrom.value = String(Math.round(from * 100) / 100);
+      bounceTo.value = String(Math.round(Math.max(from + 0.25, to) * 100) / 100);
+      bounceFrom.focus();
+    }
+    function updateBounceOptions() {
+      bounceStemsField.hidden = bounceTarget.value !== "all" || bounceStage.value !== "post";
+    }
+    async function decodeClip(clip) {
+      if (!clip.buffer) clip.buffer = await context.decodeAudioData(await clip.blob.arrayBuffer());
+      return clip.buffer;
+    }
+    async function waitForMixerQuiet(generation) {
+      // The live effects graph is shared by successive solo bounces. Let any
+      // earlier transport or stem tail finish before starting another pass.
+      const silent = context.createGain(); silent.gain.value = 0;
+      masterTap.connect(silent).connect(context.destination);
+      const samples = new Float32Array(masterTap.fftSize);
+      const began = performance.now();
+      let quietSince = 0;
+      try {
+        for (;;) {
+          if (generation !== bounceGeneration) throw Error("Bounce cancelled.");
+          masterTap.getFloatTimeDomainData(samples);
+          let peak = 0;
+          for (const sample of samples) peak = Math.max(peak, Math.abs(sample));
+          const now = performance.now();
+          if (peak < 0.0001) quietSince ||= now;
+          else quietSince = 0;
+          if (now - began >= 500 && quietSince && now - quietSince >= 500) return;
+          if (now - began > 15000) throw Error("Mixer effects are still sounding. Stop them before bouncing isolated stems.");
+          await new Promise(resolve => setTimeout(resolve, 100));
+        }
+      } finally { masterTap.disconnect(silent); silent.disconnect(); }
+    }
+    async function renderPre(selected, from, to, generation) {
+      const rate = context.sampleRate;
+      const frames = Math.round((to - from) * rate);
+      const Offline = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+      if (!Offline) throw Error("This browser does not support offline audio rendering.");
+      const offline = new Offline(2, frames, rate);
+      for (const clip of clips) {
+        if (clip.channel === "master" || (selected !== "master" && clip.channel !== selected)) continue;
+        const buffer = await decodeClip(clip);
+        if (generation !== bounceGeneration) throw Error("Bounce cancelled.");
+        const start = Math.max(from, clip.at), end = Math.min(to, clip.at + Math.min(clip.duration, buffer.duration));
+        if (end <= start) continue;
+        const source = offline.createBufferSource(); source.buffer = buffer; source.connect(offline.destination);
+        source.start(start - from, start - clip.at, end - start);
+      }
+      return offline.startRendering();
+    }
+    async function renderPost(selected, from, to, creator, generation) {
+      if (!masterTap || !context.audioWorklet || typeof AudioWorkletNode === "undefined")
+        throw Error("This browser cannot bounce the mixer effects (AudioWorklet unavailable).");
+      if (!exportModuleReady) {
+        await context.audioWorklet.addModule(new URL("./export-recorder.js", document.baseURI));
+        exportModuleReady = true;
+      }
+      if (generation !== bounceGeneration) throw Error("Bounce cancelled.");
+      const prepared = [];
+      for (const clip of clips) {
+        if (clip.channel === "master" || (selected !== "master" && clip.channel !== selected) || clip.at >= to) continue;
+        const buffer = await decodeClip(clip);
+        if (generation !== bounceGeneration) throw Error("Bounce cancelled.");
+        prepared.push({ clip, buffer });
+      }
+      setBounceChannel(selected === "master" ? null : selected);
+      await waitForMixerQuiet(generation);
+      const started = context.currentTime + 0.5, rate = context.sampleRate;
+      const sources = [];
+      const silent = context.createGain(); silent.gain.value = 0;
+      const node = new AudioWorkletNode(context, "prime-export-recorder", {
+        numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [2],
+        processorOptions: { seconds: to - from, startFrame: Math.round((started + from) * rate) },
+      });
+      return new Promise((resolve, reject) => {
+        let finished = false, watchdog = null;
+        const chunks = [];
+        let frames = 0;
+        const cleanup = () => {
+          if (finished) return false;
+          finished = true; clearTimeout(watchdog); cancelRender = null;
+          node.port.onmessage = null;
+          try { masterTap.disconnect(node); } catch { /* not connected yet */ }
+          node.disconnect(); silent.disconnect();
+          for (const source of sources) { try { source.stop(); } catch { /* already ended */ } source.disconnect(); }
+          return true;
+        };
+        cancelRender = () => { if (cleanup()) reject(Error("Bounce cancelled.")); };
+        node.port.onmessage = ({ data }) => {
+          if (data.type === "chunk") { chunks.push(data.data); frames += data.data.byteLength / 4; return; }
+          if (data.type === "done" && cleanup()) resolve(audioExportWav(chunks, frames, rate, creator));
+        };
+        try {
+          for (const { clip, buffer } of prepared) {
+            const source = context.createBufferSource(); source.buffer = buffer;
+            const input = inputs?.[clip.channel];
+            if (!input) throw Error(`Mixer input unavailable for ${names[clip.channel]}.`);
+            source.connect(input);
+            source.start(started + clip.at, 0, Math.min(clip.duration, buffer.duration));
+            sources.push(source);
+          }
+          if (generation !== bounceGeneration) throw Error("Bounce cancelled.");
+          masterTap.connect(node); node.connect(silent).connect(context.destination);
+          watchdog = setTimeout(() => { if (cleanup()) reject(Error("Mixer bounce timed out.")); }, (to + 8) * 1000);
+        } catch (error) { if (cleanup()) reject(error); }
+      });
+    }
+    async function startBounce() {
+      if (!canExport || bouncing) return;
+      if (isGlobalExporting()) { setMessage("Finish the synth bounce first."); return; }
+      const from = Number(bounceFrom.value), to = Number(bounceTo.value);
+      const target = bounceTarget.value, stage = bounceStage.value;
+      const stemsMode = bounceStems.value;
+      const creator = bounceCreator.value.trim().replace(/\s+/g, " ");
+      if (!Number.isFinite(from) || !Number.isFinite(to) || from < 0 || to <= from || to - from > exportLimit || from > length() || to > length() + 30) {
+        setMessage(`Choose a range within the arrangement, up to ${exportLimit} seconds plus 30 seconds of effect tail.`); return;
+      }
+      if (!creator) { setMessage("Enter a creator name for attribution."); bounceCreator.focus(); return; }
+      if (!bounceLicense.checked) { setMessage("Agree to CC BY 4.0 before bouncing."); bounceLicense.focus(); return; }
+      if (recording) { setMessage("Stop the current recording before bouncing."); return; }
+      const activeChannels = channels.filter(ch => clips.some(c => c.channel === ch && c.at < to &&
+        (stage === "post" ? true : c.at + c.duration > from)));
+      if (!activeChannels.length) {
+        setMessage("There are no track clips in this range."); return;
+      }
+      if (target !== "master" && target !== "all" && !channels.includes(target)) { setMessage("Choose a track or master mix."); return; }
+      if (target !== "master" && target !== "all" && !activeChannels.includes(target)) {
+        setMessage("The selected track has no clips in this range."); return;
+      }
+      const stemChannels = stage === "post" && stemsMode === "recorded"
+        ? activeChannels.filter(ch => clips.some(c => c.channel === ch && c.at + c.duration > from))
+        : activeChannels;
+      const targets = target === "all" ? ["master", ...stemChannels] : [target];
+      const generation = ++bounceGeneration;
+      bouncing = true; bounceStart.disabled = true; bounceCancel.hidden = false; playButton.disabled = true;
+      stopPlayback(); onStop();
+      const files = [];
+      try {
+        await context.resume();
+        if (stage === "post") setMonitorMuted(true);
+        for (let i = 0; i < targets.length; i++) {
+          if (generation !== bounceGeneration) throw Error("Bounce cancelled.");
+          const selected = targets[i];
+          const selectedStage = stage === "post" && target === "all" && selected !== "master" && stemsMode === "recorded" ? "pre" : stage;
+          setMessage(`Bouncing ${i + 1}/${targets.length}: ${names[selected] || "Master"} (${selectedStage} mixer)…`);
+          let blob;
+          if (selectedStage === "pre") {
+            const buffer = await renderPre(selected, from, to, generation);
+            if (generation !== bounceGeneration) throw Error("Bounce cancelled.");
+            blob = audioBufferExportWav(buffer, creator);
+          } else blob = await renderPost(selected, from, to, creator, generation);
+          if (generation !== bounceGeneration) throw Error("Bounce cancelled.");
+          files.push({ name: `prime-${selected}-${selectedStage}-${Math.round(from * 1000)}-${Math.round(to * 1000)}ms.wav`, blob });
+        }
+        if (files.length === 1) download(files[0].blob, files[0].name);
+        else {
+          const zip = await audioExportZip(files);
+          if (generation !== bounceGeneration) throw Error("Bounce cancelled.");
+          download(zip, `prime-arrangement-${stage}-${Math.round(from * 1000)}-${Math.round(to * 1000)}ms.zip`);
+        }
+        setMessage(`Bounced ${files.length} WAV${files.length === 1 ? "" : "s"} · ${creator} · CC BY 4.0.`);
+      } catch (error) {
+        setMessage(error.message || "Bounce failed.");
+      } finally {
+        setBounceChannel(null); setMonitorMuted(false);
+        for (const clip of clips) clip.buffer = null;
+        bouncing = false; bounceStart.disabled = false; bounceCancel.hidden = true; render();
+      }
+    }
+    bounceButton.addEventListener("click", () => {
+      if (!canExport) { requestExportAccess?.(); return; }
+      if (bouncePanel.hidden) showBounce();
+      else { bouncePanel.hidden = true; bounceButton.setAttribute("aria-expanded", "false"); }
+    });
+    bounceStart.addEventListener("click", startBounce);
+    bounceTarget.addEventListener("change", updateBounceOptions);
+    bounceStage.addEventListener("change", updateBounceOptions);
+    bounceCancel.addEventListener("click", () => { bounceGeneration++; cancelRender?.(); });
     recordButton.addEventListener("click", () => {
       if (recording) { stopRecording(); return; }
+      if (bouncing) return;
       if (playback) stopPlayback();
       if (!isPlaying()) onPlay();
       startRecording();
     });
     function togglePlayback() {
+      if (bouncing) return;
       if (loadingPlayback) { stopPlayback(); setMessage("Arrangement playback canceled"); return; }
       return playback ? stopPlayback() : startPlayback();
     }
     playButton.addEventListener("click", togglePlayback);
-    stopButton.addEventListener("click", () => { if (recording) stopRecording(); stopPlayback(); if (isPlaying()) onStop(); });
+    stopButton.addEventListener("click", () => { if (bouncing) { bounceGeneration++; cancelRender?.(); return; } if (recording) stopRecording(); stopPlayback(); if (isPlaying()) onStop(); });
     root.querySelector(".arr-clear").addEventListener("click", async () => {
-      if (recording || playback || !clips.length || !window.confirm("Delete every recorded clip in this browser?")) return;
+      if (recording || playback || bouncing || !clips.length || !window.confirm("Delete every recorded clip in this browser?")) return;
       for (const clip of clips) try { await saveClip(dbName, clip, true); } catch { /* refresh may restore it */ }
       clips = []; takes = []; cursor = 0; render(); setMessage("Arrangement cleared.");
     });
@@ -365,7 +552,7 @@
     }).catch(() => setMessage("Browser storage unavailable; recordings will last until this tab closes."))
       .finally(() => { recordButton.disabled = false; });
     render(); raf = requestAnimationFrame(tick);
-    return { updateMix, onTransportStop: stopRecording, stopPlayback, togglePlayback, active: () => !!recording };
+    return { updateMix, onTransportStop: stopRecording, stopPlayback, togglePlayback, active: () => !!recording, bouncing: () => bouncing };
   }
   window.PrimeArrangement = { create };
 })();

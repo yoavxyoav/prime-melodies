@@ -1333,6 +1333,14 @@ body.simple .mxname { color: var(--s-ink); }
 .arr-toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; padding: 9px; border-bottom: 1px solid #343b42; }
 .arr-toolbar strong { font: 700 0.85rem var(--display); letter-spacing: 0.08em; text-transform: uppercase; margin-right: auto; }
 .arr-record[aria-pressed="true"] { color: #ff7777; }
+.arr-bounce[hidden], .arr-bounce-open[hidden], .arr-bounce-cancel[hidden], .arr-bounce-stems-field[hidden] { display: none; }
+.arr-bounce { display: flex; flex: 1 0 100%; align-items: end; flex-wrap: wrap; gap: 8px; padding-top: 8px; border-top: 1px solid #343b42; }
+.arr-bounce label { display: grid; gap: 3px; font: 0.72rem var(--mono); color: var(--silk-dim); }
+.arr-bounce label:has(input[type="checkbox"]) { display: flex; align-items: center; max-width: 520px; }
+.arr-bounce input[type="number"] { width: 70px; }
+.arr-bounce input[type="text"] { width: 145px; }
+.arr-bounce input, .arr-bounce select { box-sizing: border-box; min-height: 30px; }
+.arr-bounce .arr-bounce-note { flex: 1 0 100%; width: 100%; margin: 0; font-size: 0.72rem; color: var(--silk-dim); }
 .arr-status { min-height: 1.2em; padding: 5px 9px; color: var(--silk-dim); }
 .arr-export-note { margin: 0; padding: 0 9px 8px; color: var(--silk-dim); font-size: 0.75rem; }
 .arr-scroll { position: relative; overflow: auto; max-height: min(55vh, 680px); }
@@ -2634,7 +2642,19 @@ body.custom-theme .synth .screen { --scr-ink: var(--theme-display-ink); --scr-bg
         </div>
       </div>
       <section id="arrangement" class="arrangement" aria-label="Multitrack arrangement" tabindex="-1" hidden>
-        <div class="arr-toolbar"><strong>Arrangement</strong><button class="hw arr-record" type="button" aria-pressed="false">● Record</button><button class="hw arr-play" type="button">Play arrangement</button><button class="hw arr-stop" type="button">Stop</button><button class="hw arr-clear" type="button">Clear clips</button><output class="arr-time lcd">0:00</output><button id="arrMax" class="hw" type="button" aria-pressed="false">⤢ Full screen</button></div>
+        <div class="arr-toolbar"><strong>Arrangement</strong><button class="hw arr-record" type="button" aria-pressed="false">● Record</button><button class="hw arr-play" type="button">Play arrangement</button><button class="hw arr-stop" type="button">Stop</button><button class="hw arr-clear" type="button">Clear clips</button><button class="hw arr-bounce-open" type="button" aria-expanded="false">Bounce WAV</button><output class="arr-time lcd">0:00</output><button id="arrMax" class="hw" type="button" aria-pressed="false">⤢ Full screen</button>
+          <div class="arr-bounce" hidden>
+            <label>From (seconds)<input class="arr-bounce-from" type="number" min="0" step="0.25" value="0"></label>
+            <label>To (seconds)<input class="arr-bounce-to" type="number" min="0.25" step="0.25" value="30"></label>
+            <label>Output<select class="arr-bounce-target"><option value="master">Master mix</option><option value="all">All tracks + master (ZIP)</option></select></label>
+            <label>Stage<select class="arr-bounce-stage"><option value="post">Post mixer · with effects</option><option value="pre">Pre mixer · as recorded</option></select></label>
+            <label class="arr-bounce-stems-field" hidden>Tracks in ZIP<select class="arr-bounce-stems"><option value="solo">Each through effects + master</option><option value="recorded">Recorded stems + effected master</option></select></label>
+            <label>Creator name<input class="arr-bounce-creator" type="text" maxlength="80" autocomplete="name" placeholder="Attribution name"></label>
+            <label><input class="arr-bounce-license" type="checkbox"> I agree to release these recordings under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.</label>
+            <button class="hw arr-bounce-start" type="button">Bounce and download</button><button class="hw arr-bounce-cancel" type="button" hidden>Cancel</button>
+            <p class="arr-bounce-note">Pre mixer WAVs contain the recorded channel sound. Post mixer uses current sends, shared FX, master EQ, volume and limiter. Euclidean stems replay with the module send settings. Solo track WAVs can differ from the full master when effects are nonlinear. Effected bounces render silently in real time.</p>
+          </div>
+        </div>
         <div class="arr-status" role="status">Press Record to capture every mixer channel during playback.</div>
         <p class="arr-export-note"></p>
         <div class="arr-scroll"><div class="arr-head" aria-hidden="true"></div><div class="arr-ruler-row"><strong>Time</strong><div class="arr-ruler"></div></div><div class="arr-rows"></div></div>
@@ -4372,9 +4392,23 @@ body.custom-theme .synth .screen { --scr-ink: var(--theme-display-ink); --scr-bg
   }
 
   // ---------- audio: voice = osc -> filter -> amp; master -> tremolo -> pan -> chorus -> delay -> reverb -> out; two LFOs ----------
-  let limiter = null, limOn = null, limOff = null;
+  let limiter = null, limOn = null, limOff = null, monitorGain = null;
   let ctx = null, master = null, trem = null, panner = null, timer = null, nextTime = 0, stream = null, stream2 = null;
   let fxIn = null, dryIn = null, fxIn2 = null; // each channel splits between these: through FX 1, around both chains, through FX 2
+  const arrangementInputs = {}, arrangementVoiceSends = {};
+  function arrangementFeed(ch, destination) {
+    const feed = ctx.createGain(); feed.connect(destination); arrangementInputs[ch] = feed;
+    return feed;
+  }
+  function updateArrangementVoiceSends() {
+    if (!ctx) return;
+    for (const ch of VOICE_CH) {
+      const sends = arrangementVoiceSends[ch]; if (!sends) continue;
+      const sendKey = ch.startsWith("osc") ? "send" + ch.slice(3) : ch + "Send";
+      splitSends(state[sendKey], state[ch + "Fx2"]).forEach((share, i) =>
+        sends[i].gain.setTargetAtTime(share, ctx.currentTime, 0.01));
+    }
+  }
   const wamInputs = {}, wamSlots = {};
   let wamMix = null;
   let playing = false, preview = true;
@@ -4853,7 +4887,7 @@ body.custom-theme .synth .screen { --scr-ink: var(--theme-display-ink); --scr-bg
   }
   function applyAudioState() {
     if (!ctx) return;
-    euclidMix(); updateDrumChain(); updateGmChain(); updateBeatChain(); updateDrumFilt(); applyMasterEq();
+    updateArrangementVoiceSends(); euclidMix(); updateDrumChain(); updateGmChain(); updateBeatChain(); updateDrumFilt(); applyMasterEq();
     master.gain.setTargetAtTime(volGain(), ctx.currentTime, 0.02);
     FX_BUSES.forEach(b => FX_KEYS.forEach(k => buildFx(k, b)));
     [0, 1].forEach(i => { lfos[i].osc.type = lfoKey(i, "shape"); lfos[i].osc.frequency.value = lfoHz(lfoKey(i, "rate")); anchorLfo(i); routeLfo(i); });
@@ -4893,7 +4927,10 @@ body.custom-theme .synth .screen { --scr-ink: var(--theme-display-ink); --scr-bg
     limiter = ctx.createDynamicsCompressor(); // set as a limiter: a hard ceiling just under full scale
     limiter.threshold.value = -1; limiter.knee.value = 0; limiter.ratio.value = 20; limiter.attack.value = 0.002; limiter.release.value = 0.12;
     limOn = ctx.createGain(); limOff = ctx.createGain();
-    master.connect(limiter).connect(limOn).connect(ctx.destination); master.connect(limOff).connect(ctx.destination);
+    monitorGain = ctx.createGain();
+    master.connect(limiter).connect(limOn).connect(monitorGain);
+    master.connect(limOff).connect(monitorGain);
+    monitorGain.connect(ctx.destination);
     limApply();
     attachScope(ctx, master);
     // Drums are always oscillator 1, so they take osc 1's volume, pan and send.
@@ -4902,16 +4939,24 @@ body.custom-theme .synth .screen { --scr-ink: var(--theme-display-ink); --scr-bg
     dFilt = ctx.createBiquadFilter(); dThru = ctx.createGain(); dWet = ctx.createGain(); dWet.gain.value = 0;
     drumBus.connect(dThru).connect(dPan); drumBus.connect(dFilt).connect(dWet).connect(dPan);
     const dGate = chanGate("drums", dFx); dPan.connect(dGate); dFx.connect(fxIn); dDry.connect(dryIn); dGate.connect(dDry);
+    arrangementFeed("drums", dPan);
     dGate.connect(dFx2).connect(sendMod("drumFx2", fxIn2));
     // The oscillators' paths: to FX 1, dry, to FX 2. The sub's and the noise's FX 1 sends can be modulated too.
     voiceIns = Object.fromEntries(VOICE_CH.map(ch => [ch, [chanGate(ch, ch === "sub" || ch === "noise" ? sendMod(ch + "Send", fxIn) : fxIn),
       chanGate(ch, dryIn), chanGate(ch, sendMod(ch + "Fx2", fxIn2))]]));
+    for (const ch of VOICE_CH) {
+      const feed = ctx.createGain(); arrangementInputs[ch] = feed;
+      arrangementVoiceSends[ch] = [voiceIns[ch][0], voiceIns[ch][2], voiceIns[ch][1]].map(dest => {
+        const send = ctx.createGain(); feed.connect(send).connect(dest); return send;
+      });
+    }
     // Each source also feeds a listening-only analyser for its tiny scope: [sub and noise, osc 1, osc 2, osc 3].
     oscTaps = [2048, 1024, 1024, 1024, 1024].map(size => { const an = ctx.createAnalyser(); an.fftSize = size; return an; });
     ["scopeSub", "scopeOsc1", "scopeOsc2", "scopeOsc3", "scopeNoise"].forEach((id, n) => addScope($(id), oscTaps[n]));
     gmBus = ctx.createGain(); gPan = ctx.createStereoPanner ? ctx.createStereoPanner() : ctx.createGain();
     gFx = ctx.createGain(); gDry = ctx.createGain(); gFx2 = ctx.createGain();
     const gGate = chanGate("gm", gFx); gmBus.connect(gPan); gPan.connect(gGate); gGate.connect(gDry); gFx.connect(fxIn); gDry.connect(dryIn);
+    arrangementFeed("gm", gPan);
     gGate.connect(gFx2).connect(sendMod("gmFx2", fxIn2));
     const gmTap = ctx.createAnalyser(); gmTap.fftSize = 1024; gmBus.connect(gmTap); addScope($("scopeGm"), gmTap);
     if (gmOn()) loadGm(state.gmInst);
@@ -4924,6 +4969,7 @@ body.custom-theme .synth .screen { --scr-ink: var(--theme-display-ink); --scr-bg
     beatShape.connect(bThru).connect(beatOut); beatShape.connect(bFilt).connect(bWet).connect(beatOut);
     const beatMix = ctx.createGain(); beatPanN = ctx.createStereoPanner ? ctx.createStereoPanner() : ctx.createGain();
     beatOut.connect(beatPanN).connect(chanGate("beat", beatMix)); // (its pan, then its mute and solo)
+    arrangementFeed("beat", beatPanN);
     beatMix.connect(beatFx).connect(fxIn); beatMix.connect(beatDry).connect(dryIn); beatMix.connect(drumTap);
     beatMix.connect(beatFx2).connect(sendMod("beatFx2", fxIn2));
     mixTaps.drums = tapOf(dThru, dWet); mixTaps.beat = tapOf(beatOut);
@@ -4931,6 +4977,8 @@ body.custom-theme .synth .screen { --scr-ink: var(--theme-display-ink); --scr-bg
     const bGate = chanGate("bass", bassPanN);
     qFilt = ctx.createBiquadFilter(); qThru = ctx.createGain(); qWet = ctx.createGain(); qWet.gain.value = 0;
     bassBus.connect(qThru).connect(bGate); bassBus.connect(qFilt).connect(qWet).connect(bGate);
+    const bassReplay = ctx.createGain(); arrangementInputs.bass = bassReplay;
+    bassReplay.connect(qThru); bassReplay.connect(qFilt);
     updateDrumFilt(); bassPanN.connect(bassFxN).connect(fxIn); bassPanN.connect(bassDryN).connect(dryIn);
     bassPanN.connect(bassFx2N).connect(sendMod("bassFx2", fxIn2));
     const bassTap = ctx.createAnalyser(); bassTap.fftSize = 1024; bassBus.connect(bassTap); addScope($("scopeBass"), bassTap);
@@ -4939,18 +4987,21 @@ body.custom-theme .synth .screen { --scr-ink: var(--theme-display-ink); --scr-bg
     plugBus = ctx.createGain(); plugPanN = ctx.createStereoPanner ? ctx.createStereoPanner() : ctx.createGain();
     plugFxN = ctx.createGain(); plugDryN = ctx.createGain(); plugFx2N = ctx.createGain();
     plugBus.connect(chanGate("plug", plugPanN)); plugPanN.connect(plugFxN).connect(fxIn); plugPanN.connect(plugDryN).connect(dryIn);
+    arrangementFeed("plug", plugPanN);
     plugPanN.connect(plugFx2N).connect(sendMod("plugFx2", fxIn2));
     plugMix(); plugBoot();
     // Strudel's own channel: its level, pan and sends, like the plugin's
     strBus = ctx.createGain(); strPanN = ctx.createStereoPanner ? ctx.createStereoPanner() : ctx.createGain();
     strFxN = ctx.createGain(); strDryN = ctx.createGain(); strFx2N = ctx.createGain();
     strBus.connect(chanGate("str", strPanN)); strPanN.connect(strFxN).connect(fxIn); strPanN.connect(strDryN).connect(dryIn);
+    arrangementFeed("str", strPanN);
     strPanN.connect(strFx2N).connect(sendMod("strFx2", fxIn2));
     strMix();
     initEuclidAudio();
     walBus = ctx.createGain();
     walPan = ctx.createStereoPanner ? ctx.createStereoPanner() : ctx.createGain();
     walBus.connect(chanGate("wal", walPan));
+    arrangementFeed("wal", walPan);
     walSends = [fxIn, sendMod("walFx2", fxIn2), dryIn].map(dest => {
       const gain = ctx.createGain();
       walPan.connect(gain).connect(dest);
@@ -5218,6 +5269,12 @@ body.custom-theme .synth .screen { --scr-ink: var(--theme-display-ink); --scr-bg
     CHANNELS.forEach(ch => { const on = chanHeard(ch); (chanGates[ch] || []).forEach(g => g.gain.setTargetAtTime(on ? 1 : 0, ctx.currentTime, 0.008)); });
     arrangement?.updateMix(chanHeard);
     drawMix();
+  }
+  function setArrangementBounceChannel(channel) {
+    updateArrangementVoiceSends();
+    const t = ctx.currentTime;
+    CHANNELS.forEach(ch => (chanGates[ch] || []).forEach(g =>
+      g.gain.setValueAtTime(channel === null ? (chanHeard(ch) ? 1 : 0) : (ch === channel ? 1 : 0), t)));
   }
   const VOICE_CH = ["sub", "osc1", "osc2", "osc3", "noise"]; // voiceOsc's n
   let voiceIns = null; // per channel: [to FX 1, to the dry path, to FX 2]
@@ -5744,7 +5801,7 @@ body.custom-theme .synth .screen { --scr-ink: var(--theme-display-ink); --scr-bg
     play();
   }
 
-  // The recorder taps the final, limited or un-limited output without changing what is heard.
+  // Render the finished live graph silently so built-in and WAM effects are preserved.
   let audioExport = null;
   let exportAttempt = 0;
   let exportModuleReady = false;
@@ -5753,10 +5810,14 @@ body.custom-theme .synth .screen { --scr-ink: var(--theme-display-ink); --scr-bg
     $("exportStart").disabled = busy;
     $("exportCancel").hidden = !busy;
   }
-  function cancelAudioExport(message = "Recording cancelled.") {
+  function cancelAudioExport(message = "Bounce cancelled.") {
     exportAttempt++;
     const job = audioExport;
-    if (!job) { exportBusy(false); exportSay(message); return; }
+    if (!job) {
+      if (ctx && monitorGain) monitorGain.gain.setValueAtTime(1, ctx.currentTime);
+      if (ctx && master) master.gain.setValueAtTime(volGain(), ctx.currentTime);
+      exportBusy(false); exportSay(message); return;
+    }
     audioExport = null;
     clearTimeout(job.watchdog);
     job.limOn.disconnect(job.mix);
@@ -5766,20 +5827,22 @@ body.custom-theme .synth .screen { --scr-ink: var(--theme-display-ink); --scr-bg
     job.mix.disconnect();
     job.silent.disconnect();
     stop();
+    monitorGain.gain.setValueAtTime(1, ctx.currentTime);
+    master.gain.setValueAtTime(volGain(), ctx.currentTime);
     exportBusy(false);
     exportSay(message);
   }
   async function startAudioExport() {
     if (audioExport) return;
+    if (arrangement?.bouncing()) { exportSay("Finish the arrangement bounce first."); return; }
     const seconds = Number($("exportSeconds").value);
     const creator = $("exportCreator").value.trim().replace(/\s+/g, " ");
     if (!Number.isInteger(seconds) || seconds < 1 || seconds > exportMaxSeconds) { exportSay(`Choose 1–${exportMaxSeconds} seconds.`); return; }
     if (!creator) { exportSay("Enter your name for attribution."); $("exportCreator").focus(); return; }
     if (!$("exportLicense").checked) { exportSay("Agree to CC BY 4.0 before exporting."); $("exportLicense").focus(); return; }
     if (sync.mode === "follow") { exportSay("Turn off Follow Live sync in Settings before exporting."); return; }
-    if (!sync.local) { exportSay("Turn on Sound here in Settings before exporting."); return; }
     exportBusy(true);
-    exportSay("Preparing recording…");
+    exportSay("Preparing bounce…");
     const attempt = ++exportAttempt;
     try {
       ensureAudio();
@@ -5790,6 +5853,8 @@ body.custom-theme .synth .screen { --scr-ink: var(--theme-display-ink); --scr-bg
         exportModuleReady = true;
       }
       if (attempt !== exportAttempt || !$("exportDlg").open) { exportBusy(false); return; }
+      monitorGain.gain.setValueAtTime(0, ctx.currentTime);
+      master.gain.setValueAtTime(1.1 * (state.vol / 100) ** 2, ctx.currentTime);
       const mix = ctx.createGain(), silent = ctx.createGain();
       silent.gain.value = 0;
       const node = new AudioWorkletNode(ctx, "prime-export-recorder", { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [2], processorOptions: { seconds } });
@@ -5807,13 +5872,13 @@ body.custom-theme .synth .screen { --scr-ink: var(--theme-display-ink); --scr-bg
         document.body.append(link); link.click(); link.remove();
         setTimeout(() => URL.revokeObjectURL(url), 60_000);
       };
-      job.watchdog = setTimeout(() => cancelAudioExport("Recording stopped because audio did not advance. Try again."), seconds * 2000 + 5000);
+      job.watchdog = setTimeout(() => cancelAudioExport("Bounce stopped because audio did not advance. Try again."), seconds * 2000 + 5000);
       restart();
-      exportSay(`Recording ${seconds} seconds from the beginning…`);
+      exportSay(`Bouncing ${seconds} seconds from the beginning…`);
     } catch (error) {
       if (attempt !== exportAttempt) return;
-      cancelAudioExport("Recording failed. Try again in a browser with AudioWorklet support.");
-      exportSay(`Could not record audio: ${error.message}`);
+      cancelAudioExport("Bounce failed. Try again in a browser with AudioWorklet support.");
+      exportSay(`Could not bounce audio: ${error.message}`);
     }
   }
   function initAudioExport() {
@@ -9280,13 +9345,18 @@ body.custom-theme .synth .screen { --scr-ink: var(--theme-display-ink); --scr-bg
       stepAt: ordinal => ceilQuotient(ordinal * divisions, hits) + rotation,
     };
   }
-  let euclidBus, euSelected = 0;
+  let euclidBus, euclidReplaySends, euSelected = 0;
   const euTracks = EU_DRUMS.map(() => ({ marks: [], midi: new Set(), voices: null, level: null, pan: null, module: null, modulePan: null, sends: null }));
   const euCards = [];
 
   function initEuclidAudio() {
     euclidBus = ctx.createAnalyser();
     euclidBus.fftSize = 2048;
+    const replayPan = ctx.createStereoPanner ? ctx.createStereoPanner() : ctx.createGain();
+    arrangementFeed("euclid", chanGate("euclid", replayPan));
+    euclidReplaySends = [fxIn, fxIn2, dryIn].map(dest => {
+      const gain = ctx.createGain(); replayPan.connect(gain).connect(dest); return gain;
+    });
     euTracks.forEach(track => {
       track.level = ctx.createGain();
       track.pan = ctx.createStereoPanner ? ctx.createStereoPanner() : ctx.createGain();
@@ -9307,6 +9377,8 @@ body.custom-theme .synth .screen { --scr-ink: var(--theme-display-ink); --scr-bg
   function euclidMix() {
     if (!euclidBus) return;
     const t = ctx.currentTime;
+    const [fx1, fx2, dry] = splitSends(state.beatEuSend, state.beatEuFx2);
+    [fx1, fx2, dry].forEach((level, i) => euclidReplaySends[i].gain.setTargetAtTime(level, t, 0.015));
     euTracks.forEach((track, slot) => {
       track.module.gain.setTargetAtTime(state.beatEuVol / 100, t, 0.015);
       track.modulePan.pan?.setTargetAtTime(state.beatEuPan / 100, t, 0.015);
@@ -12618,7 +12690,11 @@ body.custom-theme .synth .screen { --scr-ink: var(--theme-display-ink); --scr-bg
         [strip.dataset.mx, strip.querySelector(".mxname span:last-child").textContent]));
       arrangement = PrimeArrangement.create({ root: panel, context: ctx, taps: mixTaps, channels: CHANNELS,
         names, isGuest: guestMode || freeSynth, exportAllowed: !freeSynth, requestExportAccess: freeSynth ? () => promptStudio("Arrangement WAV export") : null, heard: chanHeard,
-        onPlay: play, onStop: stop, isPlaying: () => playing, output: dryIn });
+        onPlay: play, onStop: stop, isPlaying: () => playing, inputs: arrangementInputs,
+        masterTap: mixTaps.master, exportLimit: exportMaxSeconds,
+        isGlobalExporting: () => !!audioExport,
+        setBounceChannel: setArrangementBounceChannel,
+        setMonitorMuted: muted => monitorGain.gain.setValueAtTime(muted ? 0 : 1, ctx.currentTime) });
     });
     panel.addEventListener("pointerdown", e => {
       if (!e.target.closest("button, input, select, textarea, a")) panel.focus({ preventScroll: true });
