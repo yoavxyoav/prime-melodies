@@ -2,7 +2,7 @@
 // checked out and its lockfile installed (npm ci --ignore-scripts).
 import { execFileSync } from "node:child_process";
 import { createRequire } from "node:module";
-import { cp, mkdir } from "node:fs/promises";
+import { cp, mkdir, readFile, writeFile } from "node:fs/promises";
 import { resolve, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -35,6 +35,13 @@ const bundle = await rolldown({
 });
 await bundle.write({ dir: join(dir, "runtime"), format: "esm", minify: true, entryFileNames: "[name].js" });
 await bundle.close();
+// The main synth can run directly from index.html on file://, where module imports are blocked.
+// Keep a classic-script copy of the EQ spectrum alongside Walzer's original ESM bundle.
+const spectrumPath = join(dir, "runtime/spectrum.js");
+const spectrumModule = await readFile(spectrumPath, "utf8");
+const classicSpectrum = spectrumModule.replace(/export\s*\{\s*(\w+)\s+as\s+Visualizer\s*\};?\s*$/, "globalThis.PrimeSpectrumVisualizer=$1;");
+if (classicSpectrum === spectrumModule) throw new Error("Could not find the Walzer spectrum export for the classic-script build.");
+await writeFile(join(dir, "runtime/spectrum-classic.js"), classicSpectrum);
 await cp(join(upstream, "public/engine"), join(dir, "engine"), { recursive: true });
 execFileSync("patch", ["-s", "-i", join(dir, "transport.patch"), join(dir, "engine/worklet.js")]);
 await mkdir(join(dir, "notices"), { recursive: true });

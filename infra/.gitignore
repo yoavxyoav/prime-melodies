@@ -1,7 +1,9 @@
 .terraform/
+.guest-pass.zip
 *.tfstate*
 *.tfplan
 *.tfvars
 *.tfvars.json
 crash.log
 crash.*.log
+.primus.zip

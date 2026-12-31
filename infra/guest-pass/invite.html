@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Prime Melodies · Guest access</title>
+  <style>
+    :root { color-scheme: dark; font: 1rem system-ui, sans-serif; background: #131519; color: #dde0e7; }
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; }
+    main { box-sizing: border-box; width: min(32rem, calc(100% - 2rem)); padding: clamp(1.5rem, 6vw, 3rem); background: #282c35; border-top: 3px solid #ffb648; border-radius: .5rem; }
+    p { line-height: 1.55; }
+    .brand { margin: 0; color: #ffb648; font-weight: bold; letter-spacing: .12em; }
+    h1 { margin: .75rem 0; }
+    a { color: #ffcb7a; text-underline-offset: .2em; }
+  </style>
+</head>
+<body>
+  <main>
+    <p class="brand">PRIME MELODIES</p>
+    <h1>Guest access</h1>
+    <p id="status" role="status">Open the guest link you received to access the synth.</p>
+    <noscript><p>Enable JavaScript to open the synth.</p></noscript>
+    <a href="/">Sign in with an account</a>
+  </main>
+  <script>{{script}}</script>
+</body>
+</html>

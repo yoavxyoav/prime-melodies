@@ -1,0 +1,223 @@
+/* Eurorack changes the finish only. The shared grid, padding, fonts, and control sizes
+   stay in index.html so every control occupies the same place in all hardware skins. */
+body.eurorack {
+  --room: #131518;
+  --panel: #25282b;
+  --module: #30393b;
+  --seam: #090b0d;
+  --silk: #e5eeeb;
+  --silk-dim: #a2b4b4;
+  --scr-bg: #091619;
+  --scr-ink: #b7f4df;
+  --scr-dim: #638c87;
+  --scr-line: #294b4b;
+  --scr-amber: #e89c45;
+  --scr-cyan: #65d7c4;
+  --scr-violet: #ba8ae6;
+  --led-on: #f16f44;
+  --led-off: #60423a;
+  background: var(--room);
+}
+
+body.eurorack .synth {
+  box-shadow: 0 24px 60px #0009, 0 0 0 1px #050607;
+}
+body.eurorack .cheek {
+  background:
+    radial-gradient(circle at 50% 22px, #111 0 3px, #888 3.5px 5px, transparent 5.5px),
+    repeating-linear-gradient(90deg, #101215 0 3px, #202428 3px 6px);
+}
+body.eurorack .panel {
+  background:
+    repeating-linear-gradient(0deg, transparent 0 28px, #ffffff08 28px 29px),
+    linear-gradient(180deg, #3b4145, #212528 36%, #191c1f);
+}
+body.eurorack .brand {
+  border-bottom-color: #0a0c0d;
+  box-shadow: 0 1px 0 #ffffff25;
+}
+body.eurorack .logo { color: #e5ebe8; }
+body.eurorack .logo span { color: #80e1ce; }
+body.eurorack .model, body.eurorack .power { color: #b9c5c2; }
+
+/* Mismatched faceplates: each function has its own print, material and palette.
+   All patterns are paint only; the shared control geometry stays untouched. */
+body.eurorack .module {
+  --face-ink: #f2f0e9;
+  --face-muted: #b9c7c4;
+  --module-accent: #f3d342;
+  position: relative;
+  color: var(--face-ink);
+  background: linear-gradient(145deg, #343c3f, #111719);
+  border-color: #171b1e;
+  border-radius: 2px;
+  box-shadow: inset 0 4px var(--module-accent), inset 0 -2px #090c0e, 0 2px 4px #000a;
+}
+body.eurorack .module::before,
+body.eurorack .module::after {
+  content: "";
+  position: absolute;
+  top: 4px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #899195 0 45%, #31383c 46% 55%, #a7b0b1 56%);
+  box-shadow: 0 0 0 1px #414b4f, inset 0 1px 1px #e9edeb;
+  pointer-events: none;
+}
+body.eurorack .module::before { left: 3px; }
+body.eurorack .module::after { right: 3px; }
+body.eurorack .transport {
+  --face-ink: #211910; --face-muted: #44352b; --module-accent: #f24d27;
+  background:
+    repeating-linear-gradient(135deg, #211910 0 7px, #f5b42e 7px 14px) right / 13px 100% no-repeat,
+    linear-gradient(115deg, #ffd45d, #f3a72e 62%, #f07d29);
+}
+body.eurorack .fx {
+  --face-ink: #ffe9f7; --face-muted: #eac5e2; --module-accent: #ff4caf;
+  background:
+    radial-gradient(#ec7ac849 1px, transparent 1.5px) 0 0 / 12px 12px,
+    linear-gradient(155deg, #713168, #301839 53%, #160e25);
+}
+body.eurorack .seq {
+  --face-ink: #062b3b; --face-muted: #225568; --module-accent: #063e59;
+  background:
+    linear-gradient(#05364a22 1px, transparent 1px) 0 0 / 100% 19px,
+    linear-gradient(90deg, #05364a22 1px, transparent 1px) 0 0 / 19px 100%,
+    linear-gradient(135deg, #87f1e6, #2eafce);
+}
+body.eurorack .osc {
+  --face-ink: #fbe374; --face-muted: #c9d0bb; --module-accent: #f4d41f;
+  background:
+    repeating-linear-gradient(135deg, #ffffff08 0 1px, transparent 1px 5px),
+    linear-gradient(105deg, #181b1b, #303130 55%, #151a1c);
+}
+body.eurorack .env {
+  --face-ink: #3a1129; --face-muted: #652b48; --module-accent: #60133c;
+  background:
+    repeating-linear-gradient(-30deg, #ffffff18 0 5px, transparent 5px 24px),
+    linear-gradient(125deg, #ffadca, #f0518d 58%, #e42f78);
+}
+body.eurorack .filt {
+  --face-ink: #1d260e; --face-muted: #3e5422; --module-accent: #151f0d;
+  background:
+    repeating-linear-gradient(135deg, transparent 0 9px, #172b1830 9px 11px, transparent 11px 19px),
+    linear-gradient(135deg, #e8fb67, #aedc37);
+}
+body.eurorack .fenv {
+  --face-ink: #39291b; --face-muted: #79583b; --module-accent: #ef681e;
+  background:
+    repeating-linear-gradient(0deg, #b9945c26 0 1px, transparent 1px 17px),
+    linear-gradient(105deg, #f5ebd8, #cbbca2);
+}
+body.eurorack .mod {
+  --face-ink: #f0f6ff; --face-muted: #c9d8f7; --module-accent: #f7ec62;
+  background:
+    repeating-radial-gradient(circle at 84% 66%, transparent 0 18px, #dce6ff32 19px 20px),
+    linear-gradient(130deg, #3c6af4, #183588);
+}
+body.eurorack .mod:last-child {
+  --face-ink: #2d2025; --face-muted: #694a51; --module-accent: #e1384a;
+  background:
+    radial-gradient(#e1384a85 2px, transparent 3px) 0 0 / 20px 20px,
+    linear-gradient(135deg, #f5eee2, #d8c8c4);
+}
+body.eurorack .mlabel,
+body.eurorack .mini,
+body.eurorack .klabel { color: var(--face-ink, #dce5e2); }
+body.eurorack .mlabel::after { background: var(--module-accent); opacity: .9; }
+body.eurorack .module .mini { color: var(--face-muted); }
+body.eurorack .transport .mlabel::after,
+body.eurorack .osc .mlabel::after { background: repeating-linear-gradient(135deg, var(--module-accent) 0 5px, transparent 5px 9px); height: 5px; }
+body.eurorack .fx .mlabel::after,
+body.eurorack .mod:last-child .mlabel::after { background: radial-gradient(circle, var(--module-accent) 1px, transparent 2px) 0 0 / 8px 4px; height: 4px; }
+body.eurorack .seq .mlabel::after { background: repeating-linear-gradient(90deg, var(--module-accent) 0 8px, transparent 8px 11px); height: 3px; }
+body.eurorack .env .mlabel::after { background: repeating-linear-gradient(115deg, var(--module-accent) 0 3px, transparent 3px 8px); height: 4px; }
+body.eurorack .filt .mlabel::after { background: repeating-linear-gradient(90deg, var(--module-accent) 0 2px, transparent 2px 7px); height: 4px; }
+body.eurorack .fenv .mlabel::after { background: linear-gradient(90deg, var(--module-accent), transparent); height: 3px; }
+
+/* The display and each oscillator strip read as dark inset components. */
+body.eurorack .screen {
+  border-color: #060c0e;
+  background: radial-gradient(120% 140% at 50% 35%, #142d30, var(--scr-bg) 72%);
+  box-shadow: inset 0 0 0 1px #5e7979, inset 0 0 35px #36bda516;
+}
+body.eurorack .screen::after {
+  background: repeating-linear-gradient(0deg, #0002 0 1px, transparent 1px 4px);
+}
+body.eurorack .readbox { box-shadow: inset 0 0 14px #65d7c417; }
+body.eurorack .strip {
+  --strip-accent: #f5be27;
+  --strip-ink: #fff3dc;
+  background: linear-gradient(120deg, #6d261f, #cf4b35);
+  border-color: #151a1c;
+  box-shadow: inset 0 4px var(--strip-accent), inset 0 -2px #111719;
+}
+body.eurorack .strip[data-strip="osc2"] { --strip-accent: #7ae9f4; background: linear-gradient(150deg, #2446b0, #111d53); }
+body.eurorack .strip[data-strip="osc3"] { --strip-accent: #f05937; --strip-ink: #302312; background: repeating-linear-gradient(135deg, #0000000b 0 3px, transparent 3px 12px), linear-gradient(120deg, #ffe583, #edba44); }
+body.eurorack .strip[data-strip="sub"] { --strip-accent: #192d14; --strip-ink: #1c2b13; background: linear-gradient(135deg, #d6f374, #74b84a); }
+body.eurorack .strip[data-strip="noise"] { --strip-accent: #f2f2ec; background: radial-gradient(#d9ddd467 1px, transparent 2px) 0 0 / 9px 9px, linear-gradient(125deg, #5a6262, #242a2b); }
+body.eurorack .strip[data-strip="drums"] { --strip-accent: #ffe05c; background: repeating-linear-gradient(0deg, #ffffff1b 0 2px, transparent 2px 13px), linear-gradient(140deg, #ed58a0, #8f235f); }
+body.eurorack .strip[data-strip="bass"] { --strip-accent: #8bffbb; background: repeating-linear-gradient(90deg, #ffffff11 0 1px, transparent 1px 12px), linear-gradient(150deg, #168982, #15515d); }
+body.eurorack .strip[data-strip="gm"] { --strip-accent: #502c89; --strip-ink: #31204c; background: linear-gradient(135deg, #e5c8ff, #a68bd1); }
+body.eurorack .strip .mini,
+body.eurorack .strip .klabel { color: var(--strip-ink); }
+body.eurorack .strip .chname { color: #fff7e6; }
+body.eurorack .strip .chhead { background: #15191c; box-shadow: inset 0 -2px var(--strip-accent); }
+
+body.eurorack .hw {
+  color: #e9eeec;
+  background: linear-gradient(180deg, #596267, #30383c);
+  border-color: #101619;
+  box-shadow: 0 2px 0 #111719, inset 0 1px 0 #ffffff38;
+}
+body.eurorack .hw:hover { background: linear-gradient(180deg, #697479, #3b464a); }
+body.eurorack .transport .hw { color: #ffe8a0; background: linear-gradient(180deg, #37302b, #171819); border-color: #24170f; }
+body.eurorack .transport .hw:hover { background: linear-gradient(180deg, #584434, #272322); }
+body.eurorack .fx .hw { color: #ffe6f5; background: linear-gradient(180deg, #a14c89, #49224f); border-color: #241226; }
+body.eurorack .fx .hw:hover { background: linear-gradient(180deg, #bd62a2, #672b66); }
+body.eurorack .seq .hw { color: #e7fff7; background: linear-gradient(180deg, #265d70, #102f43); border-color: #0b2d3c; }
+body.eurorack .seq .hw:hover { background: linear-gradient(180deg, #347f90, #17485c); }
+body.eurorack .filt .hw { color: #ddfa77; background: linear-gradient(180deg, #3c4e2c, #161e18); border-color: #222f13; }
+body.eurorack .filt .hw:hover { background: linear-gradient(180deg, #546d38, #293925); }
+body.eurorack .mod .hw { color: #faf4a3; background: linear-gradient(180deg, #183580, #102052); }
+body.eurorack .mod:last-child .hw { color: #fff1e6; background: linear-gradient(180deg, #bd4c5a, #6e2434); }
+body.eurorack .viewsw .hw[aria-pressed="true"] {
+  color: #a9f1dc;
+  background: linear-gradient(180deg, #243436, #162729);
+}
+body.eurorack .cap {
+  background: radial-gradient(circle at 36% 27%, #646d6c, #21282a 65%, #0b1011);
+  box-shadow: 0 0 0 3px #aeb5b0, 0 0 0 4px #384244, 0 4px 7px #0009, inset 0 1px 0 #ffffff4a;
+}
+body.eurorack .cap i { background: #f3e8d0; }
+body.eurorack .module .cap { box-shadow: 0 0 0 3px var(--module-accent), 0 0 0 4px #222a29, 0 4px 7px #0009, inset 0 1px 0 #ffffff4a; }
+body.eurorack .strip .cap { box-shadow: 0 0 0 2px var(--strip-accent), 0 0 0 3px #161b1d, 0 3px 5px #0008, inset 0 1px 0 #ffffff4a; }
+body.eurorack .lcd,
+body.eurorack .lcdfield input,
+body.eurorack .lcdfield select,
+body.eurorack .status,
+body.eurorack .kval { border-color: #162526; text-shadow: 0 0 6px #7be5cb55; }
+body.eurorack .transport :is(.lcd, .kval, .lcdfield input) { color: #f8d86a; }
+body.eurorack .fx :is(.lcd, .kval, .lcdfield input) { color: #ffbfe7; }
+body.eurorack .seq :is(.lcd, .kval, .lcdfield input) { color: #8ff3dc; }
+body.eurorack .env :is(.lcd, .kval, .lcdfield input) { color: #ffc2dd; }
+body.eurorack .filt :is(.lcd, .kval, .lcdfield input) { color: #d7f48e; }
+body.eurorack .fenv :is(.lcd, .kval, .lcdfield input) { color: #ffd591; }
+body.eurorack .mod :is(.lcd, .kval, .lcdfield input) { color: #d9e5ff; }
+body.eurorack .mod:last-child :is(.lcd, .kval, .lcdfield input) { color: #ffc4c0; }
+body.eurorack .lcd option,
+body.eurorack .lcd optgroup,
+body.eurorack .lcdfield select option,
+body.eurorack .lcdfield select optgroup { background: #091619; color: #b7f4df; }
+body.eurorack .envscreen { border-color: #183438; }
+body.eurorack .kbwrap {
+  background: linear-gradient(180deg, #4b5555, #252d2f);
+  box-shadow: inset 0 4px 10px #0009, inset 0 2px #a0aaa5;
+}
+body.eurorack .key.white { background: linear-gradient(180deg, #f4f0e5, #c7c2b8); }
+body.eurorack .key.black { background: linear-gradient(180deg, #424b4c, #101718); }
+body.eurorack .key.on.white { background: linear-gradient(180deg, #c5f4e2, #6bd4b9); }
+body.eurorack .key.on.black { background: linear-gradient(180deg, #76dfc6, #257b6f); }
+body.eurorack .dock { background: linear-gradient(180deg, #4b5555, #252d2f); }
+body.eurorack .dock .dnote { color: var(--scr-ink); }

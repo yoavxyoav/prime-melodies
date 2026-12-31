@@ -1,2 +1,5 @@
 # Generated public edition of the synth
 /try/
+.DS_Store
+__pycache__/
+*.pyc

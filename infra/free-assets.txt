@@ -10,3 +10,7 @@ gm/LICENSE.txt
 walzer/runtime/spectrum.js
 walzer/notices/LICENSE
 walzer/notices/THIRD_PARTY_NOTICES.txt
+arrangement.js
+eurorack.css
+scope-3d.js
+walzer/runtime/spectrum-classic.js

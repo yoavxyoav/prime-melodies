@@ -2,6 +2,10 @@ terraform {
   required_version = ">= 1.6"
 
   required_providers {
+    archive = {
+      source  = "hashicorp/archive"
+      version = "~> 2.7"
+    }
     aws = {
       source  = "hashicorp/aws"
       version = "~> 6.0"
@@ -159,6 +163,33 @@ resource "aws_cloudfront_distribution" "site" {
     }
   }
 
+  origin {
+    domain_name              = trimsuffix(trimprefix(aws_lambda_function_url.primus.function_url, "https://"), "/")
+    origin_id                = "primus"
+    origin_access_control_id = aws_cloudfront_origin_access_control.primus.id
+    custom_origin_config {
+      http_port              = 80
+      https_port             = 443
+      origin_protocol_policy = "https-only"
+      origin_ssl_protocols   = ["TLSv1.2"]
+      origin_read_timeout    = 120
+    }
+  }
+
+  ordered_cache_behavior {
+    path_pattern             = "/api/ai-*"
+    target_origin_id         = "primus"
+    viewer_protocol_policy   = "https-only"
+    allowed_methods          = ["DELETE", "GET", "HEAD", "OPTIONS", "PATCH", "POST", "PUT"]
+    cached_methods           = ["GET", "HEAD"]
+    cache_policy_id          = data.aws_cloudfront_cache_policy.auth.id
+    origin_request_policy_id = aws_cloudfront_origin_request_policy.primus.id
+    lambda_function_association {
+      event_type = "viewer-request"
+      lambda_arn = aws_serverlessapplicationrepository_cloudformation_stack.auth.outputs["CheckAuthHandler"]
+    }
+  }
+
   default_cache_behavior {
     target_origin_id           = "site"
     viewer_protocol_policy     = "https-only"
@@ -213,6 +244,46 @@ resource "aws_cloudfront_distribution" "site" {
       lambda_function_association {
         event_type = "viewer-request"
         lambda_arn = aws_serverlessapplicationrepository_cloudformation_stack.auth.outputs[ordered_cache_behavior.value]
+      }
+    }
+  }
+
+  dynamic "ordered_cache_behavior" {
+    for_each = aws_lambda_function.guest_pass
+
+    content {
+      path_pattern           = "/invite/"
+      target_origin_id       = "auth"
+      viewer_protocol_policy = "https-only"
+      allowed_methods        = ["DELETE", "GET", "HEAD", "OPTIONS", "PATCH", "POST", "PUT"]
+      cached_methods         = ["GET", "HEAD"]
+      cache_policy_id        = data.aws_cloudfront_cache_policy.auth.id
+
+      lambda_function_association {
+        event_type   = "viewer-request"
+        lambda_arn   = ordered_cache_behavior.value.qualified_arn
+        include_body = true
+      }
+    }
+  }
+
+  dynamic "ordered_cache_behavior" {
+    for_each = aws_cloudfront_key_group.guest_pass
+
+    content {
+      path_pattern               = "/guest/*"
+      target_origin_id           = "site"
+      viewer_protocol_policy     = "https-only"
+      allowed_methods            = ["GET", "HEAD"]
+      cached_methods             = ["GET", "HEAD"]
+      compress                   = true
+      cache_policy_id            = data.aws_cloudfront_cache_policy.site.id
+      response_headers_policy_id = aws_cloudfront_response_headers_policy.site.id
+      trusted_key_groups         = [ordered_cache_behavior.value.id]
+
+      lambda_function_association {
+        event_type = "origin-request"
+        lambda_arn = aws_lambda_function.guest_pass[ordered_cache_behavior.key].qualified_arn
       }
     }
   }
