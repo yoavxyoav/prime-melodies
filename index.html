@@ -852,6 +852,7 @@ dialog.staged:not(.max) .eqShortcut { display: none; }
 .dlg-actions:has(> [hidden]:only-child) { display: none; }
 .setgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
 .dlg .msg { font-size: 0.85rem; color: var(--scr-amber); min-height: 1.2em; }
+.dlg-actions #exportCancel[hidden] { display: none; }
 .dlg .note-text { font-size: 0.82rem; }
 .dlg .credit { margin-top: 6px; padding-top: 10px; border-top: 1px solid var(--seam); }
 
@@ -1259,6 +1260,7 @@ body.simple .transport > .skipbtn .led { display: block; }
         <button id="undoBtn" class="hw" type="button" title="Undo the last change (⌘Z / Ctrl+Z). Redo: ⇧⌘Z / Ctrl+Shift+Z" disabled>Undo</button>
         <button id="eqOpen" class="hw" data-open-eq type="button" aria-controls="eqDrawer" aria-keyshortcuts="E" title="Master equalizer and live spectrum (E)">EQ</button>
         <button id="mixOpen" class="hw" type="button" aria-keyshortcuts="M" title="Every channel's level, pan and sends, with meters (M)">Mixer</button>
+        <button id="exportOpen" class="hw" type="button">Export audio</button>
         <button id="settingsOpen" class="hw" type="button">Settings</button>
         <button id="aboutOpen" class="hw" type="button">About</button>
         <div id="viewSwitch" class="viewsw" role="group" aria-label="Look">
@@ -1651,6 +1653,20 @@ body.simple .transport > .skipbtn .led { display: block; }
         <input id="importFile" type="file" accept=".json,application/json" hidden>
       </div>
       <div id="memMsg" class="msg" role="status"></div>
+    </div>
+  </dialog>
+
+  <dialog id="exportDlg" aria-labelledby="exportTitle">
+    <div class="dlg">
+      <div class="dlg-head"><h2 id="exportTitle">Export audio</h2><button id="exportClose" class="hw" type="button">Close</button></div>
+      <p>Record the current sound from the beginning as a stereo WAV file.</p>
+      <label class="lcdfield" for="exportSeconds"><span class="mini">Duration (seconds)</span><input id="exportSeconds" type="number" min="1" max="30" value="30" step="1"></label>
+      <p id="exportLimit" class="note-text"></p>
+      <label class="lcdfield" for="exportCreator"><span class="mini">Your name for attribution</span><input id="exportCreator" type="text" maxlength="80" autocomplete="name" placeholder="Creator name"></label>
+      <label class="note-text"><input id="exportLicense" type="checkbox"> I agree to release my recording under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, allowing others to share and adapt it with attribution.</label>
+      <p class="note-text">The WAV includes your name and license in its metadata. Credit the app and any samples you use; sample credits are listed in About and the <a href="walzer/notices/THIRD_PARTY_NOTICES.txt" target="_blank" rel="noopener">sample notices</a>.</p>
+      <div id="exportMsg" class="msg" role="status" aria-live="polite"></div>
+      <div class="dlg-actions"><button id="exportCancel" class="hw" type="button" hidden>Cancel recording</button><button id="exportStart" class="hw" type="button">Record and download</button></div>
     </div>
   </dialog>
 
@@ -2416,7 +2432,7 @@ body.simple .transport > .skipbtn .led { display: block; }
       <p><b>Transpose</b> (in Transport) moves every pitched note up or down: ±1 for a semitone, Oct for twelve. Double-click the number to reset it. Drums don't move.</p>
       <p><b>Effects</b> come as two chains, <b>FX 1</b> and <b>FX 2</b>, side by side, each with all six effects and its own settings (the tabs in the Effects panel). Every channel has an FX 1 and an FX 2 knob: how much of it goes through each chain; what is left plays dry. FX 2 is silent until a channel sends to it. Each chain runs in the order drive, mod, chorus, delay, reverb, enhance. <b>Drive:</b> overdrive (warm and smooth, in the spirit of the classic green overdrive pedal), fuzz (thick and buzzy, with the scooped mids of a big fuzz box), octave fuzz (folds the wave over so the octave above rings out), tape saturation (gentle squash and warmth) or bitcrusher (the sound cut into a few coarse steps, like an old sampler). The more drive, the harder it clips; the level stays about the same. <b>Mod FX:</b> phaser (sweeping notches), ring modulator (multiplies the sound by a tone an octave above the key, for bells and metal), robot (the same at 30 Hz, the old TV-robot voice), rotary speaker (the spinning organ cabinet: lows and highs swirl separately) or auto-wah (a filter that snaps open on every step and closes over it). <b>Chorus:</b> chorus, ensemble (three voices, wider) or flanger (a sweeping jet sound); <b>speed</b> sweeps it from a quarter to four times its usual rate. <b>Delay:</b> slapback (one quick echo), echo, ping-pong (echoes bounce left and right) or tape (echoes get darker and wobble). Its <b>Time</b> is a number of steps, so it follows the tempo (1½ steps, a dotted feel, unless you change it), or a fixed number of milliseconds that ignores the tempo; slapback is always 90 ms. <b>Reverb:</b> room, plate, hall or space, from shortest to longest; <b>pre-delay</b> waits up to 250 ms before the reverb starts, so the note stays clear in front of it. <b>Enhance:</b> exciter (adds new harmonics to the highs, for sparkle), bass warmth (adds harmonics above the bass, so it is heard even on small speakers), stereo widener (spreads the mids and highs; the bass stays in the middle) or glue (a gentle bus compressor that pulls the notes together). Amount sets how much of each you hear; 0 turns it off.</p>
       <h3>Sounds, patterns and patches</h3>
-      <p>A <b>sound</b> is how it sounds: oscillator, envelopes, filter, modulators and effects. A <b>pattern</b> is the maths: source (and your formula), start, scale, mapping, arpeggio, octaves, notes at once, tempo and transpose. A <b>patch</b> is the whole board, sound and pattern together (and volume). Mix any sound with any pattern. Pick from a list or step with ◀ ▶; + saves what you have now under a name, and ✕ deletes one of yours (click it twice). <b>Randomize</b>, next to Patch, changes the modules checked under its arrow. Only Math Sequencer is checked at first. All and None change the selection. Random f(n) invents a formula. <b>Undo</b> (or ⌘Z / Ctrl+Z) steps back through your changes, a knob drag counting as one. <b>Skip beat</b> (in Transport) drops steps by chance, by a repeating random rhythm, or every Xth and Yth step, either leaving a gap or cutting them out. <b>Settings</b> picks the audio output, syncs with Ableton Live over MIDI clock, and exports or imports your saved sounds, patterns and patches as a file. <b>Share</b> makes a link that carries the whole board, so whoever opens it hears exactly what you hear. Change a knob after loading and the name shows "edited". Saved items live in this browser only.</p>
+      <p>A <b>sound</b> is how it sounds: oscillator, envelopes, filter, modulators and effects. A <b>pattern</b> is the maths: source (and your formula), start, scale, mapping, arpeggio, octaves, notes at once, tempo and transpose. A <b>patch</b> is the whole board, sound and pattern together (and volume). Mix any sound with any pattern. Pick from a list or step with ◀ ▶; + saves what you have now under a name, and ✕ deletes one of yours (click it twice). <b>Randomize</b>, next to Patch, changes the modules checked under its arrow. Only Math Sequencer is checked at first. All and None change the selection. Random f(n) invents a formula. <b>Undo</b> (or ⌘Z / Ctrl+Z) steps back through your changes, a knob drag counting as one. <b>Skip beat</b> (in Transport) drops steps by chance, by a repeating random rhythm, or every Xth and Yth step, either leaving a gap or cutting them out. <b>Settings</b> picks the audio output, syncs with Ableton Live over MIDI clock, and exports or imports your saved sounds, patterns and patches as a file. <b>Export audio</b> records a WAV from the start, with your name and CC BY 4.0 license. Public and guest recordings are limited to 30 seconds. <b>Share</b> makes a link that carries the whole board, so whoever opens it hears exactly what you hear. Change a knob after loading and the name shows "edited". Saved items live in this browser only.</p>
       <h3>Controls</h3>
       <p>Space always plays and pauses, except while you type a name. Drag a knob up or down (hold Shift for fine steps), scroll on it, or focus it and use the arrow keys. Double-click a knob to reset it. Click the screen-style boxes to pick from a list, or step with the arrows. Click a key on the keyboard to hear it.</p>
       <p class="credit">By <b>Yoav Vollansky</b><br><span class="note-text">Fonts: Barlow and Barlow Condensed (Jeremy Tribby), Share Tech Mono (Carrois Apostrophe), all under the SIL Open Font License.</span></p>
@@ -2439,6 +2455,10 @@ body.simple .transport > .skipbtn .led { display: block; }
 </div>
 <script>
 (() => {
+  const guestMode = location.pathname.startsWith("/guest/");
+  const localDev = location.protocol === "file:" || ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
+  // The deployed CloudFront root is Cognito-protected; public and guest copies are limited to 30 seconds.
+  const exportMaxSeconds = localDev || (!guestMode && /\.cloudfront\.net$/i.test(location.hostname)) ? 300 : 30;
   const MAX = 2000000;
   const composite = new Uint8Array(MAX + 1);
   composite[0] = composite[1] = 1;
@@ -5036,6 +5056,116 @@ body.simple .transport > .skipbtn .led { display: block; }
     morphPos = 0; morphLast = null; beatPos = 0; beatHalf = 0; beatMarks.length = 0; bassReset(); prPos = 0; prHalf = 0; prMarks.length = 0; plugPos = 0;
     history.length = 0; preview = false; lastTermShown = null; transportSteps = 0;
     play();
+  }
+
+  // The recorder taps the final, limited or un-limited output without changing what is heard.
+  let audioExport = null;
+  let exportAttempt = 0;
+  let exportModuleReady = false;
+  const exportSay = message => { $("exportMsg").textContent = message; };
+  function exportBusy(busy) {
+    $("exportStart").disabled = busy;
+    $("exportCancel").hidden = !busy;
+  }
+  function cancelAudioExport(message = "Recording cancelled.") {
+    exportAttempt++;
+    const job = audioExport;
+    if (!job) { exportBusy(false); exportSay(message); return; }
+    audioExport = null;
+    clearTimeout(job.watchdog);
+    job.limOn.disconnect(job.mix);
+    job.limOff.disconnect(job.mix);
+    job.node.port.onmessage = null;
+    job.node.disconnect();
+    job.mix.disconnect();
+    job.silent.disconnect();
+    stop();
+    exportBusy(false);
+    exportSay(message);
+  }
+  function audioExportWav(chunks, frames, sampleRate, creator) {
+    const bytes = frames * 4;
+    const encoder = new TextEncoder();
+    const fields = [
+      ["IART", creator],
+      ["ICOP", `CC BY 4.0 — ${creator} — https://creativecommons.org/licenses/by/4.0/`],
+      ["ICMT", `Created with Prime Melodies by Yoav Vollansky. Recording by ${creator}, licensed CC BY 4.0. See app sample notices for third-party credits.`],
+    ];
+    const info = fields.map(([id, value]) => [id, encoder.encode(value + "\0")]);
+    const listBytes = 4 + info.reduce((n, [, value]) => n + 8 + value.length + (value.length % 2), 0);
+    const header = new ArrayBuffer(44), view = new DataView(header);
+    const four = (v, at, value) => { for (let i = 0; i < 4; i++) v.setUint8(at + i, value.charCodeAt(i)); };
+    four(view, 0, "RIFF"); view.setUint32(4, 36 + bytes + 8 + listBytes, true); four(view, 8, "WAVE");
+    four(view, 12, "fmt "); view.setUint32(16, 16, true); view.setUint16(20, 1, true);
+    view.setUint16(22, 2, true); view.setUint32(24, sampleRate, true); view.setUint32(28, sampleRate * 4, true);
+    view.setUint16(32, 4, true); view.setUint16(34, 16, true); four(view, 36, "data"); view.setUint32(40, bytes, true);
+    const list = new Uint8Array(8 + listBytes), lv = new DataView(list.buffer);
+    four(lv, 0, "LIST"); lv.setUint32(4, listBytes, true); four(lv, 8, "INFO");
+    let at = 12;
+    for (const [id, value] of info) {
+      four(lv, at, id); lv.setUint32(at + 4, value.length, true);
+      list.set(value, at + 8); at += 8 + value.length + (value.length % 2);
+    }
+    return new Blob([header, ...chunks, list], { type: "audio/wav" });
+  }
+  async function startAudioExport() {
+    if (audioExport) return;
+    const seconds = Number($("exportSeconds").value);
+    const creator = $("exportCreator").value.trim().replace(/\s+/g, " ");
+    if (!Number.isInteger(seconds) || seconds < 1 || seconds > exportMaxSeconds) { exportSay(`Choose 1–${exportMaxSeconds} seconds.`); return; }
+    if (!creator) { exportSay("Enter your name for attribution."); $("exportCreator").focus(); return; }
+    if (!$("exportLicense").checked) { exportSay("Agree to CC BY 4.0 before exporting."); $("exportLicense").focus(); return; }
+    if (sync.mode === "follow") { exportSay("Turn off Follow Live sync in Settings before exporting."); return; }
+    if (!sync.local) { exportSay("Turn on Sound here in Settings before exporting."); return; }
+    exportBusy(true);
+    exportSay("Preparing recording…");
+    const attempt = ++exportAttempt;
+    try {
+      ensureAudio();
+      await ctx.resume();
+      if (attempt !== exportAttempt) return;
+      if (!exportModuleReady) {
+        await ctx.audioWorklet.addModule(new URL("./export-recorder.js", document.baseURI));
+        exportModuleReady = true;
+      }
+      if (attempt !== exportAttempt || !$("exportDlg").open) { exportBusy(false); return; }
+      const mix = ctx.createGain(), silent = ctx.createGain();
+      silent.gain.value = 0;
+      const node = new AudioWorkletNode(ctx, "prime-export-recorder", { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [2], processorOptions: { seconds } });
+      limOn.connect(mix); limOff.connect(mix); mix.connect(node).connect(silent).connect(ctx.destination);
+      const job = { mix, silent, node, limOn, limOff, chunks: [], frames: 0, watchdog: null };
+      audioExport = job;
+      node.port.onmessage = ({ data }) => {
+        if (audioExport !== job) return;
+        if (data.type === "chunk") { job.chunks.push(data.data); job.frames += data.data.byteLength / 4; return; }
+        if (data.type !== "done") return;
+        const blob = audioExportWav(job.chunks, job.frames, ctx.sampleRate, creator);
+        cancelAudioExport(`Exported ${(job.frames / ctx.sampleRate).toFixed(1)} seconds. Credit: ${creator} — CC BY 4.0.`);
+        const url = URL.createObjectURL(blob), link = document.createElement("a");
+        link.href = url; link.download = `prime-melodies-cc-by-4.0-${new Date().toISOString().slice(0, 10)}.wav`;
+        document.body.append(link); link.click(); link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 60_000);
+      };
+      job.watchdog = setTimeout(() => cancelAudioExport("Recording stopped because audio did not advance. Try again."), seconds * 2000 + 5000);
+      restart();
+      exportSay(`Recording ${seconds} seconds from the beginning…`);
+    } catch (error) {
+      if (attempt !== exportAttempt) return;
+      cancelAudioExport("Recording failed. Try again in a browser with AudioWorklet support.");
+      exportSay(`Could not record audio: ${error.message}`);
+    }
+  }
+  function initAudioExport() {
+    const dlg = $("exportDlg");
+    $("exportSeconds").max = String(exportMaxSeconds);
+    $("exportLimit").textContent = exportMaxSeconds > 30
+      ? "Local development and signed-in exports: up to 5 minutes."
+      : "Guest and public exports: up to 30 seconds.";
+    $("exportOpen").addEventListener("click", () => { exportSay(""); dlg.showModal(); });
+    $("exportClose").addEventListener("click", () => dlg.close());
+    $("exportCancel").addEventListener("click", () => cancelAudioExport());
+    $("exportStart").addEventListener("click", startAudioExport);
+    dlg.addEventListener("close", () => cancelAudioExport());
   }
 
   // ---------- panel controls (knobs, steppers with dropdowns, switch banks) ----------
@@ -10777,7 +10907,7 @@ body.simple .transport > .skipbtn .led { display: block; }
   $("oeisList").innerHTML = Object.values(OEIS).map(q => `<li><a href="https://oeis.org/${q.a}" target="_blank" rel="noopener">${q.a}</a> <b>${q.label}:</b> ${q.info}</li>`).join("");
   document.querySelectorAll(".transport > .skipbtn .led").forEach(led =>
     new MutationObserver(() => drawGeneratorLed(led.closest(".skipbtn"))).observe(led, { attributes: true, attributeFilter: ["class"] }));
-  initStage(); wireSettings(); wireDialogs(); initFormula(); initText(); initTranspose(); initSettings(); initSeq(); initTargets(); ["skip", "shift", "sway"].forEach(initXY); initSkip(); initShift(); initSway(); initCp(); initFilt(); initMorph(); initPad(); initBeat(); initBass(); initPr(); initPlug(); initStrudel(); initWalzer(); initMix(); initMixer(); initMasterEq(); initFxTabs(); initUndo(); initDock(); initView();
+  initStage(); wireSettings(); wireDialogs(); initFormula(); initText(); initTranspose(); initSettings(); initAudioExport(); initSeq(); initTargets(); ["skip", "shift", "sway"].forEach(initXY); initSkip(); initShift(); initSway(); initCp(); initFilt(); initMorph(); initPad(); initBeat(); initBass(); initPr(); initPlug(); initStrudel(); initWalzer(); initMix(); initMixer(); initMasterEq(); initFxTabs(); initUndo(); initDock(); initView();
   initMemory();
   buildKeyboard();
   updateHint();
