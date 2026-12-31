@@ -669,6 +669,57 @@ dialog::backdrop { background: rgba(5, 6, 8, 0.6); }
 .vhelpbox .note-text { margin: 0; font-size: 0.8rem; }
 .stage > dialog.staged .dlg { position: relative; }
 /* each view's own arrangement */
+#euclidDrawer .vmainc { align-items: center; justify-content: flex-start; padding: 10px; background: var(--scr-bg); }
+#euclidWheels { width: 100%; min-height: 0; display: grid; gap: 8px; align-content: start; overflow: auto; grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr)); }
+.eu-circle { --eu-ink: #ffbe66; min-width: 0; padding: 6px; border: 1px solid #344047; border-radius: 9px; background: #11191e; }
+.eu-circle[data-slot="1"], .eu-circle[data-slot="5"] { --eu-ink: #89dacf; }
+.eu-circle[data-slot="2"], .eu-circle[data-slot="6"] { --eu-ink: #c2a5ff; }
+.eu-circle[data-slot="3"], .eu-circle[data-slot="7"] { --eu-ink: #ffa68f; }
+.eu-circle.selected { border-color: var(--eu-ink); }
+.eu-circle.muted .eu-wheel { opacity: .48; }
+.eu-cardhead { display: flex; gap: 4px; min-width: 0; }
+.eu-circle .eu-select { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: flex-start; gap: 8px; color: #e5ebed; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.eu-select::before { content: ""; width: 6px; height: 6px; flex: none; border-radius: 50%; background: var(--eu-ink); }
+.eu-circle .eu-remove { flex: none; width: 30px; padding: 0; font-size: 1.15rem; line-height: 1; color: var(--silk-dim); }
+.eu-circle .eu-remove:hover:not(:disabled), .eu-circle .eu-remove:focus-visible { color: #ff9a8c; }
+.eu-circle .eu-remove:disabled { opacity: .3; cursor: default; }
+.eu-add { width: 100%; min-width: 0; display: grid; grid-template-rows: 30px auto; padding: 6px; border: 1px dashed #53636b; border-radius: 9px; background: #11191e; color: var(--silk-dim); cursor: pointer; font: 700 .72rem var(--display); letter-spacing: .14em; }
+.eu-add-ring { display: grid; place-items: center; width: 100%; aspect-ratio: 1; border: 2px dashed #53636b; border-radius: 50%; box-sizing: border-box; color: var(--scr-cyan); font: 400 4rem var(--display); line-height: 1; }
+.eu-add:hover, .eu-add:focus-visible { border-color: var(--scr-cyan); color: var(--scr-cyan); }
+.eu-add:hover .eu-add-ring, .eu-add:focus-visible .eu-add-ring { border-color: var(--scr-cyan); }
+.eu-add[hidden] { display: none; }
+.eu-actions { display: flex; flex-wrap: wrap; gap: 5px; }
+#euclidWheels, #euclidWheels * { -webkit-user-select: none; user-select: none; -webkit-user-drag: none; -webkit-tap-highlight-color: transparent; }
+.eu-wheel { display: block; margin: 0; width: 100%; min-height: 0; aspect-ratio: 1; touch-action: none; -webkit-touch-callout: none;
+  border-radius: 50%; background: radial-gradient(circle, #162328 0%, #152026 43%, #101a20 59%, #18262c 66%, #10191e 72%, transparent 73%); }
+.eu-wheel .eu-track { fill: none; stroke: #35484f; }
+.eu-wheel .eu-rim { fill: none; stroke: #657b80; opacity: .45; }
+.eu-wheel .eu-hub { fill: #10191d; stroke: #34464a; }
+.eu-wheel .eu-zone { fill: none; stroke: transparent; cursor: grab; pointer-events: stroke; }
+.eu-wheel .eu-zone:focus { outline: none; }
+.eu-wheel .eu-zone:focus-visible { stroke: var(--eu-ink); stroke-opacity: .38; }
+@media (hover: hover) { .eu-wheel .eu-zone:hover { stroke: var(--eu-ink); stroke-opacity: .15; } }
+.eu-wheel.dragging, .eu-wheel.dragging .eu-zone { cursor: grabbing; }
+.eu-wheel.dragging .eu-zone:focus { stroke: transparent; }
+.eu-wheel .eu-div { fill: none; stroke: #91aeb0; stroke-linecap: round; }
+.eu-wheel .eu-hit { fill: none; stroke: var(--eu-ink); stroke-linecap: round; }
+.eu-wheel .eu-shape { stroke: var(--eu-ink); stroke-opacity: .8; stroke-width: 1.2; fill: var(--eu-ink); fill-opacity: .11; }
+.eu-wheel text { text-anchor: middle; pointer-events: none; font-family: var(--mono); }
+.eu-wheel .eu-ratio { fill: #ffedce; font-size: 25px; }
+.eu-wheel .eu-caption { fill: #adc4c5; font-size: 6.5px; letter-spacing: 1.2px; }
+.eu-wheel .eu-needle { stroke: #b4f7ea; stroke-width: 1.4; }
+.eu-wheel .eu-tip { fill: #d2fff4; }
+.eu-wheel .eu-wake { fill: none; stroke: #9eebdd; stroke-width: 3; stroke-linecap: round; opacity: .35; }
+.eu-wheel .eu-flash, .eu-wheel .eu-swish { color: var(--eu-ink); pointer-events: none; }
+.eu-wheel .eu-bloom { fill: none; stroke: currentColor; stroke-width: 2; }
+.eu-wheel .eu-swish path { fill: none; stroke: currentColor; stroke-linecap: round; }
+@media (prefers-reduced-motion: reduce) { .eu-wheel :is(.eu-swish, .eu-bloom, .eu-wake) { display: none; } }
+#euclidDrawer .eu-fields { display: grid; gap: 10px; }
+#euclidDrawer .eu-field { display: grid; grid-template-columns: minmax(80px, 1fr) minmax(68px, 1fr); align-items: center; gap: 8px; }
+.eu-field input, .eu-field select { min-width: 0; width: 100%; box-sizing: border-box; padding: 5px; font: inherit; }
+#euclidDrawer .eu-guide { text-align: center; font-size: .76rem; color: var(--silk-dim); margin: 0; }
+#euclidDrawer .eu-status { margin: 0; font: .75rem var(--mono); color: var(--scr-cyan); }
+@media (max-width: 760px) { #euclidWheels { grid-template-columns: repeat(auto-fit, minmax(min(100%, 128px), 1fr)); } }
 #prDrawer .vmainc > #prScroll { flex: 1 1 0; max-height: none; min-height: 120px; }
 #beatDrawer .vmainc > #beatGrid { flex: 1 1 0; min-height: 0; grid-auto-rows: minmax(0, 1fr); align-items: stretch; }
 #beatDrawer .vmainc #beatGrid .st, #beatDrawer .vmainc #beatGrid .dice { height: auto; min-height: 16px; }
@@ -1336,6 +1387,7 @@ body.simple .transport > .skipbtn .led { display: block; }
           <button id="morphOpen" class="hw skipbtn" type="button"><span class="led"></span>Sound morph</button>
           <button id="padOpen" class="hw skipbtn" type="button"><span class="led"></span>XY pad</button>
           <button id="beatOpen" class="hw skipbtn" type="button"><span class="led"></span>Drum machine</button>
+          <button id="euclidOpen" class="hw skipbtn" type="button" aria-controls="euclidDrawer"><span class="led"></span>Euclidean rhythm</button>
           <button id="prOpen" class="hw skipbtn" type="button"><span class="led"></span>Piano roll</button>
           <button id="plugOpen" class="hw skipbtn" type="button" title="Play a VIBE FM firmware on a channel of its own"><span class="led"></span>Plugin</button>
           <button id="strOpen" class="hw skipbtn" type="button" title="Live-code patterns in Strudel, in time with the sequencer"><span class="led"></span>Strudel</button>
@@ -1747,6 +1799,66 @@ body.simple .transport > .skipbtn .led { display: block; }
       <div class="cproll"><canvas id="cpRoll" aria-label="The melody and its counter line, as they play"></canvas></div>
     </div>
   </dialog>
+  <dialog id="euclidDrawer" class="drawer" aria-labelledby="euclidTitle">
+    <div class="dlg">
+      <div class="dlg-head"><h2 id="euclidTitle">Euclidean rhythm</h2><div class="dlg-actions">
+        <button id="euclidRun" class="hw" type="button">Run</button>
+        <button id="euclidStop" class="hw" type="button">Stop</button>
+        <button id="euclidRandomAll" class="hw" type="button" title="Randomize the rhythms and sounds in this module only">Randomize Euclidean</button>
+        <button id="euclidMax" class="hw" type="button" aria-pressed="false">⤢ Full screen</button>
+        <button id="euclidClose" class="hw" type="button">Close</button>
+      </div></div>
+      <div id="euclidWheels" aria-label="Drum circles">
+        <template id="euclidTemplate"><div class="eu-circle">
+          <div class="eu-cardhead"><button class="hw eu-select" type="button"></button><button class="hw eu-remove" type="button" aria-label="Remove circle" title="Remove circle">×</button></div>
+          <svg class="eu-wheel" viewBox="-160 -160 320 320" role="group" aria-label="Circular rhythm editor" aria-describedby="euclidGuide">
+        <circle class="eu-rim" r="149" stroke-width=".6"/>
+        <circle r="137" class="eu-track" stroke-width="1"/><circle r="112" class="eu-track" stroke-width="13"/>
+        <circle r="84" class="eu-track" stroke-width="1" stroke-dasharray="2 5"/>
+        <g class="eu-pattern" aria-hidden="true"></g>
+        <circle class="eu-hub" r="48"/>
+        <text class="eu-ratio" y="4"></text>
+        <text class="eu-caption" y="18">HITS / DIVISIONS</text>
+        <g class="eu-hand" aria-hidden="true"><path class="eu-wake" d="M-51.96 -134.44 A144 144 0 0 1 0 -144"/><path class="eu-needle" d="M0 -51V-144"/><circle class="eu-tip" cy="-145" r="3"/></g>
+        <g class="eu-flash" aria-hidden="true" opacity="0">
+          <circle class="eu-bloom" cy="-112" r="5"/><circle fill="currentColor" cy="-112" r="7" opacity=".42"/><circle fill="#fff5dd" cy="-112" r="3"/>
+        </g>
+        <g class="eu-swish" aria-hidden="true" opacity="0">
+          <path stroke-width="9" opacity=".16"/><path stroke-width="2.4"/><circle fill="currentColor" r="3"/>
+        </g>
+        <circle class="eu-zone" r="137" stroke-width="24" data-ring="Steps" tabindex="0" role="slider" aria-label="Divisions ring"/>
+        <circle class="eu-zone" r="112" stroke-width="23" data-ring="Hits" tabindex="0" role="slider" aria-label="Hits ring"/>
+        <circle class="eu-zone" r="84" stroke-width="30" data-ring="Rotation" tabindex="0" role="slider" aria-label="Rotation ring"/>
+          </svg>
+        </div></template>
+        <button id="euclidAdd" class="eu-add" type="button" aria-label="Add circle" title="Add circle"><span aria-hidden="true">NEW CIRCLE</span><span class="eu-add-ring" aria-hidden="true">+</span></button>
+      </div>
+      <p id="euclidGuide" class="eu-guide">Turn the outer ring for divisions, the middle ring for hits, and the inner ring for rotation.</p>
+      <h3 id="euclidEditing">Circle 1</h3>
+      <div class="eu-actions"><button id="euclidRandom" class="hw" type="button" title="Randomize this circle's rhythm and sound">Randomize selected circle</button><button id="euclidMute" class="hw" type="button" aria-pressed="false">Mute</button></div>
+      <div class="eu-fields">
+        <label class="eu-field">Divisions<input id="euEditSteps" type="number" min="1" value="8"></label>
+        <label class="eu-field">Hits<input id="euEditHits" type="number" min="0" value="3"></label>
+        <label class="eu-field">Rotation<input id="euEditRotation" type="number" min="0" value="0"></label>
+        <label class="eu-field" title="Minimum sequencer notes per revolution. Use 0 for one note per division. Dense loops extend to sound every hit.">Min. notes per turn<input id="euEditSpan" type="number" min="0" value="4"></label>
+      </div>
+      <p class="eu-status" id="euclidStatus" aria-live="polite"></p>
+      <h3>Sound</h3>
+      <label class="eu-field">Kit<select id="euEditKit"></select></label>
+      <label class="eu-field">Drum<select id="euEditVoice"></select></label>
+      <h3 id="euclidCircleMixTitle">Circle 1 mix</h3>
+      <div class="knobs"><div class="knob" data-for="euEditLevel" data-label="LEVEL"></div><div class="knob" data-for="euEditPan" data-label="PAN"></div><div class="knob" data-for="euEditSend" data-label="FX 1"></div><div class="knob" data-for="euEditFx2" data-label="FX 2"></div></div>
+      <h3>Module mix</h3>
+      <div class="knobs"><div class="knob" data-for="beatEuVol" data-label="LEVEL"></div><div class="knob" data-for="beatEuPan" data-label="PAN"></div><div class="knob" data-for="beatEuSend" data-label="FX 1"></div><div class="knob" data-for="beatEuFx2" data-label="FX 2"></div></div>
+      <p class="eu-status">Module FX sends affect every circle; circle sends add to them.</p>
+      <div hidden><select id="beatEu"><option value="off">Off</option><option value="on">On</option></select>
+        <input id="beatEuVol" type="range" min="0" max="100" value="80"><input id="beatEuPan" type="range" min="-100" max="100" value="0">
+        <input id="beatEuSend" type="range" min="0" max="100" value="0"><input id="beatEuFx2" type="range" min="0" max="100" value="0">
+        <input id="euEditLevel" type="range" min="0" max="100" value="100"><input id="euEditPan" type="range" min="-100" max="100" value="0">
+        <input id="euEditSend" type="range" min="0" max="100" value="0"><input id="euEditFx2" type="range" min="0" max="100" value="0">
+      </div>
+    </div>
+  </dialog>
   <dialog id="beatDrawer" class="drawer beatdrawer" aria-labelledby="beatTitle">
     <div class="dlg">
       <div class="dlg-head">
@@ -2142,6 +2254,13 @@ body.simple .transport > .skipbtn .led { display: block; }
           <div class="msrow mxms" data-mix="wal"><button type="button" class="hw ms" data-mute="wal" aria-pressed="false" title="Mute Walzer. Alt-click unmutes every channel">M</button><button type="button" class="hw ms" data-solo="wal" aria-pressed="false" title="Solo Walzer: hear only it. Shift-click to solo several; Alt-click clears every solo">S</button></div>
           <div class="knobs tiny mxk"><div class="knob" data-for="walFx2" data-label="FX 2"></div><div class="knob" data-for="walSend" data-label="FX 1"></div><div class="knob" data-for="walPan" data-label="PAN"></div></div>
           <div class="mxfader"><div class="fader" role="slider" tabindex="0" data-fader="walVol" aria-label="Walzer level" aria-orientation="vertical"><i class="fcap"></i></div><div class="mxmeter" aria-hidden="true"><i class="rms"></i><i class="pk"></i><b class="hold"></b></div></div>
+          <div class="mxdb"><output class="mxv" title="The fader's level">0.0 dB</output><output class="mxp" title="The loudest peak just now (dBFS). Click to clear">−∞</output></div>
+        </div>
+        <div class="mxs" data-mx="euclid" data-vol="beatEuVol">
+          <div class="mxname"><span class="led"></span><span>Euclidean rhythm</span></div>
+          <div class="msrow mxms" data-mix="euclid"><button type="button" class="hw ms" data-mute="euclid" aria-pressed="false" title="Mute Euclidean rhythm. Alt-click unmutes every channel">M</button><button type="button" class="hw ms" data-solo="euclid" aria-pressed="false" title="Solo Euclidean rhythm: hear only it. Shift-click to solo several; Alt-click clears every solo">S</button></div>
+          <div class="knobs tiny mxk"><div class="knob" data-for="beatEuFx2" data-label="FX 2"></div><div class="knob" data-for="beatEuSend" data-label="FX 1"></div><div class="knob" data-for="beatEuPan" data-label="PAN"></div></div>
+          <div class="mxfader"><div class="fader" role="slider" tabindex="0" data-fader="beatEuVol" aria-label="Euclidean rhythm level" aria-orientation="vertical"><i class="fcap"></i></div><div class="mxmeter" aria-hidden="true"><i class="rms"></i><i class="pk"></i><b class="hold"></b></div></div>
           <div class="mxdb"><output class="mxv" title="The fader's level">0.0 dB</output><output class="mxp" title="The loudest peak just now (dBFS). Click to clear">−∞</output></div>
         </div>
         <div class="mxs mxmaster" data-mx="master" data-vol="vol">
@@ -2977,6 +3096,17 @@ body.simple .transport > .skipbtn .led { display: block; }
   Object.assign(state, { beat: "off", beatPre: "rock", beatPat: beatPack(BEAT_PRESETS.rock.rows, 16), beatLen: 16, beatRes: "16", beatRate: "2", beatSwing: 0, beatVol: 80, beatSend: 30, beatFx2: 0, beatKit: "808", beatPan: 0 });
   // The master goes through a limiter (on unless switched off), so loud moments don't clip.
   Object.assign(state, { masterLim: "on", eqLow: 0, eqMid: 0, eqHigh: 0 });
+  const EU_DRUMS = ["CL", "BD", "CH", "SD", "CB", "CP", "LT", "MA"];
+  const euKey = (slot, part) => "beatEu" + (slot ? slot + 1 : "") + part;
+  const EU_DEFAULT = { Steps: 8, Hits: 3, Rotation: 0, Span: 4, Kit: "808", Voice: "CL", Muted: false, Level: 100, Pan: 0, Send: 0, Fx2: 0 };
+  function setEuCircle(slot, values) {
+    for (const part of Object.keys(EU_DEFAULT)) state[euKey(slot, part)] = values[part];
+  }
+  function getEuCircle(slot) {
+    return Object.fromEntries(Object.keys(EU_DEFAULT).map(part => [part, state[euKey(slot, part)]]));
+  }
+  EU_DRUMS.forEach((Voice, slot) => setEuCircle(slot, { ...EU_DEFAULT, Voice }));
+  Object.assign(state, { beatEu: "off", beatEuCount: 1, beatEuVol: 80, beatEuPan: 0, beatEuSend: 0, beatEuFx2: 0 });
   const DEFAULTS = Object.freeze({ ...state }); // a patch only needs the keys it changes
   const KEYS = Object.keys(state);
   state.mixVer = 1; // the board is always current; DEFAULTS keeps 0, so every save and link carries the 1
@@ -3011,6 +3141,8 @@ body.simple .transport > .skipbtn .led { display: block; }
     ["dly", "rev", "cho", "drv", "mfx", "enh"].forEach(k => { FMT[k + "Amt2"] = pct; });
     Object.assign(FMT, { revPre2: ms, choRate2: FMT.choRate, subPan: pan, noisePan: pan, subSend: pct, noiseSend: pct });
     Object.assign(FMT, { plugVol: pct, plugPan: pan, plugSend: pct, plugFx2: pct });
+    Object.assign(FMT, { beatEuVol: pct, beatEuPan: pan, beatEuSend: pct, beatEuFx2: pct });
+    Object.assign(FMT, { euEditLevel: pct, euEditPan: pan, euEditSend: pct, euEditFx2: pct });
     Object.assign(FMT, { strVol: pct, strPan: pan, strSend: pct, strFx2: pct });
     for (const band of ["eqLow", "eqMid", "eqHigh"]) FMT[band] = v => (v > 0 ? "+" : "") + v + " dB";
     Object.assign(FMT, { walVol: pct, walPan: pan, walSend: pct, walFx2: pct });
@@ -4228,7 +4360,7 @@ body.simple .transport > .skipbtn .led { display: block; }
   }
   function applyAudioState() {
     if (!ctx) return;
-    updateDrumChain(); updateGmChain(); updateBeatChain(); updateDrumFilt(); applyMasterEq();
+    euclidMix(); updateDrumChain(); updateGmChain(); updateBeatChain(); updateDrumFilt(); applyMasterEq();
     master.gain.setTargetAtTime(volGain(), ctx.currentTime, 0.02);
     FX_BUSES.forEach(b => FX_KEYS.forEach(k => buildFx(k, b)));
     [0, 1].forEach(i => { lfos[i].osc.type = lfoKey(i, "shape"); lfos[i].osc.frequency.value = lfoHz(lfoKey(i, "rate")); anchorLfo(i); routeLfo(i); });
@@ -4326,6 +4458,7 @@ body.simple .transport > .skipbtn .led { display: block; }
     });
     walMix();
     mixTaps.wal = tapOf(walBus);
+    initEuclidAudio();
     Object.assign(mixTaps, { sub: oscTaps[0], osc1: oscTaps[1], osc2: oscTaps[2], osc3: oscTaps[3], noise: oscTaps[4], gm: tapOf(gmBus), bass: tapOf(bassBus), plug: tapOf(plugBus), str: tapOf(strBus), master: tapOf(limOn, limOff) });
     if (sync.out) applyOutput();
     [0, 1].forEach(i => {
@@ -4535,7 +4668,7 @@ body.simple .transport > .skipbtn .led { display: block; }
   // entirely and 100% goes all the way through them.
   // Mute and solo: every channel passes a gate (a gain at 1 or 0) on its way to the effects and the dry path.
   // They belong to the session at the desk, not to the sound, so they are not saved with presets.
-  const CHANNELS = ["osc1", "osc2", "osc3", "sub", "noise", "drums", "beat", "bass", "gm", "plug", "str", "wal"];
+  const CHANNELS = ["osc1", "osc2", "osc3", "sub", "noise", "drums", "beat", "bass", "gm", "plug", "str", "wal", "euclid"];
   const mixMute = new Set(), mixSolo = new Set(), chanGates = {};
   const chanHeard = ch => !mixMute.has(ch) && (!mixSolo.size || mixSolo.has(ch));
   // Generator LEDs report the mixer state of the channels each active source feeds.
@@ -4557,7 +4690,7 @@ body.simple .transport > .skipbtn .led { display: block; }
       if (bassOn() && bassRolls()) ch.push("bass");
       return ch;
     }
-    const channel = { cpOpen: "osc3", beatOpen: "beat", plugOpen: "plug", strOpen: "str", walOpen: "wal" }[id];
+    const channel = { cpOpen: "osc3", beatOpen: "beat", euclidOpen: "euclid", plugOpen: "plug", strOpen: "str", walOpen: "wal" }[id];
     return channel ? [channel] : [];
   }
   function drawGeneratorLed(button) {
@@ -4927,6 +5060,7 @@ body.simple .transport > .skipbtn .led { display: block; }
       beatAt(nextTime, spb);
       if (!playStepAt(nextTime, spb)) { stop(); return; }
       bassAt(nextTime, spb); prAt(nextTime, spb); plugAt(nextTime, spb);
+      euclidAt(nextTime, spb, transportSteps);
       walAt(nextTime, transportSteps++);
       nextTime += spb;
     }
@@ -5077,7 +5211,7 @@ body.simple .transport > .skipbtn .led { display: block; }
     queue.length = 0;
     if (playing && sync.mode === "lead") sendMidi([0xFC]); // stop
     playing = false; scopeRun(false);
-    $("play").classList.remove("on"); $("playTxt").textContent = "Play"; b303Stop(); plugStop(); strHalt(); walPause();
+    $("play").classList.remove("on"); $("playTxt").textContent = "Play"; b303Stop(); plugStop(); strHalt(); walPause(); euclidHalt();
   }
   // Start over from the "Start at" value and play.
   function restart() {
@@ -5321,7 +5455,7 @@ body.simple .transport > .skipbtn .led { display: block; }
     syncFormula();
     syncText();
     if ($("skipStrip")) drawSkip();
-    drawBeat(); $("morphOpen").querySelector(".led").classList.toggle("on", morphCount() >= 2); showMorphKnobs(); drawPad(); drawBass(); drawPr();
+    drawEuclid(); drawBeat(); $("morphOpen").querySelector(".led").classList.toggle("on", morphCount() >= 2); showMorphKnobs(); drawPad(); drawBass(); drawPr();
     if ($("shiftStrip")) drawShift();
     if ($("swayStrip")) drawSway();
     if ($("cpFor")) drawCp();
@@ -5649,7 +5783,7 @@ body.simple .transport > .skipbtn .led { display: block; }
     if (walView && $("walDrawer").open && $("walWorkspace").dataset.layout !== "code") {
       walView.position(walPlayer && playing && !walNeedsCue && !walPlayer.ended() ? walPlayer.position() : null, walScore?.seconds, walSource);
     }
-    morphTick(); beatShow(); bassShow(); prShow(); midiCcTick(); cpRollDraw();
+    morphTick(); euclidShow(); beatShow(); bassShow(); prShow(); midiCcTick(); cpRollDraw();
     showMods();
     requestAnimationFrame(frame);
   }
@@ -5701,6 +5835,8 @@ body.simple .transport > .skipbtn .led { display: block; }
       // Picking a morph takes the sounds back from the XY pad (on corners it holds them): the pad goes off and the
       // sound glides into the morph. Whichever was picked last plays them.
       case "morph": morphStart(); if (state.morph !== "off" && state.pad === "corners") setCtl("pad", "off"); drawMorph(); break;
+      case "beatEu": if (state.beatEu === "off") euclidHalt(); drawEuclid(); break;
+      case "beatEuVol": case "beatEuPan": case "beatEuSend": case "beatEuFx2": euclidMix(); break;
       case "beat": drawBeat(); drawFxTabs(); break;
       case "beatPre": if (state.beatPre !== "custom") loadBeatPreset(state.beatPre); break;
       case "beatRes": beatRetime(); beatPage = 0; drawBeat(); break;
@@ -6280,6 +6416,7 @@ body.simple .transport > .skipbtn .led { display: block; }
 
   // Puts every control back in step with state, showing the sequencer being edited.
   function refreshControls() {
+    euclidLimits();
     if (freeSynth) {
       state.plugOn = state.strPlay = "off";
       if (!freePrograms.includes(state.gmInst)) state.gmInst = freePrograms[0];
@@ -6292,8 +6429,14 @@ body.simple .transport > .skipbtn .led { display: block; }
     });
     ["l1dest", "l2dest"].forEach((k, i) => { state[k] = cleanDests(state[k], i); $(k).value = state[k]; });
   }
+  function legacyEuclid(raw) {
+    if ("beatEuSpan" in raw || !["beatEu", "beatEuHits", "beatEuSteps", "beatEuRotation", "beatEuVoice"].some(key => key in raw)) return raw;
+    return { ...raw, beatEuSpan: 0, beatEuKit: raw.beatKit || "808", beatEuVol: raw.beatVol ?? 80,
+      beatEuPan: raw.beatPan ?? 0, beatEuSend: raw.beatSend ?? 30, beatEuFx2: raw.beatFx2 ?? 0 };
+  }
   function applyValues(kind, raw) {
     raw = legacyDrums(legacySkip(raw));
+    if (kind === "patch") raw = legacyEuclid(raw);
     touched();
     if (raw.source === "text" || raw.s2source === "text") unlockText(false); // a saved pattern that uses text brings the secret back
     MEM[kind].keys.forEach(k => {
@@ -6463,6 +6606,7 @@ body.simple .transport > .skipbtn .led { display: block; }
     "Sound morph": () => randomMorph(false),
     "XY pad": () => padMove(ri(0, 100), ri(0, 100)),
     "Drum machine": () => beatRandomAll(false),
+    "Euclidean rhythm": () => randomizeCircles(0, state.beatEuCount),
     "Bass": () => {
       if (state.bassEngine !== "303") return bassRandom();
       for (const k of ["bass3Cut", "bass3Res", "bass3Env", "bass3Dec", "bass3Acc"]) setCtl(k, ri(15, 85));
@@ -6889,6 +7033,7 @@ body.simple .transport > .skipbtn .led { display: block; }
   // "cols" (section cards in columns). main: the main card's blocks (or "beforeH3": everything before the first
   // section); top: blocks for the cards above; split: containers whose own sections become cards (Beat manipulation).
   const STAGE_VIEWS = [
+    { id: "euclidDrawer", op: "euclidOpen", layout: "side", main: ["#euclidWheels", "#euclidGuide"], sideW: "minmax(208px, 0.52fr)" },
     { id: "prDrawer", op: "prOpen", layout: "top", top: [[".prtabs", ".prpanel"], [".prtop", ".rollgrid", ".patctl", "#prRecMsg"]], main: ["#prScroll"] },
     { id: "beatDrawer", op: "beatOpen", layout: "side", main: [".beatpages", "#beatGrid", ".patctl"], sideW: "300px" },
     { id: "bassDrawer", op: "bassOpen", layout: "side", main: "beforeH3", sideW: "minmax(0, 0.85fr)" },
@@ -8450,6 +8595,436 @@ body.simple .transport > .skipbtn .led { display: block; }
     if (lost && state.beatPre !== "custom") { state.beatPre = "custom"; $("beatPre").value = "custom"; fire($("beatPre"), "change"); }
   }
   const beatOn = () => state.beat === "on";
+
+  // Euclidean onsets are ceil(j * divisions / hits), shifted by the rotation.
+  // Integer arithmetic keeps sparse hits exact even when a grid has trillions of divisions.
+  function floorQuotient(a, b) {
+    const q = a / b;
+    return a % b < 0n ? q - 1n : q;
+  }
+  const ceilQuotient = (a, b) => -floorQuotient(-a, b);
+  function euclidPattern(circle) {
+    const divisions = BigInt(circle.Steps), hits = BigInt(circle.Hits), rotation = BigInt(circle.Rotation);
+    // Bound the number of live drum attacks per clock tick while retaining every onset.
+    const span = Math.max(circle.Span || circle.Steps, Math.ceil(circle.Hits / 16));
+    return {
+      divisions, hits, span,
+      firstHit: step => floorQuotient((step - rotation - 1n) * hits, divisions) + 1n,
+      stepAt: ordinal => ceilQuotient(ordinal * divisions, hits) + rotation,
+    };
+  }
+  let euclidBus, euSelected = 0;
+  const euTracks = EU_DRUMS.map(() => ({ marks: [], midi: new Set(), voices: null, level: null, pan: null, module: null, modulePan: null, sends: null }));
+  const euCards = [];
+
+  function initEuclidAudio() {
+    euclidBus = ctx.createAnalyser();
+    euclidBus.fftSize = 2048;
+    euTracks.forEach(track => {
+      track.level = ctx.createGain();
+      track.pan = ctx.createStereoPanner ? ctx.createStereoPanner() : ctx.createGain();
+      track.module = ctx.createGain();
+      track.modulePan = ctx.createStereoPanner ? ctx.createStereoPanner() : ctx.createGain();
+      track.level.connect(track.pan).connect(track.module);
+      track.module.connect(euclidBus);
+      track.module.connect(chanGate("euclid", track.modulePan));
+      track.sends = [fxIn, fxIn2, dryIn].map(dest => {
+        const gain = ctx.createGain();
+        track.modulePan.connect(gain).connect(dest);
+        return gain;
+      });
+    });
+    mixTaps.euclid = euclidBus;
+    euclidMix();
+  }
+  function euclidMix() {
+    if (!euclidBus) return;
+    const t = ctx.currentTime;
+    euTracks.forEach((track, slot) => {
+      track.module.gain.setTargetAtTime(state.beatEuVol / 100, t, 0.015);
+      track.modulePan.pan?.setTargetAtTime(state.beatEuPan / 100, t, 0.015);
+      euclidCircleMix(slot);
+    });
+  }
+  function euclidCircleMix(slot) {
+    const track = euTracks[slot];
+    if (!track?.level) return;
+    const circle = getEuCircle(slot), t = ctx.currentTime;
+    track.level.gain.setTargetAtTime(circle.Level / 100, t, 0.015);
+    track.pan.pan?.setTargetAtTime(circle.Pan / 100, t, 0.015);
+    // The module sends provide a common baseline; a circle can send more to either effect.
+    const send1 = 100 - (100 - state.beatEuSend) * (100 - circle.Send) / 100;
+    const send2 = 100 - (100 - state.beatEuFx2) * (100 - circle.Fx2) / 100;
+    splitSends(send1, send2).forEach((level, i) => track.sends[i].gain.setTargetAtTime(level, t, 0.015));
+  }
+  function euclidHalt() { euTracks.forEach(haltEuCircle); }
+  function haltEuCircle(track) {
+    track.marks.length = 0;
+    for (const timer of track.midi) clearTimeout(timer);
+    track.midi.clear();
+    if (track.voices) {
+      const tail = track.voices;
+      tail.gain.setTargetAtTime(0, ctx.currentTime, 0.004);
+      setTimeout(() => tail.disconnect(), 35);
+      track.voices = null;
+    }
+  }
+  function euclidMidi(track, key, time) {
+    if (!sync.ch_drum || !midiOutPort()) return;
+    const timer = setTimeout(() => {
+      track.midi.delete(timer);
+      if (chanHeard("euclid")) midiDrum(key, time, 0.8);
+    }, Math.max(0, (time - ctx.currentTime) * 1000 - 12));
+    track.midi.add(timer);
+  }
+  function euclidAt(time, duration, note) {
+    if (state.beatEu !== "on" || !euclidBus) return;
+    for (let slot = 0; slot < state.beatEuCount; slot++) {
+      const circle = getEuCircle(slot);
+      if (!circle.Muted) scheduleEuCircle(circle, euTracks[slot], time, duration, note);
+    }
+  }
+  function scheduleEuCircle(circle, track, time, duration, note) {
+    const pattern = euclidPattern(circle), span = BigInt(pattern.span), n = pattern.divisions;
+    const beat = BigInt(note % pattern.span);
+    const start = ceilQuotient(beat * n, span), end = ceilQuotient((beat + 1n) * n, span);
+    const mark = { time, duration, beat: Number(beat), span: pattern.span, attacks: [] };
+    track.marks.push(mark);
+    if (track.marks.length > 6) track.marks.shift();
+    if (!pattern.hits) return;
+    const voice = BEAT_ROWS.find(([id]) => id === circle.Voice);
+    if (!voice) return;
+    const sound = (BEAT_KITS[circle.Kit] || BEAT_KITS["808"]).v[voice[0]] || GM[voice[2]][2];
+    if (!track.voices) { track.voices = ctx.createGain(); track.voices.connect(track.level); }
+    const previousOut = drumOut;
+    drumOut = track.voices;
+    try {
+      const last = pattern.firstHit(end);
+      for (let j = pattern.firstHit(start); j < last; j++) {
+        const step = pattern.stepAt(j);
+        const at = time + duration * Number(step * span - beat * n) / Number(n);
+        sound(at, 0.8);
+        euclidMidi(track, voice[2], at);
+        mark.attacks.push({ at, angle: 360 * Number(step) / Number(n) });
+      }
+    } finally { drumOut = previousOut; }
+  }
+  function euclidLimits() {
+    const whole = (v, min, max) => Math.max(min, Math.min(max, Math.round(+v) || 0));
+    const max = Number.MAX_SAFE_INTEGER;
+    state.beatEuCount = whole(state.beatEuCount, 1, EU_DRUMS.length);
+    euSelected = Math.min(euSelected, state.beatEuCount - 1);
+    for (let slot = 0; slot < state.beatEuCount; slot++) {
+      const circle = getEuCircle(slot);
+      circle.Steps = whole(circle.Steps, 1, max);
+      circle.Hits = whole(circle.Hits, 0, circle.Steps);
+      circle.Rotation = whole(circle.Rotation, 0, circle.Steps - 1);
+      circle.Span = whole(circle.Span, 0, max);
+      circle.Level = whole(circle.Level, 0, 100);
+      circle.Pan = whole(circle.Pan, -100, 100);
+      circle.Send = whole(circle.Send, 0, 100);
+      circle.Fx2 = whole(circle.Fx2, 0, 100);
+      if (!Object.hasOwn(BEAT_KITS, circle.Kit)) circle.Kit = EU_DEFAULT.Kit;
+      if (!BEAT_ROWS.some(([id,, key]) => key && id === circle.Voice)) circle.Voice = EU_DRUMS[slot];
+      setEuCircle(slot, circle);
+    }
+  }
+  const euclidPoint = (turn, radius) => {
+    const angle = turn * Math.PI * 2;
+    return (radius * Math.sin(angle)).toFixed(3) + "," + (-radius * Math.cos(angle)).toFixed(3);
+  };
+  function drawEuclid() {
+    euclidLimits();
+    const board = $("euclidWheels"), circle = getEuCircle(euSelected);
+    while (euCards.length < state.beatEuCount) {
+      const card = $("euclidTemplate").content.firstElementChild.cloneNode(true);
+      card.dataset.slot = euCards.length;
+      euCards.push(card);
+      board.insertBefore(card, $("euclidAdd"));
+    }
+    while (euCards.length > state.beatEuCount) euCards.pop().remove();
+    euCards.forEach((card, slot) => drawEuCircle(card, slot, getEuCircle(slot)));
+    $("euEditSteps").max = $("euEditSpan").max = Number.MAX_SAFE_INTEGER;
+    $("euEditHits").max = circle.Steps;
+    $("euEditRotation").max = circle.Steps - 1;
+    for (const part of ["Steps", "Hits", "Rotation", "Span", "Voice", "Kit"]) $("euEdit" + part).value = circle[part];
+    for (const part of ["Level", "Pan", "Send", "Fx2"]) {
+      $("euEdit" + part).value = circle[part];
+      const knob = document.querySelector('.knob[data-for="euEdit' + part + '"]');
+      knob.querySelector(".dial").setAttribute("aria-label", "Circle " + (euSelected + 1) + " " + ({ Level: "level", Pan: "pan", Send: "FX 1 send", Fx2: "FX 2 send" })[part]);
+      syncKnob(knob);
+    }
+    $("euclidEditing").textContent = "Circle " + (euSelected + 1);
+    $("euclidCircleMixTitle").textContent = "Circle " + (euSelected + 1) + " mix";
+    $("euclidAdd").hidden = state.beatEuCount >= EU_DRUMS.length;
+    $("euclidMute").setAttribute("aria-pressed", String(circle.Muted));
+    $("euclidOpen").querySelector(".led").classList.toggle("on", state.beatEu === "on");
+    drawGeneratorLeds();
+    $("euclidStop").disabled = state.beatEu !== "on";
+    $("euclidRun").classList.toggle("on", state.beatEu === "on");
+    const { span } = euclidPattern(circle);
+    const noteCount = span + (span === 1 ? " note" : " notes");
+    $("euclidStatus").textContent = span > (circle.Span || circle.Steps) ? "One turn in " + noteCount + " to sound every hit." :
+      circle.Span ? "One turn in " + noteCount + "." : "One sequencer note per division.";
+    euclidShow();
+  }
+  function drawEuCircle(card, slot, circle) {
+    const selected = slot === euSelected, select = card.querySelector(".eu-select");
+    const label = "Circle " + (slot + 1) + " · " + BEAT_ROWS.find(([id]) => id === circle.Voice)[1];
+    card.classList.toggle("selected", selected);
+    card.classList.toggle("muted", circle.Muted);
+    select.textContent = label + (circle.Muted ? " · Muted" : "");
+    select.setAttribute("aria-pressed", String(selected));
+    const remove = card.querySelector(".eu-remove");
+    remove.disabled = state.beatEuCount === 1;
+    remove.setAttribute("aria-label", "Remove circle " + (slot + 1));
+    remove.title = remove.disabled ? "Keep at least one circle" : "Remove circle " + (slot + 1);
+    card.querySelector("svg").setAttribute("aria-label", label + " rhythm editor");
+    for (const ring of card.querySelectorAll("[data-ring]")) {
+      const part = ring.dataset.ring;
+      ring.setAttribute("aria-valuenow", circle[part]);
+      ring.setAttribute("aria-valuemin", part === "Steps" ? 1 : 0);
+      ring.setAttribute("aria-valuemax", part === "Steps" ? Number.MAX_SAFE_INTEGER : circle.Steps - (part === "Rotation" ? 1 : 0));
+    }
+    // The gesture and playback overlays stay mounted while the rhythm geometry changes.
+    const shape = [circle.Steps, circle.Hits, circle.Rotation].join("/");
+    if (card.dataset.shape === shape) return;
+    card.dataset.shape = shape;
+    const p = euclidPattern(circle), n = Number(p.divisions), k = Number(p.hits);
+    // One angular bin per visible mark on dense grids. Sparse hits always keep their exact angle.
+    const bins = Math.min(n, 192), ticks = [], accents = [], polygon = [];
+    for (let i = 0; i < bins; i++) {
+      const turn = i / bins;
+      ticks.push("M" + euclidPoint(turn, 129) + "L" + euclidPoint(turn, 143));
+    }
+    if (k <= 192) {
+      for (let j = 0n; j < p.hits; j++) {
+        const turn = Number(p.stepAt(j) % p.divisions) / n;
+        polygon.push(euclidPoint(turn, 106));
+        accents.push("M" + euclidPoint(turn, 106) + "L" + euclidPoint(turn, 119));
+      }
+    } else {
+      for (let i = 0; i < bins; i++) {
+        const lo = ceilQuotient(BigInt(i) * p.divisions, BigInt(bins));
+        const hi = ceilQuotient(BigInt(i + 1) * p.divisions, BigInt(bins));
+        const count = Number(p.firstHit(hi) - p.firstHit(lo));
+        if (!count) continue;
+        const length = 5 + 8 * count / Number(hi - lo);
+        accents.push("M" + euclidPoint(i / bins, 106) + "L" + euclidPoint(i / bins, 106 + length));
+      }
+    }
+    const accentWidth = Math.min(10, 420 / Math.min(192, k || 1));
+    card.querySelector(".eu-pattern").innerHTML = '<path class="eu-div" stroke-width="' + Math.min(3, 400 / bins) + '" d="' + ticks.join("") +
+      '"/><polygon class="eu-shape" points="' + polygon.join(" ") + '"/><path class="eu-hit" stroke-width="' + accentWidth + '" d="' + accents.join("") + '"/>';
+    const ratio = k + " / " + n;
+    card.querySelector(".eu-ratio").textContent = ratio;
+    card.querySelector(".eu-ratio").style.fontSize = Math.min(25, 143 / ratio.length) + "px";
+  }
+  function euclidShow() {
+    if (!$("euclidDrawer").open) return;
+    const now = ctx?.currentTime || 0;
+    euCards.forEach((card, slot) => showEuCircle(card, euTracks[slot], now));
+  }
+  function showEuCircle(card, track, now) {
+    let current, attack;
+    if (playing && state.beatEu === "on") {
+      for (const mark of track.marks) {
+        if (mark.time > now) break;
+        current = mark;
+        for (const hit of mark.attacks) { if (hit.at > now) break; attack = hit; }
+      }
+    }
+    const progress = current ? (current.beat + Math.min(1, (now - current.time) / current.duration)) / current.span : 0;
+    card.querySelector(".eu-hand").setAttribute("transform", "rotate(" + progress * 360 + ")");
+    const flash = card.querySelector(".eu-flash");
+    const age = attack ? (now - attack.at) / 0.28 : 1;
+    const glow = Math.max(0, 1 - age);
+    flash.setAttribute("opacity", glow * glow);
+    if (glow) {
+      flash.setAttribute("transform", "rotate(" + attack.angle + ")");
+      flash.querySelector(".eu-bloom").setAttribute("r", 5 + 22 * (1 - glow * glow));
+    }
+    card.querySelector(".eu-wake").style.visibility = current ? "visible" : "hidden";
+  }
+  function randomizeCircles(first, end) {
+    const voices = BEAT_ROWS.filter(([, , key]) => key).map(([id]) => id);
+    const kits = [...$("euEditKit").options].map(option => option.value);
+    for (let slot = first; slot < end; slot++) {
+      const circle = getEuCircle(slot);
+      const steps = pick([4, 5, 6, 7, 8, 9, 11, 12, 13, 15, 16, 24]);
+      const hits = 1 + Math.floor(Math.random() * Math.ceil(steps / 2));
+      let rotation = Math.floor(Math.random() * steps);
+      if (steps === circle.Steps && hits === circle.Hits && rotation === circle.Rotation) rotation = (rotation + 1) % steps;
+      setEuCircle(slot, { ...circle, Steps: steps, Hits: hits, Rotation: rotation,
+        Span: pick([2, 4, 4, 8, 8, 16]), Kit: pick(kits), Voice: pick(voices),
+        Level: ri(65, 100), Pan: ri(-55, 55), Send: pick([0, 0, 10, 20, 35]), Fx2: pick([0, 0, 10, 20, 35]) });
+    }
+    markEdited("beatEu"); touched(); euclidMix(); drawEuclid();
+  }
+  function initEuclid() {
+    const board = $("euclidWheels"), drawer = $("euclidDrawer");
+    for (const option of $("beatKit").options) $("euEditKit").add(option.cloneNode(true));
+    BEAT_ROWS.filter(([, , key]) => key).forEach(([id, name]) => $("euEditVoice").add(new Option(name, id)));
+    function commit() {
+      markEdited("beatEu");
+      touched();
+      euclidMix();
+      drawEuclid();
+    }
+    function select(slot) {
+      if (euSelected === slot) return;
+      euSelected = slot;
+      drawEuclid();
+    }
+    for (const part of ["Steps", "Hits", "Rotation", "Span", "Kit", "Voice"]) {
+      const field = $("euEdit" + part);
+      field.addEventListener("change", () => {
+        state[euKey(euSelected, part)] = field.type === "number" ? +field.value : field.value;
+        commit();
+      });
+    }
+    for (const part of ["Level", "Pan", "Send", "Fx2"]) {
+      $("euEdit" + part).addEventListener("input", e => {
+        state[euKey(euSelected, part)] = +e.target.value;
+        markEdited("beatEu");
+        touched();
+        euclidCircleMix(euSelected);
+      });
+    }
+    const rollCircles = (first, end) => {
+      finishUndoBurst(); randomizeCircles(first, end); finishUndoBurst();
+    };
+    $("euclidRandom").addEventListener("click", () => rollCircles(euSelected, euSelected + 1));
+    $("euclidRandomAll").addEventListener("click", () => rollCircles(0, state.beatEuCount));
+    $("euclidAdd").addEventListener("click", () => {
+      const slot = state.beatEuCount;
+      if (slot >= EU_DRUMS.length) return;
+      const used = new Set(euCards.map((_, i) => state[euKey(i, "Voice")]));
+      setEuCircle(slot, { ...EU_DEFAULT, Kit: state[euKey(euSelected, "Kit")], Voice: EU_DRUMS.find(id => !used.has(id)) || EU_DRUMS[slot] });
+      euSelected = slot;
+      state.beatEuCount++;
+      commit();
+    });
+    $("euclidMute").addEventListener("click", () => {
+      const key = euKey(euSelected, "Muted");
+      state[key] = !state[key];
+      if (state[key]) haltEuCircle(euTracks[euSelected]);
+      commit();
+    });
+    function removeCircle(slot) {
+      if (state.beatEuCount === 1) return;
+      const [removed] = euTracks.splice(slot, 1);
+      haltEuCircle(removed);
+      euTracks.push(removed);
+      for (let i = slot; i < state.beatEuCount - 1; i++) setEuCircle(i, getEuCircle(i + 1));
+      const last = --state.beatEuCount;
+      setEuCircle(last, { ...EU_DEFAULT, Voice: EU_DRUMS[last] });
+      euSelected = euSelected === slot ? Math.min(slot, last - 1) : euSelected > slot ? euSelected - 1 : euSelected;
+      commit();
+    }
+    board.addEventListener("click", e => {
+      const remove = e.target.closest(".eu-remove");
+      if (remove) { removeCircle(+remove.closest(".eu-circle").dataset.slot); return; }
+      const card = e.target.closest(".eu-circle");
+      if (card) select(+card.dataset.slot);
+    });
+    board.addEventListener("focusin", e => {
+      if (e.target.closest(".eu-remove")) return;
+      const card = e.target.closest(".eu-circle");
+      if (card) select(+card.dataset.slot);
+    });
+    $("euclidOpen").addEventListener("click", () => { drawer.showModal(); drawEuclid(); });
+    $("euclidClose").addEventListener("click", () => drawer.close());
+    $("euclidMax").addEventListener("click", () => drawerFull(drawer, $("euclidMax"), !drawer.classList.contains("max")));
+    drawer.addEventListener("close", () => { if (drawer.classList.contains("max")) drawerFull(drawer, $("euclidMax"), false); });
+    $("euclidRun").addEventListener("click", () => { setCtl("beatEu", "on"); if (!playing) play(); });
+    $("euclidStop").addEventListener("click", () => setCtl("beatEu", "off"));
+
+    function dial(part, value) {
+      const field = $("euEdit" + part);
+      const bounded = Math.max(+field.min, Math.min(+field.max, value));
+      if (bounded === state[euKey(euSelected, part)]) return;
+      field.value = bounded;
+      fire(field, "change");
+    }
+    function angle(wheel, event) {
+      const r = wheel.getBoundingClientRect();
+      return Math.atan2(event.clientX - r.left - r.width / 2, r.top + r.height / 2 - event.clientY);
+    }
+    const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+    let drag = null;
+    function showSwish(next, delta, time) {
+      if (reducedMotion.matches) return;
+      const elapsed = Math.max(8, time - drag.lastTime);
+      // Ease the angular velocity so the tail follows a hand through either direction and across twelve o'clock.
+      const blend = 1 - Math.exp(-elapsed / 40);
+      drag.velocity += (delta / elapsed - drag.velocity) * blend;
+      const sweep = Math.max(-1.45, Math.min(1.45, drag.velocity * 95));
+      const radius = drag.radius, start = euclidPoint((next - sweep) / (2 * Math.PI), radius);
+      const end = euclidPoint(next / (2 * Math.PI), radius);
+      const path = "M" + start + " A" + radius + " " + radius + " 0 0 " + (sweep >= 0 ? 1 : 0) + " " + end;
+      for (const stroke of drag.swish.querySelectorAll("path")) stroke.setAttribute("d", path);
+      drag.swish.querySelector("circle").setAttribute("transform", "translate(" + end + ")");
+      // Restart one fade on the existing overlay, including when the hand comes to rest before release.
+      drag.fade.currentTime = 0;
+      drag.fade.play();
+    }
+    function endDrag(event) {
+      if (!drag || (event.pointerId != null && event.pointerId !== drag.id)) return;
+      const { ring, wheel, id } = drag;
+      drag = null;
+      wheel.classList.remove("dragging");
+      if (ring.hasPointerCapture(id)) ring.releasePointerCapture(id);
+    }
+    board.addEventListener("dragstart", event => event.preventDefault());
+    board.addEventListener("selectstart", event => event.preventDefault());
+    board.addEventListener("pointerdown", event => {
+      const ring = event.target.closest("[data-ring]");
+      if (!ring || drag || event.button !== 0 || !event.isPrimary) return;
+      event.preventDefault();
+      const wheel = ring.closest("svg"), part = ring.dataset.ring;
+      select(+wheel.closest(".eu-circle").dataset.slot);
+      const swish = wheel.querySelector(".eu-swish");
+      for (const animation of swish.getAnimations()) animation.cancel();
+      const fade = swish.animate([{ opacity: .95 }, { opacity: 0 }], { duration: 240, easing: "ease-out" });
+      fade.cancel();
+      drag = { part, wheel, ring, swish, fade, id: event.pointerId, last: angle(wheel, event), lastTime: event.timeStamp,
+        velocity: 0, radius: Number(ring.getAttribute("r")), distance: 0, initial: state[euKey(euSelected, part)] };
+      ring.setPointerCapture(event.pointerId);
+      ring.focus({ preventScroll: true });
+      wheel.classList.add("dragging");
+    });
+    board.addEventListener("pointermove", event => {
+      if (!drag || drag.id !== event.pointerId) return;
+      const next = angle(drag.wheel, event), change = next - drag.last;
+      const delta = Math.atan2(Math.sin(change), Math.cos(change));
+      showSwish(next, delta, event.timeStamp);
+      drag.distance += delta;
+      drag.lastTime = event.timeStamp;
+      drag.last = next;
+      const perTurn = drag.part === "Rotation" ? state[euKey(euSelected, "Steps")] : 32;
+      const offset = Math.round(drag.distance / (Math.PI * 2) * perTurn);
+      let value = drag.initial + offset;
+      if (drag.part === "Rotation") value = Number((BigInt(drag.initial) + BigInt(offset)) % BigInt(perTurn));
+      if (value < 0 && drag.part === "Rotation") value += perTurn;
+      dial(drag.part, value);
+    });
+    for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) board.addEventListener(type, endDrag);
+    window.addEventListener("blur", endDrag);
+    drawer.addEventListener("close", endDrag);
+    board.addEventListener("keydown", event => {
+      const part = event.target.dataset.ring;
+      if (!part) return;
+      const field = $("euEdit" + part);
+      const delta = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 };
+      if (event.key in delta) dial(part, +field.value + delta[event.key] * (event.shiftKey ? 10 : 1));
+      else if (event.key === "Home") dial(part, +field.min);
+      else if (event.key === "End") dial(part, +field.max);
+      else return;
+      event.preventDefault();
+    });
+    drawEuclid();
+  }
 
   // Kits: each row's sound, made here from oscillators and noise (no samples). The names say what each one is modelled
   // on; the machines' names are their makers' trademarks (see About). A kit missing a row falls back to the GM drum.
@@ -10895,6 +11470,7 @@ body.simple .transport > .skipbtn .led { display: block; }
     if (ch === "plug") return plugLive();
     if (ch === "str") return strOn;
     if (ch === "wal") return !!walPlayer;
+    if (ch === "euclid") return state.beatEu === "on";
     const led = document.querySelector(`.strip[data-strip="${ch}"] .chhead .led`);
     return !!led && led.classList.contains("on");
   }
@@ -11047,7 +11623,7 @@ body.simple .transport > .skipbtn .led { display: block; }
   $("oeisList").innerHTML = Object.values(OEIS).map(q => `<li><a href="https://oeis.org/${q.a}" target="_blank" rel="noopener">${q.a}</a> <b>${q.label}:</b> ${q.info}</li>`).join("");
   document.querySelectorAll(".transport > .skipbtn .led").forEach(led =>
     new MutationObserver(() => drawGeneratorLed(led.closest(".skipbtn"))).observe(led, { attributes: true, attributeFilter: ["class"] }));
-  initStage(); wireSettings(); wireDialogs(); initFormula(); initText(); initTranspose(); initSettings(); initAudioExport(); initSeq(); initTargets(); ["skip", "shift", "sway"].forEach(initXY); initSkip(); initShift(); initSway(); initCp(); initFilt(); initMorph(); initPad(); initBeat(); initBass(); initPr(); initPlug(); initStrudel(); initWalzer(); initMix(); initMixer(); initMasterEq(); initFxTabs(); initUndo(); initDock(); initView();
+  initStage(); wireSettings(); wireDialogs(); initFormula(); initText(); initTranspose(); initSettings(); initAudioExport(); initSeq(); initTargets(); ["skip", "shift", "sway"].forEach(initXY); initSkip(); initShift(); initSway(); initCp(); initFilt(); initMorph(); initPad(); initEuclid(); initBeat(); initBass(); initPr(); initPlug(); initStrudel(); initWalzer(); initMix(); initMixer(); initMasterEq(); initFxTabs(); initUndo(); initDock(); initView();
   initMemory();
   initFreeAccess();
   buildKeyboard();
@@ -11063,6 +11639,8 @@ body.simple .transport > .skipbtn .led { display: block; }
   }
   readSharedLink().then(() => { if (resumeModule && !freeSynth) $(resumeModule).click(); });
   window.addEventListener("hashchange", readSharedLink);
-  if (!freeSynth && new URLSearchParams(location.search).get("view") === "walzer") $("walOpen").click();
+  const initialView = new URLSearchParams(location.search).get("view");
+  if (!freeSynth && initialView === "walzer") $("walOpen").click();
+  if (initialView === "euclid") $("euclidOpen").click();
 })();
 </script>
