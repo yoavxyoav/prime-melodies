@@ -1248,6 +1248,25 @@ body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180de
 body.simple .transport > .skipbtn .led { display: block; }
 </style>
 
+<style>
+  .studio-only { filter: grayscale(1); opacity: .65; }
+  .studio-only:is(button, label)::after { content: " · Sign in"; font-size: .8em; }
+  .studio-only.generator-power::after { content: none; }
+  .studio-locked-panel { position: relative; }
+  .studio-locked-panel > [inert] { filter: grayscale(1); opacity: .55; }
+  .studio-locked-panel > .studio-unlock { position: absolute; inset: 0; width: 100%; border: 0; background: transparent; cursor: pointer; display: grid; align-items: end; justify-items: center; padding: 3px; }
+  .studio-unlock span { background: var(--panel); color: var(--silk); font: 600 .7rem var(--body); padding: 2px 5px; border-radius: 3px; }
+  .studio-option { color: GrayText; }
+  .program-unlock { font-size: .72rem; }
+  #freeSignIn[hidden] { display: none; }
+</style>
+<dialog id="freeAccess" aria-labelledby="freeFeature">
+  <div class="dlg">
+    <h3 id="freeFeature">Full studio</h3>
+    <p>Sign in to use this module with your current patch.</p>
+    <div class="dlg-actions"><button class="hw" id="freeBack" type="button" autofocus>Keep playing</button><button class="hw" id="freeContinue" type="button">Sign in</button></div>
+  </div>
+</dialog>
 <main class="room">
   <div class="synth">
     <div class="cheek" aria-hidden="true"></div>
@@ -1255,6 +1274,7 @@ body.simple .transport > .skipbtn .led { display: block; }
       <header class="brand">
         <h1 class="logo">Prime <span>Melodies</span></h1>
         <div class="model">Π-1 · number sequence synthesizer</div>
+        <button id="freeSignIn" class="hw" type="button" hidden>Sign in for all features</button>
         <span class="grow"></span>
         <div class="power"><span class="led on"></span>POWER</div>
         <button id="undoBtn" class="hw" type="button" title="Undo the last change (⌘Z / Ctrl+Z). Redo: ⇧⌘Z / Ctrl+Shift+Z" disabled>Undo</button>
@@ -2453,13 +2473,22 @@ body.simple .transport > .skipbtn .led { display: block; }
   </div>
   <div id="rndOptions"></div>
 </div>
-<script src="./try/wav-encoder.js"></script>
+<script src="./wav-encoder.js"></script>
 <script>
 (() => {
+  const freeSynth = document.querySelector("base[data-free-synth]") !== null;
+  const freePrograms = ["acoustic_grand_piano", "electric_piano_1", "synth_bass_1"];
+  const lockedRandomModules = { "Plugin mix": "plugOpen", Strudel: "strOpen", Walzer: "walOpen" };
+  const studioModules = { plugOpen: "Plugin", strOpen: "Strudel", walOpen: "Walzer" };
+  const storageKey = key => freeSynth ? `prime-melodies-free:${key}` : key;
+  const appStorage = {
+    getItem: key => localStorage.getItem(storageKey(key)),
+    setItem: (key, value) => localStorage.setItem(storageKey(key), value)
+  };
   const guestMode = location.pathname.startsWith("/guest/");
   const localDev = location.protocol === "file:" || ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
   // The full studio on CloudFront is Cognito-protected; public and guest copies are limited to 30 seconds.
-  const exportMaxSeconds = localDev || (!guestMode && /\.cloudfront\.net$/i.test(location.hostname)) ? 300 : 30;
+  const exportMaxSeconds = !freeSynth && (localDev || (!guestMode && /\.cloudfront\.net$/i.test(location.hostname))) ? 300 : 30;
   const MAX = 2000000;
   const composite = new Uint8Array(MAX + 1);
   composite[0] = composite[1] = 1;
@@ -4116,7 +4145,7 @@ body.simple .transport > .skipbtn .led { display: block; }
       : !b ? (ctx ? "" : "Loads when you press play") : b.state === "loading" ? `Loading ${b.done} of 88…` : "Fluid R3 · ready";
   }
   async function loadGm(name) {
-    if (!ctx || gmBank[name]) return;
+    if (!ctx || gmBank[name] || (freeSynth && !freePrograms.includes(name))) return;
     gmFailed.delete(name);
     const b = gmBank[name] = { state: "loading", done: 0, notes: new Map() };
     gmStatus();
@@ -5218,8 +5247,14 @@ body.simple .transport > .skipbtn .led { display: block; }
       const [prev, next] = st.querySelectorAll("button"), proxy = st.querySelector("select");
       const pick = i => { if (sel.disabled || i === sel.selectedIndex) return; sel.selectedIndex = i; fire(sel, "change"); };
       const n = () => sel.options.length; // the source list can grow (see unlockText)
-      prev.addEventListener("click", () => pick((sel.selectedIndex - 1 + n()) % n()));
-      next.addEventListener("click", () => pick((sel.selectedIndex + 1) % n()));
+      function step(direction) {
+        for (let offset = 1; offset <= n(); offset++) {
+          const i = (sel.selectedIndex + direction * offset + n()) % n();
+          if (!sel.options[i].disabled) { pick(i); return; }
+        }
+      }
+      prev.addEventListener("click", () => step(-1));
+      next.addEventListener("click", () => step(1));
       proxy.addEventListener("change", () => pick(proxy.selectedIndex));
       sel.addEventListener("change", () => syncStepper(st));
     });
@@ -6190,17 +6225,17 @@ body.simple .transport > .skipbtn .led { display: block; }
 
   function readMem(kind) {
     try {
-      const raw = localStorage.getItem(MEM[kind].store);
+      const raw = appStorage.getItem(MEM[kind].store);
       if (raw === null && kind === "patch") {
         // First visit since the split: earlier saved patches show up as patches (and are kept on the next save).
-        const old = JSON.parse(localStorage.getItem(OLD_STORE) || "{}") || {};
+        const old = JSON.parse(appStorage.getItem(OLD_STORE) || "{}") || {};
         return Object.fromEntries(Object.entries(old).map(([n, v]) => [n, { values: v, sound: null, pattern: null }]));
       }
       return JSON.parse(raw || "{}") || {};
     } catch { return null; }
   }
   function writeMem(kind, items) {
-    try { localStorage.setItem(MEM[kind].store, JSON.stringify(items)); return true; } catch { return false; }
+    try { appStorage.setItem(MEM[kind].store, JSON.stringify(items)); return true; } catch { return false; }
   }
   const hasOption = (sel, v) => [...sel.options].some(o => o.value === v);
 
@@ -6214,12 +6249,25 @@ body.simple .transport > .skipbtn .led { display: block; }
     m.del.disabled = !(m.loaded && m.loaded.startsWith("u:"));
     disarm(m);
   }
+  function studioPreset(kind, item) {
+    if (!freeSynth || !item) return false;
+    const settings = itemValues(kind, item);
+    return settings?.plugOn === "on" || settings?.strPlay === "on" ||
+      (settings?.gm === "on" && !freePrograms.includes(settings.gmInst || DEFAULTS.gmInst));
+  }
   function refreshMem(kind) {
     const m = MEM[kind], names = Object.keys(readMem(kind) || {}).sort((a, b) => a.localeCompare(b));
     m.sel.innerHTML = "";
     m.sel.append(new Option("", ""));
     const factory = document.createElement("optgroup"); factory.label = "Factory";
-    Object.keys(m.factory).forEach(n => factory.append(new Option(n, "f:" + n)));
+    for (const [name, item] of Object.entries(m.factory)) {
+      const option = new Option(name, "f:" + name);
+      if (studioPreset(kind, item)) {
+        option.text += " · Sign in";
+        option.classList.add("studio-option");
+      }
+      factory.append(option);
+    }
     const saved = document.createElement("optgroup"); saved.label = names.length ? "Saved" : "Saved (none yet)";
     names.forEach(n => saved.append(new Option(n, "u:" + n)));
     m.sel.append(factory, saved);
@@ -6232,6 +6280,10 @@ body.simple .transport > .skipbtn .led { display: block; }
 
   // Puts every control back in step with state, showing the sequencer being edited.
   function refreshControls() {
+    if (freeSynth) {
+      state.plugOn = state.strPlay = "off";
+      if (!freePrograms.includes(state.gmInst)) state.gmInst = freePrograms[0];
+    }
     KEYS.forEach(k => {
       const el = $(k);
       if (!el) return;
@@ -6290,6 +6342,11 @@ body.simple .transport > .skipbtn .led { display: block; }
     const m = MEM[kind];
     const item = memItem(kind, v);
     if (!item) { m.loaded = null; refreshMem(kind); return; }
+    if (studioPreset(kind, item)) {
+      showMem(kind);
+      promptStudio(v.slice(2) + " preset");
+      return;
+    }
     const osc = kind === "sound" ? soundTarget() : 0;
     if (osc === 2 && drumSound(v)) { // osc 2 has no drums
       showMem(kind);
@@ -6307,7 +6364,7 @@ body.simple .transport > .skipbtn .led { display: block; }
   }
   function stepMem(kind, dir) {
     const m = MEM[kind], noDrums = kind === "sound" && soundTarget() === 2;
-    const vals = [...m.sel.options].map(o => o.value).filter(v => v && !(noDrums && drumSound(v)));
+    const vals = [...m.sel.options].filter(o => !o.classList.contains("studio-option")).map(o => o.value).filter(v => v && !(noDrums && drumSound(v)));
     if (!vals.length) return;
     const i = vals.indexOf(m.loaded);
     loadMem(kind, vals[i < 0 ? (dir > 0 ? 0 : vals.length - 1) : (i + dir + vals.length) % vals.length]);
@@ -6317,7 +6374,7 @@ body.simple .transport > .skipbtn .led { display: block; }
   function randomPanelValues(selected) {
     const r = (a, b, step = 1) => a + step * Math.floor(Math.random() * (Math.floor((b - a) / step) + 1));
     const chance = p => Math.random() < p;
-    const opts = id => [...$(id).options].map(o => o.value);
+    const opts = id => [...$(id).options].filter(o => !o.disabled).map(o => o.value);
     const v = {};
     if (selected.has("Math Sequencer")) {
       v.source = chance(0.12) ? "custom" : pick(opts("source").filter(x => x !== "custom" && x !== "text"));
@@ -6485,13 +6542,90 @@ body.simple .transport > .skipbtn .led { display: block; }
   const canZip = (() => { try { new CompressionStream("deflate-raw"); new DecompressionStream("deflate-raw"); return true; } catch { return false; } })();
   // Cognito returns to the requested path and query. Restore the demo patch
   // from this tab after login, then remove the one-time handoff marker.
+  function promptStudio(name, module = "") {
+    const dialog = $("freeAccess");
+    dialog.dataset.module = module;
+    $("freeFeature").textContent = name;
+    if (!dialog.open) dialog.showModal();
+  }
+  function initFreeAccess() {
+    if (!freeSynth) return;
+    const dialog = $("freeAccess");
+    async function signIn(module) {
+      const target = new URL("/index.html", location.origin);
+      target.search = location.search;
+      target.searchParams.set("fromFree", "1");
+      if (module) target.searchParams.set("module", module);
+      const hash = new URL(await shareLink()).hash;
+      try { sessionStorage.setItem("prime-melodies:resume-free", hash); } catch {}
+      location.assign(target.href);
+    }
+    $("freeSignIn").hidden = false;
+    $("freeSignIn").onclick = () => signIn();
+    $("freeBack").onclick = () => dialog.close();
+    $("freeContinue").onclick = () => signIn(dialog.dataset.module);
+    function lockButton(button, name, module) {
+      button.classList.add("studio-only");
+      button.title = "Sign in to use " + name;
+      button.setAttribute("aria-haspopup", "dialog");
+      button.addEventListener("click", event => {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        promptStudio(name, module);
+      }, true);
+    }
+    function lockPanel(panel, name, module) {
+      panel.classList.add("studio-locked-panel");
+      for (const child of panel.children) child.inert = true;
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "studio-unlock";
+      button.innerHTML = "<span>Sign in</span>";
+      button.setAttribute("aria-label", "Sign in to use " + name);
+      button.setAttribute("aria-haspopup", "dialog");
+      button.onclick = () => promptStudio(name, module);
+      panel.append(button);
+    }
+    for (const [id, name] of Object.entries(studioModules)) {
+      const channel = id.replace("Open", "");
+      for (const button of [$(id), $(channel + "Power")].filter(Boolean)) lockButton(button, name, id);
+      const strip = document.querySelector(`[data-mx="${channel}"]`);
+      if (strip) lockPanel(strip, name + " mixer channel", id);
+    }
+    document.querySelectorAll("[data-wam-bus]").forEach(panel => lockPanel(panel, "WAM effects"));
+    document.querySelectorAll('[data-prtab="Plug"]').forEach(button => lockButton(button, "Plugin piano roll", "plugOpen"));
+    for (const select of [$("gmInst"), document.querySelector('.stepper[data-for="gmInst"] select')]) {
+      for (const [index, option] of [...select.options].entries()) {
+        if (freePrograms.includes($("gmInst").options[index].value)) continue;
+        option.disabled = true;
+        option.classList.add("studio-option");
+        option.textContent += " · Sign in";
+      }
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "hw program-unlock";
+      button.textContent = "Sign in for all programs";
+      button.onclick = () => promptStudio("General MIDI programs");
+      (select.closest(".stepper") || select.closest("label")).after(button);
+    }
+    const exportLink = document.createElement("button");
+    exportLink.type = "button";
+    exportLink.className = "hw studio-only";
+    exportLink.textContent = "5-minute WAV export";
+    exportLink.onclick = () => promptStudio("5-minute WAV export");
+    $("exportLimit").after(exportLink);
+  }
   const entryUrl = new URL(location.href);
+  let resumeModule;
   if (entryUrl.pathname === "/index.html" && entryUrl.searchParams.has("fromFree")) {
     try {
       const saved = sessionStorage.getItem("prime-melodies:resume-free");
       if (!entryUrl.hash && saved && /^#(?:z|p=?)[A-Za-z0-9_-]+$/.test(saved)) entryUrl.hash = saved;
       sessionStorage.removeItem("prime-melodies:resume-free");
     } catch { /* Storage can be disabled. The studio still opens. */ }
+    const module = entryUrl.searchParams.get("module");
+    if (Object.hasOwn(studioModules, module)) resumeModule = module;
+    entryUrl.searchParams.delete("module");
     entryUrl.searchParams.delete("fromFree");
     window.history.replaceState(null, "", entryUrl);
   }
@@ -6505,7 +6639,7 @@ body.simple .transport > .skipbtn .led { display: block; }
       diff[k] = v;
     });
     const bytes = new TextEncoder().encode(JSON.stringify(diff));
-    const base = /\.github\.io$/.test(location.hostname) ? location.origin + location.pathname : SHARE_BASE;
+    const base = freeSynth ? location.origin + "/try/" : /\.github\.io$/.test(location.hostname) ? location.origin + location.pathname : SHARE_BASE;
     if (canZip) {
       try { return `${base}#z${toB64url(await pipeBytes(bytes, new CompressionStream("deflate-raw")))}`; } catch { /* fall back to the plain link */ }
     }
@@ -6609,15 +6743,26 @@ body.simple .transport > .skipbtn .led { display: block; }
   function initRandomize(main) {
     const menu = $("rndMenu"), options = $("rndOptions"), actions = [main, $("dRnd")];
     const names = ["Math Sequencer", ...Object.keys(randomModules), ...randomPanels.slice(1)];
+    const locked = name => freeSynth && Object.hasOwn(lockedRandomModules, name);
     const pref = "primeMelodies.randomModules";
     let selected = new Set(["Math Sequencer"]), anchor, busy = false;
     try {
-      const saved = JSON.parse(localStorage.getItem(pref));
-      if (Array.isArray(saved)) selected = new Set(names.filter(name => saved.includes(name)));
+      const saved = JSON.parse(appStorage.getItem(pref));
+      if (Array.isArray(saved)) selected = new Set(names.filter(name => !locked(name) && saved.includes(name)));
     } catch { /* use the default when storage is unavailable */ }
     options.innerHTML = names.map(name =>
       `<label class="tgtrow"><input type="checkbox" value="${name}">${name}</label>`).join("");
     const boxes = [...options.querySelectorAll("input")];
+    for (const box of boxes.filter(box => locked(box.value))) {
+      const label = box.closest("label");
+      label.classList.add("studio-only");
+      label.title = "Sign in to randomize " + box.value;
+      box.setAttribute("aria-disabled", "true");
+      label.addEventListener("click", event => {
+        event.preventDefault();
+        promptStudio(box.value, lockedRandomModules[box.value]);
+      });
+    }
     function sync() {
       for (const box of boxes) box.checked = selected.has(box.value);
       for (const button of actions) {
@@ -6626,15 +6771,15 @@ body.simple .transport > .skipbtn .led { display: block; }
       }
     }
     function saveSelection() {
-      selected = new Set(boxes.filter(box => box.checked).map(box => box.value));
-      try { localStorage.setItem(pref, JSON.stringify([...selected])); } catch { /* session only */ }
+      selected = new Set(boxes.filter(box => !locked(box.value) && box.checked).map(box => box.value));
+      try { appStorage.setItem(pref, JSON.stringify([...selected])); } catch { /* session only */ }
       sync();
     }
     options.addEventListener("change", saveSelection);
     menu.addEventListener("click", event => {
       const button = event.target.closest("[data-select]");
       if (!button) return;
-      for (const box of boxes) box.checked = button.dataset.select === "all";
+      for (const box of boxes) box.checked = !locked(box.value) && button.dataset.select === "all";
       saveSelection();
     });
 
@@ -9372,7 +9517,7 @@ body.simple .transport > .skipbtn .led { display: block; }
   // (1-16, 0 = not sent) for each part, cc1/cc2 the CC number each mod sends (-1 = none).
   const sync = { mode: "off", port: "", spb: 2, out: "", noteOut: "", local: true, ch_mel: 1, ch_seq2: 2, ch_cp: 3, ch_drum: 10, cc1: -1, cc2: -1 };
   let midi = null, clockIn = null, ticks = 0, lastTick = 0, tickMs = 0;
-  try { Object.assign(sync, JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}")); } catch { /* storage blocked: defaults */ }
+  try { Object.assign(sync, JSON.parse(appStorage.getItem(SETTINGS_KEY) || "{}")); } catch { /* storage blocked: defaults */ }
   if (!["off", "follow", "lead"].includes(sync.mode)) sync.mode = "off";
   if (![1, 2, 3, 4, 6].includes(sync.spb)) sync.spb = 2;
   ["ch_mel", "ch_seq2", "ch_cp", "ch_drum"].forEach((k, i) => { if (!Number.isInteger(sync[k]) || sync[k] < 0 || sync[k] > 16) sync[k] = [1, 2, 3, 10][i]; });
@@ -9380,7 +9525,7 @@ body.simple .transport > .skipbtn .led { display: block; }
   if (typeof sync.noteOut !== "string") sync.noteOut = "";
   if (typeof sync.noteIn !== "string") sync.noteIn = "";
   sync.local = sync.local !== false;
-  const saveSettings = () => { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(sync)); } catch { /* not remembered */ } };
+  const saveSettings = () => { try { appStorage.setItem(SETTINGS_KEY, JSON.stringify(sync)); } catch { /* not remembered */ } };
   const syncSay = msg => { $("syncMsg").textContent = msg; };
   const outSay = msg => { $("outMsg").textContent = msg; };
 
@@ -9934,8 +10079,8 @@ body.simple .transport > .skipbtn .led { display: block; }
   // The list lives in localStorage: each one's name and where it came from (its GitHub repo, branch and path).
   // From GitHub it is fetched (or built) again, so it is that branch's latest; a file's bytes stay in IndexedDB.
   const RECENT_KEY = "primeMelodies.plugRecent", RECENT_MAX = 20;
-  const recentRead = () => { try { const a = JSON.parse(localStorage.getItem(RECENT_KEY) || "[]"); return Array.isArray(a) ? a.filter(r => r && r.name) : []; } catch { return []; } };
-  const recentWrite = a => { try { localStorage.setItem(RECENT_KEY, JSON.stringify(a)); } catch { /* storage blocked: no list */ } };
+  const recentRead = () => { try { const a = JSON.parse(appStorage.getItem(RECENT_KEY) || "[]"); return Array.isArray(a) ? a.filter(r => r && r.name) : []; } catch { return []; } };
+  const recentWrite = a => { try { appStorage.setItem(RECENT_KEY, JSON.stringify(a)); } catch { /* storage blocked: no list */ } };
   const recentKey = r => (r.gh ? `${r.gh.o}/${r.gh.r}@${r.gh.ref}:${r.c.path}` : r.cat ? `cat:${r.cat}` : `file:${r.name}`);
   const recentForget = r => { if (r.file) plugIdb("fw", "lib:" + r.name, null).catch(() => { /* nothing kept */ }); };
   function recentAdd(e) {
@@ -10017,11 +10162,13 @@ body.simple .transport > .skipbtn .led { display: block; }
   }
   // With sound running and the plugin on, start the firmware kept from last time (or the one just loaded).
   async function plugBoot() {
+    if (freeSynth) return;
     if (!ctx || !plugBus || state.plugOn !== "on") { drawPlug(); return; }
     if (!plugFw) { try { plugFw = (await plugIdb("fw", "current")) || null; } catch { plugFw = null; } }
     plugStart();
   }
   async function plugStart() {
+    if (freeSynth) return;
     if (!ctx || !plugBus || !plugFw) { drawPlug(); return; }
     if (!ctx.audioWorklet || typeof AudioWorkletNode === "undefined") { plugErr = "This browser can't run plugins (it has no AudioWorklet)."; drawPlug(); return; }
     plugErr = ""; plugInfo = "Starting…"; drawPlug();
@@ -10138,6 +10285,7 @@ body.simple .transport > .skipbtn .led { display: block; }
     drawPlug();
   }
   function initPlug() {
+    if (freeSynth) return;
     const dlg = $("plugDrawer");
     $("plugOpen").addEventListener("click", () => { dlg.showModal(); if (plug) plug.port.postMessage({ type: "view", on: true }); drawPlug(); });
     $("plugClose").addEventListener("click", () => dlg.close());
@@ -10233,7 +10381,7 @@ body.simple .transport > .skipbtn .led { display: block; }
   function walSave() {
     state.walSource = $("walEditor").value;
     walView?.update(state.walSource, state.tempo);
-    try { localStorage.setItem("primeMelodies.walzer", state.walSource); } catch { /* session only */ }
+    try { appStorage.setItem("primeMelodies.walzer", state.walSource); } catch { /* session only */ }
   }
   function walStatus(message, error = false) {
     $("walStatus").textContent = message;
@@ -10301,6 +10449,7 @@ body.simple .transport > .skipbtn .led { display: block; }
     }
   }
   function walRun() {
+    if (freeSynth) return;
     if (walView?.isEmpty($("walEditor").value)) { walStatus("Add a track to play"); return; }
     if (!walRequest) walLoad($("walEditor").value, true);
   }
@@ -10378,12 +10527,12 @@ body.simple .transport > .skipbtn .led { display: block; }
     const workspace = $("walWorkspace"), divider = $("walDivider");
     for (const layout of Object.keys(walSplits)) {
       try {
-        const value = Number(localStorage.getItem("primeMelodies.walSplit." + layout));
+        const value = Number(appStorage.getItem("primeMelodies.walSplit." + layout));
         if (value >= 15 && value <= 85) walSplits[layout] = value;
       } catch { /* session only */ }
     }
     function save(layout) {
-      try { localStorage.setItem("primeMelodies.walSplit." + layout, String(walSplits[layout])); } catch { /* session only */ }
+      try { appStorage.setItem("primeMelodies.walSplit." + layout, String(walSplits[layout])); } catch { /* session only */ }
     }
     let drag;
     divider.addEventListener("pointerdown", e => {
@@ -10419,7 +10568,7 @@ body.simple .transport > .skipbtn .led { display: block; }
     $("walWorkspace").dataset.layout = layout;
     if (layout in walSplits) walSizeSplit(layout, walSplits[layout]);
     buttons.forEach(b => b.setAttribute("aria-pressed", String(b.dataset.layout === layout)));
-    try { localStorage.setItem("primeMelodies.walzerLayout", layout); } catch { /* session only */ }
+    try { appStorage.setItem("primeMelodies.walzerLayout", layout); } catch { /* session only */ }
   }
   function walRandomTrack(name) {
     if (walRequest || !walView) return;
@@ -10465,11 +10614,12 @@ body.simple .transport > .skipbtn .led { display: block; }
     $("walAdd").disabled = $("walRandomAll").disabled = !!walRequest;
   }
   function initWalzer() {
+    if (freeSynth) return;
     const dlg = $("walDrawer"), editor = $("walEditor");
-    try { editor.value = localStorage.getItem("primeMelodies.walzer") ?? editor.value; } catch { /* use starter */ }
+    try { editor.value = appStorage.getItem("primeMelodies.walzer") ?? editor.value; } catch { /* use starter */ }
     state.walSource = editor.value;
     initWalDivider();
-    try { walSetLayout(localStorage.getItem("primeMelodies.walzerLayout")); } catch { walSetLayout("tracks"); }
+    try { walSetLayout(appStorage.getItem("primeMelodies.walzerLayout")); } catch { walSetLayout("tracks"); }
     $("walLayout").addEventListener("click", e => {
       const button = e.target.closest("button[data-layout]");
       if (button) walSetLayout(button.dataset.layout);
@@ -10519,7 +10669,7 @@ body.simple .transport > .skipbtn .led { display: block; }
   const strCps = () => state.tempo / 60 / 4;
   function strSay(msg, err) { const p = $("strStat"); if (p) { p.textContent = msg; p.classList.toggle("err", !!err); } }
   const strLed = () => $("strOpen").querySelector(".led").classList.toggle("on", strOn);
-  function strSave() { if (!str) return; state.strCode = str.code; try { localStorage.setItem(STR_KEY, str.code); } catch { /* not remembered */ } }
+  function strSave() { if (!str) return; state.strCode = str.code; try { appStorage.setItem(STR_KEY, str.code); } catch { /* not remembered */ } }
   // A patch brought its own code: put it in the terminal, and play it if Strudel is playing.
   // A patch (or undo) set Strudel's code and whether it runs: follow it. A patch without code keeps the terminal's.
   function strFromState() {
@@ -10528,22 +10678,22 @@ body.simple .transport > .skipbtn .led { display: block; }
     const fresh = !!state.strCode && state.strCode !== str.code;
     if (fresh) {
       str.setCode(state.strCode);
-      try { localStorage.setItem(STR_KEY, state.strCode); } catch { /* not remembered */ }
+      try { appStorage.setItem(STR_KEY, state.strCode); } catch { /* not remembered */ }
     }
     if (want && (fresh || !strOn)) strRun(false);
     else if (!want && strOn) strOff();
   }
   // The code's text size, kept in this browser (− and + in the view's head)
   const STR_FONT_KEY = "primeMelodies.strudelFont";
-  function strFont() { let n = 14; try { n = +localStorage.getItem(STR_FONT_KEY) || 14; } catch { /* default */ } return Math.min(32, Math.max(9, n)); }
+  function strFont() { let n = 14; try { n = +appStorage.getItem(STR_FONT_KEY) || 14; } catch { /* default */ } return Math.min(32, Math.max(9, n)); }
   function strZoom(by) {
     const n = Math.min(32, Math.max(9, strFont() + by));
-    try { localStorage.setItem(STR_FONT_KEY, String(n)); } catch { /* not remembered */ }
+    try { appStorage.setItem(STR_FONT_KEY, String(n)); } catch { /* not remembered */ }
     if (str) str.setFontSize(n);
   }
   // Autocomplete and Docs (hover documentation): Strudel's own editor features, off until switched on, kept in this browser.
   const STR_ASSIST = { Complete: ["primeMelodies.strudelComplete", "isAutoCompletionEnabled"], Docs: ["primeMelodies.strudelDocs", "isTooltipEnabled"] };
-  function strAssistOn(w) { try { return localStorage.getItem(STR_ASSIST[w][0]) === "1"; } catch { return false; } }
+  function strAssistOn(w) { try { return appStorage.getItem(STR_ASSIST[w][0]) === "1"; } catch { return false; } }
   function strAssistApply() {
     Object.keys(STR_ASSIST).forEach(w => {
       const on = strAssistOn(w), b = $("str" + w);
@@ -10557,10 +10707,10 @@ body.simple .transport > .skipbtn .led { display: block; }
   const STR_EDIT_DEF = { keybindings: "codemirror", theme: "strudelTheme", isLineWrappingEnabled: false, isLineNumbersDisplayed: true,
     isBracketMatchingEnabled: false, isBracketClosingEnabled: true, isActiveLineHighlighted: false, isPatternHighlightingEnabled: true,
     isFlashEnabled: true, isMultiCursorEnabled: false, isTabIndentationEnabled: false };
-  function strEditPrefs() { let v = {}; try { v = JSON.parse(localStorage.getItem(STR_EDIT_KEY) || "{}") || {}; } catch { /* defaults */ } return { ...STR_EDIT_DEF, ...v }; }
+  function strEditPrefs() { let v = {}; try { v = JSON.parse(appStorage.getItem(STR_EDIT_KEY) || "{}") || {}; } catch { /* defaults */ } return { ...STR_EDIT_DEF, ...v }; }
   function strEditSet(k, v) {
     const all = { ...strEditPrefs(), [k]: v };
-    try { localStorage.setItem(STR_EDIT_KEY, JSON.stringify(all)); } catch { /* not remembered */ }
+    try { appStorage.setItem(STR_EDIT_KEY, JSON.stringify(all)); } catch { /* not remembered */ }
     strEditApply([k]);
   }
   function strEditApply(keys = Object.keys(STR_EDIT_DEF)) {
@@ -10580,7 +10730,7 @@ body.simple .transport > .skipbtn .led { display: block; }
     ensureAudio();
     strSay("Loading Strudel…");
     let saved = null;
-    try { saved = localStorage.getItem(STR_KEY); } catch { /* storage blocked: start from a random pattern */ }
+    try { saved = appStorage.getItem(STR_KEY); } catch { /* storage blocked: start from a random pattern */ }
     strFit();
     let m = null;
     strLoading = import("./strudel/strudel.js")
@@ -10619,6 +10769,7 @@ body.simple .transport > .skipbtn .led { display: block; }
   function strTempo() { if (str) str.repl.scheduler.setCps(strCps()); }
   // start: also start the sequencer if it's stopped (Run does; a patch arming Strudel doesn't, like any generator).
   async function strRun(start = true) {
+    if (freeSynth) return;
     const id = ++strRunId;
     let ed;
     try { ed = await strLoad(); } catch { return; }
@@ -10686,6 +10837,7 @@ body.simple .transport > .skipbtn .led { display: block; }
     if (strOn) strRun(); else strSay("New pattern written. Run plays it.");
   }
   function initStrudel() {
+    if (freeSynth) return;
     const dlg = $("strDrawer");
     $("strOpen").addEventListener("click", () => { dlg.showModal(); strFit(); strLoad().catch(() => {}); });
     $("strClose").addEventListener("click", () => dlg.close());
@@ -10705,7 +10857,7 @@ body.simple .transport > .skipbtn .led { display: block; }
     prefs.querySelectorAll("[data-opt]").forEach(b => b.addEventListener("click", () => strEditSet(b.dataset.opt, !strEditPrefs()[b.dataset.opt])));
     strEditApply();
     Object.keys(STR_ASSIST).forEach(w => $("str" + w).addEventListener("click", () => {
-      try { localStorage.setItem(STR_ASSIST[w][0], strAssistOn(w) ? "0" : "1"); } catch { /* not remembered */ }
+      try { appStorage.setItem(STR_ASSIST[w][0], strAssistOn(w) ? "0" : "1"); } catch { /* not remembered */ }
       strAssistApply(); if (str) str.editor.focus();
     }));
     strAssistApply();
@@ -10879,12 +11031,12 @@ body.simple .transport > .skipbtn .led { display: block; }
     document.body.classList.toggle("simple", view === "simple");
     document.body.classList.toggle("synth2", view === "synth2");
     document.querySelectorAll("#viewSwitch [data-view]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.view === view)));
-    try { localStorage.setItem(VIEW_KEY, view); } catch { /* storage blocked: the view just isn't remembered */ }
+    try { appStorage.setItem(VIEW_KEY, view); } catch { /* storage blocked: the view just isn't remembered */ }
     sizeKeyboard(); draw();
   }
   function initView() {
     let pref = null;
-    try { pref = localStorage.getItem(VIEW_KEY); } catch { /* storage blocked: start in synth view */ }
+    try { pref = appStorage.getItem(VIEW_KEY); } catch { /* storage blocked: start in synth view */ }
     setView(pref);
     $("viewSwitch").addEventListener("click", e => { const b = e.target.closest("[data-view]"); if (b) setView(b.dataset.view); });
   }
@@ -10897,6 +11049,7 @@ body.simple .transport > .skipbtn .led { display: block; }
     new MutationObserver(() => drawGeneratorLed(led.closest(".skipbtn"))).observe(led, { attributes: true, attributeFilter: ["class"] }));
   initStage(); wireSettings(); wireDialogs(); initFormula(); initText(); initTranspose(); initSettings(); initAudioExport(); initSeq(); initTargets(); ["skip", "shift", "sway"].forEach(initXY); initSkip(); initShift(); initSway(); initCp(); initFilt(); initMorph(); initPad(); initBeat(); initBass(); initPr(); initPlug(); initStrudel(); initWalzer(); initMix(); initMixer(); initMasterEq(); initFxTabs(); initUndo(); initDock(); initView();
   initMemory();
+  initFreeAccess();
   buildKeyboard();
   updateHint();
   drawEnvelope();
@@ -10908,8 +11061,8 @@ body.simple .transport > .skipbtn .led { display: block; }
     restoring = true; loadMem("patch", "f:Prime bells"); restoring = false;
     lastSnap = snap(); $("undoBtn").disabled = true;
   }
-  readSharedLink();
+  readSharedLink().then(() => { if (resumeModule && !freeSynth) $(resumeModule).click(); });
   window.addEventListener("hashchange", readSharedLink);
-  if (new URLSearchParams(location.search).get("view") === "walzer") $("walOpen").click();
+  if (!freeSynth && new URLSearchParams(location.search).get("view") === "walzer") $("walOpen").click();
 })();
 </script>

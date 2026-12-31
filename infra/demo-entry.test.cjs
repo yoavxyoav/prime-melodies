@@ -1,10 +1,12 @@
 const assert = require("node:assert/strict");
-const { readFileSync } = require("node:fs");
-const { join } = require("node:path");
+const { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } = require("node:fs");
+const { tmpdir } = require("node:os");
+const { execFileSync } = require("node:child_process");
+const { dirname, join } = require("node:path");
 const { test } = require("node:test");
 const { runInNewContext } = require("node:vm");
 
-const assets = ["/try/index.html", "/try/demo.js", "/try/demo.css", "/try/wav-encoder.js"];
+const assets = readFileSync(join(__dirname, "free-assets.txt"), "utf8").trim().split("\n").map(path => "/try/" + path);
 const template = readFileSync(join(__dirname, "demo-entry.js.tftpl"), "utf8");
 const route = runInNewContext(template.replace("${client_id}", "test").replace("${public_assets}", JSON.stringify(assets)) + "\nhandler", { atob });
 function request(uri, cookies = {}, querystring = {}) {
@@ -40,5 +42,24 @@ test("the public origin only receives exact demo filenames", () => {
   for (const uri of assets) assert.equal(request(uri).uri, uri.slice(4));
   for (const uri of ["/try/another.html", "/index.html", "/try/firmwares/voice.wasm"]) {
     assert.equal(request(uri).statusCode, 404);
+  }
+});
+
+test("the public build ships the studio panel and engine with only the listed assets", t => {
+  const site = mkdtempSync(join(tmpdir(), "prime-free-build-"));
+  t.after(() => rmSync(site, { recursive: true, force: true }));
+  for (const uri of assets) {
+    const filename = uri.slice("/try/".length);
+    mkdirSync(dirname(join(site, filename)), { recursive: true });
+    copyFileSync(join(__dirname, "..", filename), join(site, filename));
+  }
+  execFileSync("python3", [join(__dirname, "build-free.py"), site]);
+  const full = readFileSync(join(site, "index.html"), "utf8");
+  const free = readFileSync(join(site, "try/index.html"), "utf8");
+  assert.ok(free.includes('<base href="/try/" data-free-synth>'));
+  assert.equal(free.replace('\n<base href="/try/" data-free-synth>', ""), full);
+  for (const uri of assets) assert.ok(existsSync(join(site, uri)), uri);
+  for (const dir of ["strudel", "firmwares", "walzer/engine"]) {
+    assert.ok(!existsSync(join(site, "try", dir)));
   }
 });
