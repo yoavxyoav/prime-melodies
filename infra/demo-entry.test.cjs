@@ -53,11 +53,13 @@ test("the public build ships the studio panel and engine with only the listed as
     mkdirSync(dirname(join(site, filename)), { recursive: true });
     copyFileSync(join(__dirname, "..", filename), join(site, filename));
   }
+  copyFileSync(join(__dirname, "..", "channel-rack.js"), join(site, "channel-rack.js"));
   execFileSync("python3", [join(__dirname, "build-free.py"), site]);
   const full = readFileSync(join(site, "index.html"), "utf8");
   const free = readFileSync(join(site, "try/index.html"), "utf8");
   assert.ok(free.includes('<base href="/try/" data-free-synth>'));
-  assert.equal(free.replace('\n<base href="/try/" data-free-synth>', ""), full);
+  const rack = readFileSync(join(site, "channel-rack.js"), "utf8");
+  assert.equal(free.replace('\n<base href="/try/" data-free-synth>', "").replace("<script>" + rack + "</script>", '<script src="./channel-rack.js"></script>'), full);
   for (const uri of assets) assert.ok(existsSync(join(site, uri)), uri);
   for (const dir of ["strudel", "firmwares", "walzer/engine"]) {
     assert.ok(!existsSync(join(site, "try", dir)));

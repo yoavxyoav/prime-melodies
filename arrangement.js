@@ -99,7 +99,7 @@
     const colorFor = ch => colors.get(ch) || COLORS[laneOrder.indexOf(ch) % COLORS.length];
     root.querySelector(".arr-export-note").textContent =
       `Takes last up to ${MAX_TAKE / 60} minutes and stay in this browser. Space plays or pauses while this view has focus. ` + (canExport
-        ? "Bounce a chosen range as a master, a track, or a ZIP of tracks and master. Recorded stems contain the captured channel sound."
+        ? "Bounce a chosen range as a master, a track, or a ZIP of tracks and master. Recorded stems already contain channel inserts and EQ."
         : "Arrangement export is available to signed-in users on the main site.");
 
     function length() { return Math.max(0, ...clips.map(c => c.at + c.duration)); }

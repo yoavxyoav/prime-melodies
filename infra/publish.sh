@@ -9,7 +9,7 @@ publish_dir=$(mktemp -d)
 trap 'rm -rf -- "$publish_dir"' EXIT
 
 # Fresh extraction timestamps let sync detect same-size edits across releases.
-git archive HEAD -- index.html primus-score.mjs wav-encoder.js arrangement.js eurorack.css export-recorder.js scope-3d.js wam-effects.js dw303-panel.html dw303.js vibe-host.js gm firmwares strudel walzer/tracks-view.js walzer/runtime walzer/engine walzer/notices \
+git archive HEAD -- index.html primus-score.mjs wav-encoder.js arrangement.js eurorack.css export-recorder.js scope-3d.js channel-rack.js wam-effects.js dw303-panel.html dw303.js vibe-host.js gm firmwares strudel walzer/tracks-view.js walzer/runtime walzer/engine walzer/notices \
   | tar -xm -C "$publish_dir"
 
 python3 infra/build-free.py "$publish_dir"

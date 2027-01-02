@@ -14,6 +14,11 @@ for asset in manifest.read_text().splitlines():
         charset = '<meta charset="utf-8">'
         if html.count(charset) != 1:
             raise ValueError("Cannot locate the synth document head")
+        rack = '<script src="./channel-rack.js"></script>'
+        if html.count(rack) != 1:
+            raise ValueError("Cannot locate the channel rack script")
+        # The public entry uses a fixed CloudFront asset allowlist.
+        html = html.replace(rack, "<script>" + (site / "channel-rack.js").read_text() + "</script>")
         dest.write_text(html.replace(charset, charset + '\n<base href="/try/" data-free-synth>'))
     else:
         copyfile(src, dest)

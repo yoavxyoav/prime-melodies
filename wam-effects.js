@@ -14,10 +14,17 @@ function hostGroup(context) {
 
 export function moduleUrl(value, base = location.href) {
   const url = new URL(value.trim(), base);
-  if (url.protocol !== "https:" && url.origin !== new URL(base).origin)
+  if (url.protocol !== "https:" && !(url.protocol === "http:" && url.origin === new URL(base).origin))
     throw new Error("Use an HTTPS module URL or a module hosted with Prime Melodies.");
   if (!url.pathname.endsWith(".js")) throw new Error("Enter the module's index.js URL.");
   return url.href;
+}
+
+export async function loadModule(rawUrl) {
+  const { default: Module } = await import(moduleUrl(rawUrl));
+  if (typeof Module !== "function" || Module.isWebAudioModuleConstructor !== true)
+    throw new Error("Choose a WAM 2 module.");
+  return Module;
 }
 
 export class WamEffectSlot {
@@ -36,13 +43,12 @@ export class WamEffectSlot {
     this.url = "";
   }
 
-  async load(rawUrl, savedState = "") {
+  async load(rawUrl, savedState = "", withGui = true) {
     const url = moduleUrl(rawUrl);
     const token = ++this.token;
     const group = await hostGroup(this.context);
-    const { default: Module } = await import(url);
-    if (typeof Module !== "function" || Module.isWebAudioModuleConstructor !== true)
-      throw new Error("This URL does not export a WAM 2 module.");
+    const Module = await loadModule(url);
+    if (token !== this.token) return null;
     const plugin = await Module.createInstance(group, this.context);
     const node = plugin.audioNode;
     if (!node || typeof node.connect !== "function" || node.numberOfInputs < 1 || node.numberOfOutputs < 1) {
@@ -55,7 +61,7 @@ export class WamEffectSlot {
     }
     if (token !== this.token) { node.destroy?.(); return null; }
     let gui = null;
-    try { gui = await plugin.createGui?.(); } catch (error) { console.warn("WAM GUI could not load", error); }
+    try { if (withGui) gui = await plugin.createGui?.(); } catch (error) { console.warn("WAM GUI could not load", error); }
     if (token !== this.token) { if (gui) plugin.destroyGui?.(gui); node.destroy?.(); return null; }
     this.remove();
     this.plugin = plugin;
@@ -67,6 +73,12 @@ export class WamEffectSlot {
     this.wet.gain.setTargetAtTime(1, now, 0.015);
     this.dry.gain.setTargetAtTime(0, now, 0.015);
     return { plugin, gui, url };
+  }
+
+  setBypass(bypass) {
+    const wet = this.plugin && !bypass ? 1 : 0;
+    this.wet.gain.setTargetAtTime(wet, this.context.currentTime, 0.01);
+    this.dry.gain.setTargetAtTime(1 - wet, this.context.currentTime, 0.01);
   }
 
   async saveState() {
@@ -83,10 +95,10 @@ export class WamEffectSlot {
     const now = this.context.currentTime;
     this.wet.gain.setTargetAtTime(0, now, 0.015);
     this.dry.gain.setTargetAtTime(1, now, 0.015);
-    if (old) setTimeout(() => {
+    if (old) {
       try { this.input.disconnect(old.audioNode); old.audioNode.disconnect(this.wet); } catch { /* already detached */ }
       if (gui) { gui.remove(); old.destroyGui?.(gui); }
       old.audioNode.destroy?.();
-    }, 120);
+    }
   }
 }

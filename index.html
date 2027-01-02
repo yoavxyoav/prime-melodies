@@ -784,41 +784,34 @@ dialog::backdrop { background: rgba(5, 6, 8, 0.6); }
 .walactions { display: flex; justify-content: flex-end; gap: 3px; }
 .walactions .hw { font-size: .59rem; padding: 5px; }
 .walerror { font: .78rem var(--mono); color: #ffaaa2; overflow-wrap: anywhere; }
-#audioPanels { display: none; position: fixed; inset: 0 0 auto; height: 42px; box-sizing: border-box; padding: 5px 10px; align-items: center; gap: 5px; background: #161b22; border-bottom: 1px solid #46505e; z-index: 2000; }
-body:has(#eqDrawer[open], #metersDrawer[open], #mixDrawer[open]) #audioPanels { display: flex; }
-#audioPanels .hw[aria-pressed="true"] { color: var(--scr-amber); border-color: var(--scr-amber); }
-#audioPanels .grow { flex: 1; }
-#eqDrawer, #metersDrawer { position: fixed; top: 42px; bottom: auto; height: calc((100dvh - 42px) * .56); max-height: calc(100dvh - 42px); width: 50vw; max-width: 50vw; margin: 0; border-radius: 0; box-sizing: border-box; z-index: 120; }
+#eqDrawer, #metersDrawer { position: fixed; top: 0; bottom: auto; height: 56dvh; max-height: 100dvh; width: 50vw; max-width: 50vw; margin: 0; border-radius: 0; box-sizing: border-box; z-index: 120; }
 #eqDrawer { left: 0; right: auto; }
 #metersDrawer { left: auto; right: 0; }
 #eqDrawer .dlg, #metersDrawer .dlg { height: 100%; max-height: none; box-sizing: border-box; align-content: start; }
 #metersDrawer #eqVisuals { grid-template-columns: minmax(0, 1fr); }
 #metersDrawer #masterSpectrum, #metersDrawer #scope3d { height: clamp(130px, 23dvh, 250px); }
-#mixDrawer[open]:not(.max) { position: fixed; inset: auto 0 0 0; height: calc((100dvh - 42px) * .44); max-height: calc((100dvh - 42px) * .44); width: 100vw; max-width: 100vw; margin: 0; border-radius: 0; z-index: 121; }
+#mixDrawer[open]:not(.max) { position: fixed; inset: auto 0 0 0; height: 44dvh; max-height: 44dvh; width: 100vw; max-width: 100vw; margin: 0; border-radius: 0; z-index: 121; }
 #mixDrawer[open]:not(.max) .dlg { height: 100%; max-height: none; grid-template-rows: auto auto minmax(0, 1fr); box-sizing: border-box; }
 #mixDrawer[open]:not(.max) .mxrow { min-height: 0; }
 @media (max-width: 700px) {
   #eqDrawer, #metersDrawer { width: 100vw; max-width: 100vw; }
-  body:has(#eqDrawer[open]):has(#metersDrawer[open]) #eqDrawer { height: calc((100dvh - 42px) * .28); }
-  body:has(#eqDrawer[open]):has(#metersDrawer[open]) #metersDrawer { top: calc(42px + (100dvh - 42px) * .28); height: calc((100dvh - 42px) * .28); }
+  body:has(#eqDrawer[open]):has(#metersDrawer[open]) #eqDrawer { height: 28dvh; }
+  body:has(#eqDrawer[open]):has(#metersDrawer[open]) #metersDrawer { top: 28dvh; height: 28dvh; }
 }
-#eqTabs, #eqMode { display: flex; gap: 6px; flex-wrap: wrap; }
-#eqTabs .hw[aria-pressed="true"], #eqMode .hw[aria-pressed="true"] { color: var(--scr-amber); border-color: var(--scr-amber); }
-#eqControls[hidden], #eqMeters[hidden], #eqBasic[hidden], #eqAdvanced[hidden], #eqResponse[hidden] { display: none !important; }
-#eqControls, #eqMeters { display: grid; gap: 11px; min-width: 0; }
-#eqResponse { position: relative; height: clamp(180px, 32dvh, 300px); background: #0b1018; border: 1px solid #303b49; border-radius: 6px; overflow: hidden; }
-#eqResponse canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
-#eqResponse.dragging canvas { cursor: grabbing; }
+.eq-editor, #eqMeters { display: grid; gap: 11px; min-width: 0; }
+.eq-response { position: relative; height: clamp(180px, 32dvh, 300px); background: #0b1018; border: 1px solid #303b49; border-radius: 6px; overflow: hidden; }
+.eq-response canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+.eq-response.dragging canvas { cursor: grabbing; }
 .eq-wave-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font: .68rem var(--mono); color: var(--silk-dim); }
 .eq-wave-controls[hidden] { display: none !important; }
 .eq-wave-controls select { padding: 4px 6px; font: inherit; color: var(--silk); background: #11161c; border: 1px solid #46505e; border-radius: 4px; }
 .eq-wave-controls .note-text { margin-left: auto; }
-#eqAdvanced { overflow-x: auto; }
-.eq-band-table { display: grid; gap: 5px; min-width: 640px; }
-.eq-band-row { display: grid; grid-template-columns: minmax(72px, 1fr) 150px 110px 85px 105px; gap: 7px; align-items: center; }
+.eq-band-scroll { overflow-x: auto; }
+.eq-band-table { display: grid; gap: 5px; }
+.eq-band-row { display: grid; grid-template-columns: minmax(45px, .7fr) minmax(84px, 1.25fr) minmax(64px, 1fr) minmax(48px, .7fr) minmax(52px, .85fr); gap: 7px; align-items: center; }
 .eq-band-row > span { font: .7rem var(--mono); color: var(--silk-dim); }
 .eq-band-row label { display: grid; gap: 2px; font: .65rem var(--mono); color: var(--silk-dim); }
-.eq-band-row input, .eq-band-row select { width: 100%; min-width: 0; padding: 6px; font: .74rem var(--mono); color: var(--silk); background: #11161c; border: 1px solid #46505e; border-radius: 4px; }
+.eq-band-row input, .eq-band-row select { box-sizing: border-box; width: 100%; min-width: 0; padding: 6px; font: .74rem var(--mono); color: var(--silk); background: #11161c; border: 1px solid #46505e; border-radius: 4px; }
 .eq-band-row input:disabled { opacity: .42; }
 .eq-band-row[data-off="true"] { opacity: .58; }
 #eqVisuals { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
@@ -837,7 +830,10 @@ body:has(#eqDrawer[open], #metersDrawer[open], #mixDrawer[open]) #audioPanels { 
 #eqScopeSources select { min-width: 90px; padding: 4px 6px; font: inherit; color: var(--silk); background: #11161c; border: 1px solid #46505e; border-radius: 4px; }
 #eqScopeSources .note-text { flex-basis: 100%; }
 @media (max-width: 700px) { #eqVisuals { grid-template-columns: minmax(0, 1fr); } #masterSpectrum, #scope3d { height: clamp(160px, 28dvh, 240px); } }
-#eqDrawer .knobs { justify-content: space-evenly; }
+@media (max-width: 520px) {
+  .eq-band-row { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .eq-band-row > span { grid-column: 1 / -1; }
+}
 dialog.staged:not(.max) .eqShortcut, dialog.staged:not(.max) .metersShortcut { display: none; }
 #eqStatus:empty { display: none; }
 .walinput { position: relative; flex: 1; min-height: 0; overflow: hidden; background: #08090b; }
@@ -1397,14 +1393,24 @@ body.synth2 .strip { background: rgba(0, 0, 0, 0.3); border-color: #000; box-sha
 body.synth2 .chhead { background: linear-gradient(180deg, #0F0F10, #060607); }
 body.synth2 .chname { font-size: 0.92rem; font-weight: 600; color: #F5F5F5; }
 body.synth2 .viewsw .hw[aria-pressed="true"] { background: linear-gradient(180deg, #121213, #0A0A0B); }
-.wam-slot { margin-top: 10px; padding: 10px; border: 1px solid var(--seam); border-radius: 6px; background: rgba(0,0,0,.16); }
-.wam-slot[hidden] { display: none; }
-.wam-slot label { display: block; margin-bottom: 6px; color: var(--silk); font: 700 .7rem var(--display); letter-spacing: .08em; text-transform: uppercase; }
 .wam-entry { display: flex; gap: 6px; flex-wrap: wrap; }
 .wam-entry input { flex: 1 1 220px; min-width: 0; padding: 8px; border: 1px solid var(--seam); border-radius: 4px; color: var(--silk); background: #0b0e12; font: .75rem monospace; }
 .wam-status { min-height: 1.3em; margin-top: 5px; color: var(--scr-amber); font: .72rem var(--display); }
 .wam-gui { max-width: 100%; overflow: auto; }
-.wam-note { margin: 8px 0 0; }
+.rack-editor [hidden] { display: none !important; }
+#webFxDrawer .vmainc, #webFxDrawer .vside { overflow: auto; }
+#webFxLibrary, #webFxDrawer .vside .vcard { display: flex; flex-direction: column; gap: 9px; }
+#channelDrawer { width: min(740px, 94vw); }
+.channel-shortcut { font-size: .65rem; padding: 4px 7px; }
+.rack-editor { display: grid; gap: 10px; align-content: start; }
+.rack-editor label, #webFxDrawer label { font: 600 .78rem var(--display); }
+.rack-editor select, .rack-editor input, #webFxDrawer select { min-width: 0; max-width: 100%; }
+.rack-editor h3 { margin: 5px 0 0; }
+.rack-slot { padding: 6px 0; border-top: 1px solid var(--seam); }
+.rack-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; }
+.rack-controls select { flex: 1 1 10em; }
+.rack-controls .hw { padding: 4px 8px; font-size: .68rem; }
+.rack-slot .wam-gui { max-height: 320px; overflow: auto; }
 .ai-dialog { width: min(430px, calc(100vw - 24px)); max-height: min(85vh, 760px); color: var(--silk); background: var(--panel); border: 1px solid #59606c; border-radius: 9px; padding: 0; box-shadow: 0 24px 70px #0009; }
 .ai-dialog::backdrop { background: #090b0dbb; }
 .ai-dialog .dlg { display: grid; gap: 12px; padding: 15px; }
@@ -1621,6 +1627,7 @@ body.custom-theme .synth .screen { --scr-ink: var(--theme-display-ink); --scr-bg
                 <button type="button" id="seq2On" class="seqlock locked" aria-pressed="true" aria-label="Lock seq 2 to seq 1" title="Locked: seq 1 plays both oscillators. Unlock to let seq 2 play osc 2 on its own"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="shackle" d="M7.5 11V7.5a4.5 4.5 0 0 1 9 0V11"/><rect x="5" y="11" width="14" height="10" rx="2"/><circle cx="12" cy="16" r="1.4"/></svg></button>
                 <button type="button" class="seqbtn" data-seq="2" title="Edit sequencer 2 in the panel below">SEQ 2</button>
               </div>
+              <button type="button" class="hw channel-shortcut" id="mathChannelEq">Channel EQ</button>
               <div id="seqHint" class="seqhint"></div>
             </div>
           </div>
@@ -1718,11 +1725,6 @@ body.custom-theme .synth .screen { --scr-ink: var(--theme-display-ink); --scr-bg
             <div class="fxcol"><div class="stepper" data-for="mfxType" data-label="Mod FX"></div><div class="knob" data-for="mfxAmt" data-label="AMOUNT"></div></div>
             <div class="fxcol"><div class="stepper" data-for="enhType" data-label="Enhance"></div><div class="knob" data-for="enhAmt" data-label="AMOUNT"></div></div>
           </div>
-          <div class="wam-slot" data-wam-bus="1">
-            <label for="wamUrl1">Web effect module (WAM 2) · FX 1</label>
-            <div class="wam-entry"><input id="wamUrl1" type="url" inputmode="url" placeholder="https://…/index.js" spellcheck="false"><button class="hw wam-example" type="button">Example</button><button class="hw wam-load" type="button">Load</button><button class="hw wam-remove" type="button">Bypass</button></div>
-            <div class="wam-status" role="status"></div><div class="wam-gui"></div>
-          </div>
           <div class="fxgrid" data-fxpanel="2" hidden>
             <div class="fxcol"><div class="stepper" data-for="dlyType2" data-label="Delay"></div><div class="knob" data-for="dlyAmt2" data-label="AMOUNT"></div><div class="knob dlytdim2" data-for="dlyDiv2" data-label="TIME"></div></div>
             <div class="fxcol"><div class="stepper" data-for="revType2" data-label="Reverb"></div><div class="knob" data-for="revAmt2" data-label="AMOUNT"></div><div class="knob" data-for="revPre2" data-label="PRE-DELAY"></div></div>
@@ -1731,12 +1733,6 @@ body.custom-theme .synth .screen { --scr-ink: var(--theme-display-ink); --scr-bg
             <div class="fxcol"><div class="stepper" data-for="mfxType2" data-label="Mod FX"></div><div class="knob" data-for="mfxAmt2" data-label="AMOUNT"></div></div>
             <div class="fxcol"><div class="stepper" data-for="enhType2" data-label="Enhance"></div><div class="knob" data-for="enhAmt2" data-label="AMOUNT"></div></div>
           </div>
-          <div class="wam-slot" data-wam-bus="2" hidden>
-            <label for="wamUrl2">Web effect module (WAM 2) · FX 2</label>
-            <div class="wam-entry"><input id="wamUrl2" type="url" inputmode="url" placeholder="https://…/index.js" spellcheck="false"><button class="hw wam-example" type="button">Example</button><button class="hw wam-load" type="button">Load</button><button class="hw wam-remove" type="button">Bypass</button></div>
-            <div class="wam-status" role="status"></div><div class="wam-gui"></div>
-          </div>
-          <p class="note-text wam-note">Load browser effects you trust. A module runs code in this page. Saved patches remember its URL and settings; click Load after opening a patch. Native VSTs and VCV Rack modules need an external audio host.</p>
         </section>
         </div>
       </div>
@@ -1985,6 +1981,7 @@ body.custom-theme .synth .screen { --scr-ink: var(--theme-display-ink); --scr-bg
         <h2 id="settingsTitle">Settings</h2>
         <button id="settingsClose" class="hw" type="button">Close</button>
       </div>
+      <div class="dlg-actions start"><button id="webFxOpen" class="hw" type="button" aria-controls="webFxDrawer">Manage web effects</button></div>
       <h3>Skin</h3>
       <div id="viewSwitch" class="viewsw" role="group" aria-label="Skin">
         <button type="button" class="hw" data-view="synth" aria-pressed="false" title="The synth panel">Synth 1</button><button type="button" class="hw" data-view="synth2" aria-pressed="false" title="The synth panel in brushed black metal">Synth 2</button><button type="button" class="hw" data-view="eurorack" aria-pressed="false" title="The same controls on individual Eurorack modules">Eurorack</button><button type="button" class="hw" data-view="simple" aria-pressed="false" title="A plain list of every setting">Simple</button>
@@ -2491,26 +2488,27 @@ body.custom-theme .synth .screen { --scr-ink: var(--theme-display-ink); --scr-bg
       <p class="note-text credit"><a href="https://strudel.cc" target="_blank" rel="noopener">Strudel</a> (AGPL-3.0-or-later, © Strudel contributors) is bundled unchanged in this site's <code>strudel/</code> folder, built from <code>strudel/entry.mjs</code>. Samples load from copies of their packs on GitHub, pinned to one version: <a href="https://github.com/tidalcycles/Dirt-Samples" target="_blank" rel="noopener">Dirt-Samples</a> and <a href="https://github.com/tidalcycles/uzu-drumkit" target="_blank" rel="noopener">uzu-drumkit</a> (TidalCycles), <a href="https://github.com/ritchse/tidal-drum-machines" target="_blank" rel="noopener">tidal-drum-machines</a>, the piano from <a href="https://github.com/felixroos/dough-samples" target="_blank" rel="noopener">dough-samples</a>, <a href="https://github.com/sgossner/VCSL" target="_blank" rel="noopener">VCSL</a> (CC0) and <a href="https://github.com/yaxu/mrid" target="_blank" rel="noopener">mridangam</a>. Its gm_ instruments play this site's <code>gm/</code> samples.</p>
     </div>
   </dialog>
+  <dialog id="webFxDrawer" class="drawer" aria-labelledby="webFxTitle">
+    <div class="dlg">
+      <div class="dlg-head"><h2 id="webFxTitle">Web effects</h2><div class="dlg-actions"><button id="webFxClose" class="hw" type="button">Close</button></div></div>
+      <section id="webFxLibrary">
+        <label for="libraryEffect">Effect library</label>
+        <select id="libraryEffect" size="8"></select>
+        <div class="wam-entry"><button class="hw" id="libraryLoad" type="button">Load</button><button class="hw" id="libraryForget" type="button">Forget</button></div>
+        <output id="libraryStatus" class="wam-status" role="status"></output>
+      </section>
+      <label for="libraryUrl">Add a WAM 2 module</label>
+      <div class="wam-entry"><input type="url" id="libraryUrl" placeholder="https://…/index.js" spellcheck="false"><button type="button" class="hw" id="libraryAdd">Add</button></div>
+      <p id="wamTrustNote" class="note-text">Add modules you trust. Loaded modules run in this page and reload on startup.</p>
+    </div>
+  </dialog>
+  <dialog id="channelDrawer" aria-labelledby="channelTitle">
+    <div class="dlg"><div class="dlg-head"><h2 id="channelTitle">Channel settings</h2><button id="channelClose" type="button" class="hw">Close</button></div><section id="rackPopup"></section></div>
+  </dialog>
   <dialog id="eqDrawer" aria-labelledby="eqTitle">
     <div class="dlg">
       <div class="dlg-head"><h2 id="eqTitle">Master EQ</h2><div class="dlg-actions"><button class="hw" type="button" data-open-meters aria-controls="metersDrawer">Meters</button><button class="hw" type="button" data-open-mixer aria-controls="mixDrawer">Mixer</button><button id="eqClose" class="hw" type="button">Close</button></div></div>
-      <div id="eqControls">
-        <div id="eqResponse" role="img" aria-label="Master EQ frequency response from 20 Hz to 20 kHz" hidden><canvas></canvas></div>
-        <div id="eqWaveControls" class="eq-wave-controls" hidden><label for="eqWaveView">Signal behind EQ</label><select id="eqWaveView"><option value="both">Before + after</option><option value="before">Before EQ</option><option value="after">After EQ</option><option value="none">None</option></select><span>Orange: before · Blue: after</span><span class="note-text">Drag a circle: frequency ↔, gain ↕. Shift-drag ↕: Q.</span></div>
-        <div id="eqMode" role="group" aria-label="EQ controls">
-          <button id="eqBasicBtn" class="hw" type="button" aria-pressed="true" aria-controls="eqBasic">Basic</button>
-          <button id="eqAdvancedBtn" class="hw" type="button" aria-pressed="false" aria-controls="eqAdvanced">Advanced</button>
-        </div>
-        <div id="eqBasic">
-          <div class="knobs" role="group" aria-label="Basic master EQ gains">
-            <div class="knob" data-for="eqLow" data-label="LOW"></div>
-            <div class="knob" data-for="eqMid" data-label="MID"></div>
-            <div class="knob" data-for="eqHigh" data-label="HIGH"></div>
-          </div>
-        </div>
-        <div id="eqAdvanced" hidden><div id="eqBandTable" class="eq-band-table" role="group" aria-label="Parametric EQ bands"></div></div>
-      </div>
-      <div hidden><input id="eqLow" type="range" min="-18" max="18" step="0.1" value="0"><input id="eqMid" type="range" min="-18" max="18" step="0.1" value="0"><input id="eqHigh" type="range" min="-18" max="18" step="0.1" value="0"></div>
+      <div id="eqControls" class="eq-editor"></div>
     </div>
   </dialog>
   <dialog id="metersDrawer" aria-labelledby="metersTitle">
@@ -2540,7 +2538,7 @@ body.custom-theme .synth .screen { --scr-ink: var(--theme-display-ink); --scr-bg
         <h2 id="mixTitle">Mixer</h2>
         <div class="dlg-actions"><button class="hw" type="button" data-open-eq aria-controls="eqDrawer">EQ</button><button class="hw" type="button" data-open-meters aria-controls="metersDrawer">Meters</button><button id="arrOpen" class="hw" type="button" aria-expanded="false" aria-controls="arrangement">Arrangement</button><button id="mixMax" class="hw" type="button" aria-pressed="false" title="Fill the screen with the mixer">⤢ Full screen</button><button id="mixClose" class="hw" type="button">Close</button></div>
       </div>
-      <p class="note-text">Every channel side by side: its fader and level in dB, pan, and sends to FX 1 and FX 2. Each meter shows that channel's signal before pan and the master volume, in dB below full scale; the lower number is its loudest peak lately (red over 0 dB).</p>
+      <p class="note-text">Every channel side by side: its fader and level in dB, pan, and sends to FX 1 and FX 2. Each channel meter shows its signal after inserts and EQ, in dB below full scale; the lower number is its loudest peak lately (red over 0 dB).</p>
       <div class="mxrow">
         <div class="mxs" data-mx="osc1" data-vol="vol1">
           <div class="mxname"><span class="led"></span><span>Osc 1</span></div>
@@ -2652,7 +2650,7 @@ body.custom-theme .synth .screen { --scr-ink: var(--theme-display-ink); --scr-bg
             <label>Creator name<input class="arr-bounce-creator" type="text" maxlength="80" autocomplete="name" placeholder="Attribution name"></label>
             <label><input class="arr-bounce-license" type="checkbox"> I agree to release these recordings under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.</label>
             <button class="hw arr-bounce-start" type="button">Bounce and download</button><button class="hw arr-bounce-cancel" type="button" hidden>Cancel</button>
-            <p class="arr-bounce-note">Pre mixer WAVs contain the recorded channel sound. Post mixer uses current sends, shared FX, master EQ, volume and limiter. Euclidean stems replay with the module send settings. Solo track WAVs can differ from the full master when effects are nonlinear. Effected bounces render silently in real time.</p>
+            <p class="arr-bounce-note">Recorded stems include channel inserts and EQ. Post mixer uses current sends, shared FX, master EQ, volume and limiter. Solo track WAVs can differ from the full master when effects are nonlinear. Effected bounces render silently in real time.</p>
           </div>
         </div>
         <div class="arr-status" role="status">Press Record to capture every mixer channel during playback.</div>
@@ -3025,13 +3023,6 @@ body.custom-theme .synth .screen { --scr-ink: var(--theme-display-ink); --scr-bg
     </section>
   </div>
 </main>
-<div id="audioPanels" role="group" aria-label="Audio panels">
-  <button id="panelEqToggle" class="hw" type="button" aria-controls="eqDrawer" aria-pressed="false">EQ</button>
-  <button id="panelMetersToggle" class="hw" type="button" aria-controls="metersDrawer" aria-pressed="false">Meters</button>
-  <button id="panelMixerToggle" class="hw" type="button" aria-controls="mixDrawer" aria-pressed="false">Mixer</button>
-  <span class="grow"></span>
-  <button id="panelApp" class="hw" type="button" title="Close audio panels and return to the instrument">App</button>
-</div>
 <div class="dock" role="group" aria-label="Play bar">
   <button id="dPlay" class="hw play dplay" type="button"><span class="led"></span><span id="dPlayTxt">Play</span></button>
   <div id="dNote" class="lcd dnote" aria-live="off">—</div>
@@ -3046,6 +3037,7 @@ body.custom-theme .synth .screen { --scr-ink: var(--theme-display-ink); --scr-bg
   </div>
   <div id="rndOptions"></div>
 </div>
+<script src="./channel-rack.js"></script>
 <script src="./arrangement.js"></script>
 <script src="./wav-encoder.js"></script>
 <script>
@@ -3054,7 +3046,7 @@ body.custom-theme .synth .screen { --scr-ink: var(--theme-display-ink); --scr-bg
   const freeSynth = document.querySelector("base[data-free-synth]") !== null;
   const freePrograms = ["acoustic_grand_piano", "electric_piano_1", "synth_bass_1"];
   const lockedRandomModules = { "Plugin mix": "plugOpen", Strudel: "strOpen", Walzer: "walOpen" };
-  const studioModules = { plugOpen: "Plugin", strOpen: "Strudel", walOpen: "Walzer" };
+  const studioModules = { plugOpen: "Plugin", strOpen: "Strudel", walOpen: "Walzer", webFxOpen: "Web effects" };
   const guestMode = location.pathname.startsWith("/guest/");
   const localDev = location.protocol === "file:" || /^(?:localhost|127\.0\.0\.1|\[::1\])$/i.test(location.hostname);
   // The full studio on CloudFront is protected by Cognito; /guest/ and the public/static copies are not.
@@ -3287,7 +3279,7 @@ body.custom-theme .synth .screen { --scr-ink: var(--theme-display-ink); --scr-bg
   Object.assign(state, { dlyType2: "echo", dlyAmt2: 0, dlyDiv2: "s1.5", revType2: "hall", revAmt2: 0, revPre2: 0, choType2: "chorus", choAmt2: 0, choRate2: 50,
     drvType2: "overdrive", drvAmt2: 0, mfxType2: "phaser", mfxAmt2: 0, enhType2: "exciter", enhAmt2: 0,
     osc1Fx2: 0, osc2Fx2: 0, osc3Fx2: 0, subFx2: 0, noiseFx2: 0, drumFx2: 0, gmFx2: 0 });
-  Object.assign(state, { wamUrl1: "", wamState1: "", wamUrl2: "", wamState2: "" });
+  Object.assign(state, { wamUrl1: "", wamState1: "", wamUrl2: "", wamState2: "", eqRack: "" });
   // The sub and the noise have their own pan and FX 1 send. The sub's defaults are how it always played (centred, dry).
   // mixVer marks a board saved since then: saves without it get their noise from osc 1's pan and send (see legacyMix).
   Object.assign(state, { subPan: 0, subSend: 0, noisePan: 0, noiseSend: 100, mixVer: 0 });
@@ -3597,6 +3589,20 @@ body.custom-theme .synth .screen { --scr-ink: var(--theme-display-ink); --scr-bg
     state[key + "Q"] = 0.71;
   }
   const EQ_KEYS = new Set(EQ_BANDS.flatMap(([key]) => [key, key + "Type", key + "Freq", key + "Q"]));
+  const eqDefaults = Object.fromEntries([...EQ_KEYS].map(k => [k, state[k]]));
+  const eqTypes = [["off", "Off"], ["peaking", "Bell"], ["lowshelf", "Low shelf"], ["highshelf", "High shelf"],
+    ["highpass", "High pass"], ["lowpass", "Low pass"], ["notch", "Notch"]];
+  function applyEqBand(node, key, values, smooth = false) {
+    const type = values[key + "Type"];
+    node.type = type === "off" ? "peaking" : type;
+    const set = (param, value) => {
+      if (smooth) param.setTargetAtTime(value, node.context.currentTime, 0.015);
+      else param.value = value;
+    };
+    set(node.frequency, values[key + "Freq"]);
+    set(node.Q, values[key + "Q"]);
+    set(node.gain, type === "off" ? 0 : values[key]);
+  }
   const EU_DRUMS = ["CL", "BD", "CH", "SD", "CB", "CP", "LT", "MA"];
   const euKey = (slot, part) => "beatEu" + (slot ? slot + 1 : "") + part;
   const EU_DEFAULT = { Steps: 8, Hits: 3, Rotation: 0, Span: 4, Kit: "808", Voice: "CL", Muted: false, Level: 100, Pan: 0, Send: 0, Fx2: 0 };
@@ -4395,24 +4401,17 @@ body.custom-theme .synth .screen { --scr-ink: var(--theme-display-ink); --scr-bg
   let limiter = null, limOn = null, limOff = null, monitorGain = null;
   let ctx = null, master = null, trem = null, panner = null, timer = null, nextTime = 0, stream = null, stream2 = null;
   let fxIn = null, dryIn = null, fxIn2 = null; // each channel splits between these: through FX 1, around both chains, through FX 2
-  const arrangementInputs = {}, arrangementVoiceSends = {}, arrangementVoicePans = {};
-  function arrangementFeed(ch, destination) {
-    const feed = ctx.createGain(); feed.connect(destination); arrangementInputs[ch] = feed;
-    return feed;
+  let channelRack;
+  const arrangementInputs = {};
+  function channelInput(ch, destination) {
+    // Arrangement clips are recorded after channel inserts/EQ. Feed them in at
+    // that point so playback gets the channel sends and shared/master effects
+    // without applying the inserts a second time.
+    const feed = ctx.createGain();
+    feed.connect(destination);
+    arrangementInputs[ch] = feed;
+    return channelRack.input(ch, destination);
   }
-  function updateArrangementVoiceSends() {
-    if (!ctx) return;
-    for (const ch of VOICE_CH) {
-      const sends = arrangementVoiceSends[ch]; if (!sends) continue;
-      const sendKey = ch.startsWith("osc") ? "send" + ch.slice(3) : ch + "Send";
-      const panKey = ch.startsWith("osc") ? "pan" + ch.slice(3) : ch + "Pan";
-      arrangementVoicePans[ch].pan?.setTargetAtTime(state[panKey] / 100, ctx.currentTime, 0.01);
-      splitSends(state[sendKey], state[ch + "Fx2"]).forEach((share, i) =>
-        sends[i].gain.setTargetAtTime(share, ctx.currentTime, 0.01));
-    }
-  }
-  const wamInputs = {}, wamSlots = {};
-  let wamMix = null;
   let playing = false, preview = true;
   const queue = [], history = [], lfos = [];
   let current = null;
@@ -4880,16 +4879,12 @@ body.custom-theme .synth .screen { --scr-ink: var(--theme-display-ink); --scr-bg
     for (const [key] of EQ_BANDS) {
       const band = eqBands[key];
       if (!band) continue;
-      const type = state[key + "Type"];
-      band.type = type === "off" ? "peaking" : type;
-      band.frequency.setTargetAtTime(state[key + "Freq"], ctx.currentTime, 0.015);
-      band.Q.setTargetAtTime(state[key + "Q"], ctx.currentTime, 0.015);
-      band.gain.setTargetAtTime(type === "off" ? 0 : state[key], ctx.currentTime, 0.015);
+      applyEqBand(band, key, state, true);
     }
   }
   function applyAudioState() {
     if (!ctx) return;
-    updateArrangementVoiceSends(); euclidMix(); updateDrumChain(); updateGmChain(); updateBeatChain(); updateDrumFilt(); applyMasterEq();
+    updateVoiceSends(); euclidMix(); updateDrumChain(); updateGmChain(); updateBeatChain(); updateDrumFilt(); applyMasterEq();
     master.gain.setTargetAtTime(volGain(), ctx.currentTime, 0.02);
     FX_BUSES.forEach(b => FX_KEYS.forEach(k => buildFx(k, b)));
     [0, 1].forEach(i => { lfos[i].osc.type = lfoKey(i, "shape"); lfos[i].osc.frequency.value = lfoHz(lfoKey(i, "rate")); anchorLfo(i); routeLfo(i); });
@@ -4900,25 +4895,23 @@ body.custom-theme .synth .screen { --scr-ink: var(--theme-display-ink); --scr-bg
     ctx = new (window.AudioContext || window.webkitAudioContext)();
     // voices -> (FX 1: drive -> mod -> chorus -> delay -> reverb -> enhancer) + (FX 2: the same) + (dry) -> mix -> tremolo -> pan -> volume -> out
     fxIn = ctx.createGain(); dryIn = ctx.createGain(); fxIn2 = ctx.createGain();
-    const mix = wamMix = ctx.createGain();
+    const mix = ctx.createGain();
     FX_BUSES.forEach(b => {
       let link = b === 2 ? fxIn2 : fxIn;
       FX_KEYS.forEach(k => { fxOf(b)[k] = makeSlot(link, k, b); link = fxOf(b)[k].out; });
-      wamInputs[b] = ctx.createGain();
-      link.connect(wamInputs[b]).connect(mix);
+      link.connect(channelRack.input("fx" + b, mix));
     });
     dryIn.connect(mix);
     trem = ctx.createGain(); trem.gain.value = 1;
     panner = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
     master = ctx.createGain(); master.gain.value = volGain();
-    eqWaveBefore = ctx.createAnalyser(); eqWaveBefore.fftSize = 2048; mix.connect(eqWaveBefore);
-    let eqInput = mix;
+    const masterRack = ctx.createGain();
+    mix.connect(channelRack.input("master", masterRack));
+    eqWaveBefore = ctx.createAnalyser(); eqWaveBefore.fftSize = 2048; masterRack.connect(eqWaveBefore);
+    let eqInput = masterRack;
     for (const [key] of EQ_BANDS) {
       const band = ctx.createBiquadFilter();
-      band.type = state[key + "Type"] === "off" ? "peaking" : state[key + "Type"];
-      band.frequency.value = state[key + "Freq"];
-      band.Q.value = state[key + "Q"];
-      band.gain.value = state[key + "Type"] === "off" ? 0 : state[key];
+      applyEqBand(band, key, state);
       eqBands[key] = band;
       eqInput.connect(band);
       eqInput = band;
@@ -4940,26 +4933,22 @@ body.custom-theme .synth .screen { --scr-ink: var(--theme-display-ink); --scr-bg
     dFx = ctx.createGain(); dDry = ctx.createGain(); dFx2 = ctx.createGain();
     dFilt = ctx.createBiquadFilter(); dThru = ctx.createGain(); dWet = ctx.createGain(); dWet.gain.value = 0;
     drumBus.connect(dThru).connect(dPan); drumBus.connect(dFilt).connect(dWet).connect(dPan);
-    const dGate = chanGate("drums", dFx); dPan.connect(dGate); dFx.connect(fxIn); dDry.connect(dryIn); dGate.connect(dDry);
-    arrangementFeed("drums", dPan);
+    const dGate = chanGate("drums", dFx); dPan.connect(channelInput("drums", dGate)); dFx.connect(fxIn); dDry.connect(dryIn); dGate.connect(dDry);
     dGate.connect(dFx2).connect(sendMod("drumFx2", fxIn2));
     // The oscillators' paths: to FX 1, dry, to FX 2. The sub's and the noise's FX 1 sends can be modulated too.
-    voiceIns = Object.fromEntries(VOICE_CH.map(ch => [ch, [chanGate(ch, ch === "sub" || ch === "noise" ? sendMod(ch + "Send", fxIn) : fxIn),
-      chanGate(ch, dryIn), chanGate(ch, sendMod(ch + "Fx2", fxIn2))]]));
-    for (const ch of VOICE_CH) {
-      const feed = ctx.createGain(), pan = ctx.createStereoPanner ? ctx.createStereoPanner() : ctx.createGain();
-      feed.connect(pan); arrangementInputs[ch] = feed; arrangementVoicePans[ch] = pan;
-      arrangementVoiceSends[ch] = [voiceIns[ch][0], voiceIns[ch][2], voiceIns[ch][1]].map(dest => {
-        const send = ctx.createGain(); pan.connect(send).connect(dest); return send;
-      });
-    }
+    voiceIns = Object.fromEntries(VOICE_CH.map(ch => {
+      const split = ctx.createGain(), gate = chanGate(ch, split);
+      const destinations = [ch === "sub" || ch === "noise" ? sendMod(ch + "Send", fxIn) : fxIn, sendMod(ch + "Fx2", fxIn2), dryIn];
+      const sends = destinations.map(dest => { const gain = ctx.createGain(); split.connect(gain).connect(dest); return gain; });
+      return [ch, { input: channelInput(ch, gate), sends }];
+    }));
+    updateVoiceSends();
     // Each source also feeds a listening-only analyser for its tiny scope: [sub and noise, osc 1, osc 2, osc 3].
     oscTaps = [2048, 1024, 1024, 1024, 1024].map(size => { const an = ctx.createAnalyser(); an.fftSize = size; return an; });
     ["scopeSub", "scopeOsc1", "scopeOsc2", "scopeOsc3", "scopeNoise"].forEach((id, n) => addScope($(id), oscTaps[n]));
     gmBus = ctx.createGain(); gPan = ctx.createStereoPanner ? ctx.createStereoPanner() : ctx.createGain();
     gFx = ctx.createGain(); gDry = ctx.createGain(); gFx2 = ctx.createGain();
-    const gGate = chanGate("gm", gFx); gmBus.connect(gPan); gPan.connect(gGate); gGate.connect(gDry); gFx.connect(fxIn); gDry.connect(dryIn);
-    arrangementFeed("gm", gPan);
+    const gGate = chanGate("gm", gFx); gmBus.connect(gPan); gPan.connect(channelInput("gm", gGate)); gGate.connect(gDry); gFx.connect(fxIn); gDry.connect(dryIn);
     gGate.connect(gFx2).connect(sendMod("gmFx2", fxIn2));
     const gmTap = ctx.createAnalyser(); gmTap.fftSize = 1024; gmBus.connect(gmTap); addScope($("scopeGm"), gmTap);
     if (gmOn()) loadGm(state.gmInst);
@@ -4971,17 +4960,13 @@ body.custom-theme .synth .screen { --scr-ink: var(--theme-display-ink); --scr-bg
     const beatOut = ctx.createGain();
     beatShape.connect(bThru).connect(beatOut); beatShape.connect(bFilt).connect(bWet).connect(beatOut);
     const beatMix = ctx.createGain(); beatPanN = ctx.createStereoPanner ? ctx.createStereoPanner() : ctx.createGain();
-    beatOut.connect(beatPanN).connect(chanGate("beat", beatMix)); // (its pan, then its mute and solo)
-    arrangementFeed("beat", beatPanN);
+    beatOut.connect(channelInput("beat", beatPanN)); beatPanN.connect(chanGate("beat", beatMix)); // (its pan, then its mute and solo)
     beatMix.connect(beatFx).connect(fxIn); beatMix.connect(beatDry).connect(dryIn); beatMix.connect(drumTap);
     beatMix.connect(beatFx2).connect(sendMod("beatFx2", fxIn2));
-    mixTaps.drums = tapOf(dThru, dWet); mixTaps.beat = tapOf(beatOut);
     bassBus = ctx.createGain(); bassPanN = ctx.createStereoPanner ? ctx.createStereoPanner() : ctx.createGain(); bassFxN = ctx.createGain(); bassDryN = ctx.createGain(); bassFx2N = ctx.createGain();
-    const bGate = chanGate("bass", bassPanN);
+    const bGate = channelInput("bass", chanGate("bass", bassPanN));
     qFilt = ctx.createBiquadFilter(); qThru = ctx.createGain(); qWet = ctx.createGain(); qWet.gain.value = 0;
     bassBus.connect(qThru).connect(bGate); bassBus.connect(qFilt).connect(qWet).connect(bGate);
-    const bassReplay = ctx.createGain(); arrangementInputs.bass = bassReplay;
-    bassReplay.connect(qThru); bassReplay.connect(qFilt);
     updateDrumFilt(); bassPanN.connect(bassFxN).connect(fxIn); bassPanN.connect(bassDryN).connect(dryIn);
     bassPanN.connect(bassFx2N).connect(sendMod("bassFx2", fxIn2));
     const bassTap = ctx.createAnalyser(); bassTap.fftSize = 1024; bassBus.connect(bassTap); addScope($("scopeBass"), bassTap);
@@ -4989,30 +4974,27 @@ body.custom-theme .synth .screen { --scr-ink: var(--theme-display-ink); --scr-bg
     if (state.bassEngine === "303") load303();
     plugBus = ctx.createGain(); plugPanN = ctx.createStereoPanner ? ctx.createStereoPanner() : ctx.createGain();
     plugFxN = ctx.createGain(); plugDryN = ctx.createGain(); plugFx2N = ctx.createGain();
-    plugBus.connect(chanGate("plug", plugPanN)); plugPanN.connect(plugFxN).connect(fxIn); plugPanN.connect(plugDryN).connect(dryIn);
-    arrangementFeed("plug", plugPanN);
+    plugBus.connect(channelInput("plug", chanGate("plug", plugPanN))); plugPanN.connect(plugFxN).connect(fxIn); plugPanN.connect(plugDryN).connect(dryIn);
     plugPanN.connect(plugFx2N).connect(sendMod("plugFx2", fxIn2));
     plugMix(); plugBoot();
     // Strudel's own channel: its level, pan and sends, like the plugin's
     strBus = ctx.createGain(); strPanN = ctx.createStereoPanner ? ctx.createStereoPanner() : ctx.createGain();
     strFxN = ctx.createGain(); strDryN = ctx.createGain(); strFx2N = ctx.createGain();
-    strBus.connect(chanGate("str", strPanN)); strPanN.connect(strFxN).connect(fxIn); strPanN.connect(strDryN).connect(dryIn);
-    arrangementFeed("str", strPanN);
+    strBus.connect(channelInput("str", chanGate("str", strPanN))); strPanN.connect(strFxN).connect(fxIn); strPanN.connect(strDryN).connect(dryIn);
     strPanN.connect(strFx2N).connect(sendMod("strFx2", fxIn2));
     strMix();
     initEuclidAudio();
     walBus = ctx.createGain();
     walPan = ctx.createStereoPanner ? ctx.createStereoPanner() : ctx.createGain();
-    walBus.connect(chanGate("wal", walPan));
-    arrangementFeed("wal", walPan);
+    walBus.connect(channelInput("wal", chanGate("wal", walPan)));
     walSends = [fxIn, sendMod("walFx2", fxIn2), dryIn].map(dest => {
       const gain = ctx.createGain();
       walPan.connect(gain).connect(dest);
       return gain;
     });
     walMix();
-    mixTaps.wal = tapOf(walBus);
-    Object.assign(mixTaps, { sub: oscTaps[0], osc1: oscTaps[1], osc2: oscTaps[2], osc3: oscTaps[3], noise: oscTaps[4], gm: tapOf(gmBus), bass: tapOf(bassBus), plug: tapOf(plugBus), str: tapOf(strBus), master: tapOf(limOn, limOff) });
+    for (const ch of CHANNELS) mixTaps[ch] = tapOf(...channelRack.outputs(ch));
+    mixTaps.master = tapOf(limOn, limOff);
     if (sync.out) applyOutput();
     [0, 1].forEach(i => {
       const osc = ctx.createOscillator(), g = {};
@@ -5274,18 +5256,26 @@ body.custom-theme .synth .screen { --scr-ink: var(--theme-display-ink); --scr-bg
     drawMix();
   }
   function setArrangementBounceChannel(channel) {
-    updateArrangementVoiceSends();
     const t = ctx.currentTime;
-    CHANNELS.forEach(ch => (chanGates[ch] || []).forEach(g =>
-      g.gain.setValueAtTime(channel === null ? (chanHeard(ch) ? 1 : 0) : (ch === channel ? 1 : 0), t)));
+    CHANNELS.forEach(ch => (chanGates[ch] || []).forEach(g => {
+      g.gain.setValueAtTime(channel === null ? (chanHeard(ch) ? 1 : 0) : (ch === channel ? 1 : 0), t);
+    }));
   }
   const VOICE_CH = ["sub", "osc1", "osc2", "osc3", "noise"]; // voiceOsc's n
-  let voiceIns = null; // per channel: [to FX 1, to the dry path, to FX 2]
-  function route(node, pan, send, ch, send2 = 0) {
-    const io = ch && voiceIns && voiceIns[ch], dests = io ? [io[0], io[2], io[1]] : [fxIn, fxIn2, dryIn];
-    let out = node, p = null;
-    if (ctx.createStereoPanner) { p = ctx.createStereoPanner(); p.pan.value = pan / 100; node.connect(p); out = p; }
-    splitSends(send, send2).forEach((share, i) => { if (share > 0) { const g = ctx.createGain(); g.gain.value = share; out.connect(g).connect(dests[i]); } });
+  let voiceIns = null;
+  function updateVoiceSends() {
+    if (!voiceIns) return;
+    VOICE_CH.forEach(ch => {
+      const sendKey = ch.startsWith("osc") ? "send" + ch.slice(3) : ch + "Send";
+      splitSends(state[sendKey], state[ch + "Fx2"]).forEach((share, i) => {
+        voiceIns[ch].sends[i].gain.setTargetAtTime(share, ctx.currentTime, 0.01);
+      });
+    });
+  }
+  function routeVoice(node, pan, ch) {
+    const p = ctx.createStereoPanner?.();
+    if (p) { p.pan.value = pan / 100; node.connect(p); }
+    (p || node).connect(voiceIns[ch].input);
     return p;
   }
   // Which filter's settings an oscillator uses: locked, filter 1 for all; unlocked, osc 2 and osc 3 have their own.
@@ -5295,7 +5285,7 @@ body.custom-theme .synth .screen { --scr-ink: var(--theme-display-ink); --scr-bg
   // One oscillator: osc -> its amp envelope -> filter (its own copy, with filter 1, 2 or 3's settings) -> pan and sends.
   // n = which oscillator (1, 2, 3, or 0 for the sub and the noise), for the targets that move one oscillator, or move the two in opposite directions.
   // type "noise:<colour>" plays looped noise instead of a wave (freq is then ignored).
-  function voiceOsc(type, freq, t, gate, peak, env, pan, send, n, send2 = 0) {
+  function voiceOsc(type, freq, t, gate, peak, env, pan, n) {
     const noise = type.startsWith("noise:");
     const o = noise ? ctx.createBufferSource() : ctx.createOscillator(), g = ctx.createGain(), f = ctx.createBiquadFilter();
     if (noise) { o.buffer = colourNoise(type.slice(6)); o.loop = true; }
@@ -5315,7 +5305,7 @@ body.custom-theme .synth .screen { --scr-ink: var(--theme-display-ink); --scr-bg
     const levelSwing = (pair ? swingOf("mix") : 0) + (n === 2 ? swingOf("level2") : 0);
     let tail = f, lv = null;
     if (levelSwing) { lv = ctx.createGain(); lv.gain.value = 1 - levelSwing; f.connect(lv); tail = lv; }
-    const p = route(tail, pan, send, VOICE_CH[n], send2);
+    const p = routeVoice(tail, pan, VOICE_CH[n]);
     if (oscTaps) tail.connect(oscTaps[n] || oscTaps[0]); // its tiny scope
     const links = [];
     const link = (node, param) => { if (param) { node.connect(param); links.push([node, param]); } };
@@ -5385,7 +5375,7 @@ body.custom-theme .synth .screen { --scr-ink: var(--theme-display-ink); --scr-bg
     const env1 = [secs(state.atk, 0.003), secs(state.dec, 0.001), state.sus / 100, secs(state.rel, 0.01)];
     const env3 = which === 3 && state.cpEnv === "own" ? [secs(state.cpAtk, 0.003), secs(state.cpDec, 0.001), state.cpSus / 100, secs(state.cpRel, 0.01)] : env1;
     const osc3 = () => voiceOsc(wv("wave3"), freq * Math.pow(2, (state.pitch3 + state.fine3 / 100) / 12), t, gate,
-      vel * quietFor(wv("wave3")) * state.vol3 / 100, env3, panBy(state.pan3, sw), state.send3, 3, state.osc3Fx2);
+      vel * quietFor(wv("wave3")) * state.vol3 / 100, env3, panBy(state.pan3, sw), 3);
     midiNote(which === 3 ? "cp" : which === 2 ? "seq2" : "mel", 60 + semi + base + state.transpose, t, gate, vel);
     if (which !== 2 && which !== 3 && drumsOn()) midiDrum(drumKey(semi), t, (accent ? 1 : 0.75) * voiceScale);
     // The plugin and the DW-303 can follow sequencer 1 or 2; the 303 plays one note at a time, so it takes each step's
@@ -5401,21 +5391,21 @@ body.custom-theme .synth .screen { --scr-ink: var(--theme-display-ink); --scr-bg
       // Drums are a voice of their own, with their own envelopes, filters, level, pan and send.
       if (drumsOn() && hears("Drums")) { GM[drumKey(semi)][2](t, (accent ? 1 : 0.75) * voiceScale * (1 + 0.8 * modAt("velocity", t)) * (sw ? sw.g : 1)); drumFiltHit(dFilt, t, gate); }
       if (gmOn() && hears("Gm")) playGm(60 + semi + base + state.transpose, t, gate, vel);
-      if (state.wave !== "off" && hears("1")) voiceOsc(wv("wave"), f1, t, gate, vel * quietFor(wv("wave")) * state.vol1 / 100, env1, panBy(state.pan1, sw), state.send1, 1, state.osc1Fx2);
+      if (state.wave !== "off" && hears("1")) voiceOsc(wv("wave"), f1, t, gate, vel * quietFor(wv("wave")) * state.vol1 / 100, env1, panBy(state.pan1, sw), 1);
     }
     if (state.wave2 !== "off" && which !== 1 && hears("2")) voiceOsc(wv("wave2"), freq * Math.pow(2, (state.pitch2 + state.fine2 / 100) / 12), t, gate,
       vel * quietFor(wv("wave2")) * state.vol2 / 100,
-      [secs(state.a2atk, 0.003), secs(state.a2dec, 0.001), state.a2sus / 100, secs(state.a2rel, 0.01)], panBy(state.pan2, sw), state.send2, 2, state.osc2Fx2);
+      [secs(state.a2atk, 0.003), secs(state.a2dec, 0.001), state.a2sus / 100, secs(state.a2rel, 0.01)], panBy(state.pan2, sw), 2);
     if (which === 2) return;
     // Osc 3 rides along with osc 1 on osc 1's envelope, unless it is busy with the counter line.
     if (state.wave3 !== "off" && (!cpActive() || prNow === "3") && hears("3")) osc3();
     // The sub doubles osc 1 an octave or two down, by default centred and dry: low end through reverb and stereo effects
     // turns to mud. Sway leaves it where its own pan puts it.
     if (state.sub !== "off" && sub && state.wave !== "off" && hears("1")) voiceOsc(wv("subWave"), f1 / Math.pow(2, +state.sub), t, gate,
-      (vel / voiceScale) * quietFor(wv("subWave")) * state.subVol / 100, env1, state.subPan, state.subSend, 0, state.subFx2);
+      (vel / voiceScale) * quietFor(wv("subWave")) * state.subVol / 100, env1, state.subPan, 0);
     // Noise once per step, through its own pan and sends and the filter: with the filter envelope it makes breath, chiff or a snare.
     if (state.noise !== "off" && sub && hears("1")) voiceOsc("noise:" + state.noise, 0, t, gate,
-      (vel / voiceScale) * 0.5 * state.noiseVol / 100, env1, panBy(state.noisePan, sw), state.noiseSend, 4, state.noiseFx2);
+      (vel / voiceScale) * 0.5 * state.noiseVol / 100, env1, panBy(state.noisePan, sw), 4);
   }
 
   // ---------- skip beat ----------
@@ -6043,7 +6033,7 @@ body.custom-theme .synth .screen { --scr-ink: var(--theme-display-ink); --scr-bg
     document.querySelectorAll(".bank").forEach(syncBank);
     syncTargets();
     syncOutputs();
-    syncMasterEq();
+    masterEqEditor.sync();
     syncFormula();
     syncText();
     if ($("skipStrip")) drawSkip();
@@ -6395,6 +6385,7 @@ body.custom-theme .synth .screen { --scr-ink: var(--theme-display-ink); --scr-bg
 
   // ---------- wiring: every control writes its value into state, then its side effect runs ----------
   function onSetting(k) {
+    if (/^(send[123]|(?:osc[123]|sub|noise)Fx2|(?:sub|noise)Send)$/.test(k)) updateVoiceSends();
     if (EQ_KEYS.has(k)) {
       const el = $(k);
       if (el?.type === "number" || el?.type === "range") {
@@ -6402,7 +6393,7 @@ body.custom-theme .synth .screen { --scr-ink: var(--theme-display-ink); --scr-bg
         state[k] = Math.min(+el.max, Math.max(+el.min, value));
         el.value = state[k];
       }
-      applyMasterEq(); syncMasterEq(); return;
+      applyMasterEq(); masterEqEditor.sync(); return;
     }
     switch (k) {
       case "tempo": drawEnvelope(); updateDelayTime(); d3Draw(); strTempo(); walTempo(); break;
@@ -6443,7 +6434,6 @@ body.custom-theme .synth .screen { --scr-ink: var(--theme-display-ink); --scr-bg
       case "beatRes": beatRetime(); beatPage = 0; drawBeat(); break;
       case "beatRate": beatHalf = 0; drawBeat(); break;
       case "beatVol": case "beatSend": case "beatFx2": case "beatKit": case "beatPan": updateBeatChain(); drawFxTabs(); break;
-      case "eqLow": case "eqMid": case "eqHigh": applyMasterEq(); break;
       case "masterLim": limApply(); break;
       case "morphTime": case "morphGlide": case "morphCurve": drawMorph(); break;
       case "morphA": case "morphB": case "morphC": case "morphD": morphCache.clear(); drawMorph(); drawPad(); break;
@@ -7056,7 +7046,7 @@ body.custom-theme .synth .screen { --scr-ink: var(--theme-display-ink); --scr-bg
     });
     ["skipPat", "s2skipPat", "shiftPat", "s2shiftPat", "swayPat", "s2swayPat"].forEach(k => { state[k] = cleanPat(state[k]); });
     refreshControls();
-    if (kind !== "pattern") syncWamUi();
+    if (kind === "patch" || kind === "sound") restoreChannelRack(kind);
     [1, 2].forEach(i => { const key = i === 2 ? "s2start" : "start"; state[key] = clampStart(state[key], seqCfg(i)); });
     $("start").value = state[sk("start")];
     applyAudioState();
@@ -7252,7 +7242,7 @@ body.custom-theme .synth .screen { --scr-ink: var(--theme-display-ink); --scr-bg
     }
     touched();
     if (selected.has("Oscillators")) {
-      updateDrumChain(); updateGmChain();
+      updateVoiceSends(); updateDrumChain(); updateGmChain();
       if (gmOn()) loadGm(state.gmInst);
     }
     if (selected.has("Filter")) updateDrumFilt();
@@ -7351,7 +7341,7 @@ body.custom-theme .synth .screen { --scr-ink: var(--theme-display-ink); --scr-bg
       const strip = document.querySelector(`[data-mx="${channel}"]`);
       if (strip) lockPanel(strip, name + " mixer channel", id);
     }
-    document.querySelectorAll("[data-wam-bus]").forEach(panel => lockPanel(panel, "WAM effects"));
+
     document.querySelectorAll('[data-prtab="Plug"]').forEach(button => lockButton(button, "Plugin piano roll", "plugOpen"));
     for (const select of [$("gmInst"), document.querySelector('.stepper[data-for="gmInst"] select')]) {
       for (const [index, option] of [...select.options].entries()) {
@@ -7390,7 +7380,7 @@ body.custom-theme .synth .screen { --scr-ink: var(--theme-display-ink); --scr-bg
   }
   const SHARE_HASH = /[#&](z|p=?)([A-Za-z0-9_-]{2,})/;
   async function shareLink() {
-    await Promise.all([saveWamState(1), saveWamState(2)]);
+    await channelRack.captureAll();
     const diff = {};
     KEYS.forEach(k => {
       if (state[k] === DEFAULTS[k]) return;
@@ -7425,7 +7415,7 @@ body.custom-theme .synth .screen { --scr-ink: var(--theme-display-ink); --scr-bg
     const clean = {};
     KEYS.forEach(k => {
       if (!(k in raw) || typeof raw[k] !== typeof DEFAULTS[k]) return;
-      clean[k] = typeof raw[k] === "string" ? raw[k].slice(0, /^morph[A-D]$/.test(k) ? 20000 : k === "bass3Mem" ? 5000 : k === "walSource" ? 100000 : 2000) : raw[k];
+      clean[k] = typeof raw[k] === "string" ? raw[k].slice(0, /^morph[A-D]$/.test(k) ? 20000 : k === "bass3Mem" ? 5000 : k === "eqRack" ? 6000000 : k === "walSource" ? 100000 : 2000) : raw[k];
     });
     applyValues("patch", { ...DEFAULTS, ...legacyEuclid(clean) });
     ["patch", "sound", "pattern"].forEach(kind => { MEM[kind].loaded = null; MEM[kind].edited = false; showMem(kind); });
@@ -7470,7 +7460,7 @@ body.custom-theme .synth .screen { --scr-ink: var(--theme-display-ink); --scr-bg
   async function saveMem() {
     const kind = saveKind, m = MEM[kind], name = $("presetName").value.trim(), msg = $("saveMsg");
     if (!name) { msg.textContent = "Type a name first."; $("presetName").focus(); return; }
-    if (kind !== "pattern") await Promise.all([saveWamState(1), saveWamState(2)]);
+    if (kind !== "pattern") await channelRack.captureAll();
     const items = readMem(kind);
     if (!items) { msg.textContent = storageError; return; }
     const values = Object.fromEntries(m.keys.map(k => [k, state[kind === "pattern" ? sk(k) : k]]));
@@ -7651,6 +7641,7 @@ body.custom-theme .synth .screen { --scr-ink: var(--theme-display-ink); --scr-bg
   // "cols" (section cards in columns). main: the main card's blocks (or "beforeH3": everything before the first
   // section); top: blocks for the cards above; split: containers whose own sections become cards (Beat manipulation).
   const STAGE_VIEWS = [
+    { id: "webFxDrawer", op: "webFxOpen", layout: "side", main: ["#webFxLibrary"], sideW: "minmax(225px, 0.65fr)" },
     { id: "euclidDrawer", op: "euclidOpen", layout: "side", main: ["#euclidWheels", "#euclidGuide"], sideW: "minmax(208px, 0.52fr)" },
     { id: "prDrawer", op: "prOpen", layout: "top", top: [[".prtabs", ".prpanel"], [".prtop", ".rollgrid", ".patctl", "#prRecMsg"]], main: ["#prScroll"] },
     { id: "beatDrawer", op: "beatOpen", layout: "side", main: [".beatpages", "#beatGrid", ".patctl"], sideW: "300px" },
@@ -9004,74 +8995,46 @@ body.custom-theme .synth .screen { --scr-ink: var(--theme-display-ink); --scr-bg
   BUS_SENDS[1].push(["plugSend", () => plugLive()]); BUS_SENDS[2].push(["plugFx2", () => plugLive()]);
   BUS_SENDS[1].push(["strSend", () => strOn]); BUS_SENDS[2].push(["strFx2", () => strOn]);
   BUS_SENDS[1].push(["walSend", () => !!walPlayer]); BUS_SENDS[2].push(["walFx2", () => !!walPlayer]);
-  const wamUi = b => document.querySelector(`[data-wam-bus="${b}"]`);
-  const WAM_EXAMPLE = "https://www.webaudiomodules.com/community/plugins/burns-audio/distortion/index.js";
-  async function saveWamState(b) {
-    const slot = wamSlots[b];
-    if (!slot?.plugin || slot.url !== state[`wamUrl${b}`]) return;
-    try {
-      const value = await slot.saveState();
-      if (value && value !== state[`wamState${b}`]) {
-        touched(); state[`wamState${b}`] = value; markEdited(`wamState${b}`);
-      }
-    } catch (error) { console.warn("WAM state could not be saved", error); }
+  function restoreChannelRack(kind) {
+    if (kind === "patch") channelRack.restore(state.eqRack);
+    // Patches from the two-return host retain their original insert positions and settings.
+    for (const bus of [1, 2]) {
+      const url = state["wamUrl" + bus];
+      if (url) channelRack.legacy("fx" + bus, url, state["wamState" + bus]);
+      state["wamUrl" + bus] = state["wamState" + bus] = "";
+    }
   }
-  function syncWamUi() {
-    [1, 2].forEach(b => {
-      const ui = wamUi(b), slot = wamSlots[b], url = state[`wamUrl${b}`];
-      ui.querySelector("input").value = url;
-      if (slot?.plugin && slot.url !== url) {
-        slot.remove(); ui.querySelector(".wam-gui").replaceChildren();
-      }
-      if (slot?.plugin && state[`wamState${b}`] && slot.restoredState !== state[`wamState${b}`]) {
-        slot.restoredState = state[`wamState${b}`];
-        try { Promise.resolve(slot.plugin.audioNode.setState?.(JSON.parse(slot.restoredState))).catch(error => console.warn("WAM state could not be restored", error)); }
-        catch (error) { console.warn("WAM state could not be restored", error); }
-      }
-      ui.querySelector(".wam-status").textContent = slot?.plugin ? `${slot.plugin.name || "Module"} loaded` : url ? "Click Load to enable this effect" : "No module loaded";
-    });
-  }
-  function initWamEffects() {
-    if (freeSynth) return;
-    [1, 2].forEach(b => {
-      const ui = wamUi(b), input = ui.querySelector("input"), status = ui.querySelector(".wam-status"), guiBox = ui.querySelector(".wam-gui");
-      ui.querySelector(".wam-example").addEventListener("click", () => { input.value = WAM_EXAMPLE; status.textContent = "Example: Simple Distortion · click Load to enable"; });
-      ui.querySelector(".wam-load").addEventListener("click", async () => {
-        const raw = input.value.trim();
-        if (!raw) { status.textContent = "Enter a WAM 2 index.js URL."; return; }
-        status.textContent = "Loading module…";
-        try {
-          const { WamEffectSlot, moduleUrl } = await import("./wam-effects.js");
-          const url = moduleUrl(raw);
-          ensureAudio(); await ctx.resume();
-          if (!wamSlots[b]) {
-            const slot = wamSlots[b] = new WamEffectSlot(ctx);
-            wamInputs[b].disconnect(wamMix);
-            wamInputs[b].connect(slot.input);
-            slot.output.connect(wamMix);
-          }
-          const slot = wamSlots[b];
-          if (slot.plugin) await saveWamState(b);
-          if (url !== state[`wamUrl${b}`]) { touched(); state[`wamUrl${b}`] = url; state[`wamState${b}`] = ""; markEdited(`wamUrl${b}`); }
-          slot.remove(); guiBox.replaceChildren();
-          const loaded = await slot.load(url, state[`wamState${b}`]);
-          if (!loaded) return;
-          slot.restoredState = state[`wamState${b}`];
-          if (loaded.gui) guiBox.append(loaded.gui);
-          status.textContent = `${loaded.plugin.name || "Module"} loaded on FX ${b}`;
-        } catch (error) { status.textContent = `Could not load module: ${error.message || error}`; }
+  function initChannelRack() {
+    const names = Object.fromEntries([...document.querySelectorAll(".mxs")].map(strip =>
+      [strip.dataset.mx, strip.querySelector(".mxname span:last-child").textContent]));
+    channelRack = PrimeChannelRack.create({ names, storage: appStorage, freeSynth, ensureAudio, context: () => ctx,
+      eqBands: EQ_BANDS, eqDefaults, eqTypes, applyEqBand, createEqEditor,
+      onEdit: value => { state.eqRack = value; touched(); markEdited("eqRack"); } });
+    $("webFxOpen").onclick = () => { if (!freeSynth) { $("settingsDlg").close(); $("webFxDrawer").showModal(); $("libraryEffect").focus({ preventScroll: true }); } };
+    $("webFxClose").onclick = () => $("webFxDrawer").close();
+    $("mathChannelEq").onclick = () => channelRack.open(editSeq === 2 ? "osc2" : generatorChannels("mathRun")[0] || "osc1");
+    const drawers = { cp: "osc3", beat: "beat", euclid: "euclid", pr: "osc1", bass: "bass", plug: "plug", str: "str", wal: "wal" };
+    for (const [id, ch] of Object.entries(drawers)) {
+      const actions = $(id + "Drawer").querySelector(".dlg-actions");
+      const mainEq = actions.querySelector("[data-open-eq]");
+      if (mainEq) mainEq.textContent = "Master EQ";
+      const button = rackButton("Channel EQ", () => {
+        const part = { 1: "osc1", 2: "osc2", 3: "osc3", Drums: "drums", Gm: "gm", Plug: "plug", Bass: "bass" };
+        channelRack.open(id === "pr" ? part[prTab] || ch : ch);
       });
-      ui.querySelector(".wam-remove").addEventListener("click", async () => {
-        await saveWamState(b);
-        wamSlots[b]?.remove(); guiBox.replaceChildren();
-        status.textContent = state[`wamUrl${b}`] ? "Bypassed · click Load to enable" : "No module loaded";
-      });
-      const capture = () => { if (wamSlots[b]?.plugin) void saveWamState(b); };
-      guiBox.addEventListener("change", capture, true);
-      guiBox.addEventListener("pointerup", capture, true);
-      guiBox.addEventListener("keyup", capture, true);
-    });
-    syncWamUi();
+      actions.prepend(button);
+    }
+    for (const strip of document.querySelectorAll(".mxs")) {
+      const ch = strip.dataset.mx;
+      const button = rackButton(ch === "master" ? "Master EQ" : "EQ / FX", () => ch === "master" ? $("eqOpen").click() : channelRack.open(ch));
+      button.setAttribute("aria-label", names[ch] + " EQ");
+      strip.querySelector(".mxname").after(button);
+    }
+    function rackButton(label, action) {
+      const button = document.createElement("button");
+      button.type = "button"; button.className = "hw channel-shortcut"; button.textContent = label; button.onclick = action;
+      return button;
+    }
   }
   function drawFxTabs() {
     document.querySelectorAll("[data-fxtab]").forEach(t => {
@@ -9080,7 +9043,6 @@ body.custom-theme .synth .screen { --scr-ink: var(--theme-display-ink); --scr-bg
       t.querySelector(".led").classList.toggle("on", b === fxTabNow); // lit on the tab that is showing, like any pressed button
     });
     document.querySelectorAll("[data-fxpanel]").forEach(p => { p.hidden = +p.dataset.fxpanel !== fxTabNow; });
-    document.querySelectorAll("[data-wam-bus]").forEach(p => { p.hidden = +p.dataset.wamBus !== fxTabNow; });
   }
   function initFxTabs() {
     document.querySelector(".fxtabs").addEventListener("click", e => { const t = e.target.closest("[data-fxtab]"); if (t) { fxTabNow = +t.dataset.fxtab; drawFxTabs(); } });
@@ -9355,10 +9317,15 @@ body.custom-theme .synth .screen { --scr-ink: var(--theme-display-ink); --scr-bg
   function initEuclidAudio() {
     euclidBus = ctx.createAnalyser();
     euclidBus.fftSize = 2048;
-    const replayPan = ctx.createStereoPanner ? ctx.createStereoPanner() : ctx.createGain();
-    arrangementFeed("euclid", chanGate("euclid", replayPan));
+    // Circles have independent send balances. Sum each destination before processing it.
+    const paths = [fxIn, fxIn2, dryIn].map(dest => channelRack.input("euclid", chanGate("euclid", dest)));
+    // An old arrangement clip has one Euclidean stem, so replay it using the
+    // module-level sends. New notes still retain their per-circle sends live.
+    arrangementInputs.euclid = ctx.createGain();
+    const replaySplit = ctx.createGain();
+    arrangementInputs.euclid.connect(chanGate("euclid", replaySplit));
     euclidReplaySends = [fxIn, fxIn2, dryIn].map(dest => {
-      const gain = ctx.createGain(); replayPan.connect(gain).connect(dest); return gain;
+      const gain = ctx.createGain(); replaySplit.connect(gain).connect(dest); return gain;
     });
     euTracks.forEach(track => {
       track.level = ctx.createGain();
@@ -9367,21 +9334,20 @@ body.custom-theme .synth .screen { --scr-ink: var(--theme-display-ink); --scr-bg
       track.modulePan = ctx.createStereoPanner ? ctx.createStereoPanner() : ctx.createGain();
       track.level.connect(track.pan).connect(track.module);
       track.module.connect(euclidBus);
-      track.module.connect(chanGate("euclid", track.modulePan));
-      track.sends = [fxIn, fxIn2, dryIn].map(dest => {
+      track.module.connect(track.modulePan);
+      track.sends = paths.map(dest => {
         const gain = ctx.createGain();
         track.modulePan.connect(gain).connect(dest);
         return gain;
       });
     });
-    mixTaps.euclid = euclidBus;
     euclidMix();
   }
   function euclidMix() {
     if (!euclidBus) return;
     const t = ctx.currentTime;
-    const [fx1, fx2, dry] = splitSends(state.beatEuSend, state.beatEuFx2);
-    [fx1, fx2, dry].forEach((level, i) => euclidReplaySends[i].gain.setTargetAtTime(level, t, 0.015));
+    splitSends(state.beatEuSend, state.beatEuFx2).forEach((level, i) =>
+      euclidReplaySends[i].gain.setTargetAtTime(level, t, 0.015));
     euTracks.forEach((track, slot) => {
       track.module.gain.setTargetAtTime(state.beatEuVol / 100, t, 0.015);
       track.modulePan.pan?.setTargetAtTime(state.beatEuPan / 100, t, 0.015);
@@ -10490,7 +10456,7 @@ body.custom-theme .synth .screen { --scr-ink: var(--theme-display-ink); --scr-bg
   }
   // ---------- filter: 1, 2, 3 pick which filter the knobs edit; the lock puts filter 1 on all three oscillators ----------
   let filtView = 1;
-  const setCtl = (k, v) => { const el = $(k); el.value = String(v); fire(el, el.tagName === "SELECT" ? "change" : "input"); };
+  const setCtl = (k, v) => { const el = $(k); el.value = String(v); fire(el, el.tagName === "SELECT" || (el.type === "number" && EQ_KEYS.has(k)) ? "change" : "input"); };
   function drawFilt() {
     if (!$("fLockBtn")) return;
     const locked = state.fLock !== "off", drums = state.fDrums === "on", bass = state.fBass === "on";
@@ -11120,7 +11086,7 @@ body.custom-theme .synth .screen { --scr-ink: var(--theme-display-ink); --scr-bg
     raw = legacyDrums(legacySkip(raw));
     const out = {};
     keys.forEach(k => {
-      if (k in raw && typeof raw[k] === typeof DEFAULTS[k]) out[k] = typeof raw[k] === "string" ? raw[k].slice(0, k === "walSource" ? 100000 : 2000) : raw[k];
+      if (k in raw && typeof raw[k] === typeof DEFAULTS[k]) out[k] = typeof raw[k] === "string" ? raw[k].slice(0, k === "eqRack" ? 6000000 : k === "walSource" ? 100000 : 2000) : raw[k];
     });
     return out;
   }
@@ -12242,8 +12208,7 @@ body.custom-theme .synth .screen { --scr-ink: var(--theme-display-ink); --scr-bg
   }
 
   // ---------- mixer: every channel's fader, pan and sends side by side, each with a meter in dB ----------
-  // The faders write the same settings as the panel's VOL knobs; the meters read a tap on each channel (after its level,
-  // before its pan and the master volume) and the master's output.
+  // Channel meters and recorded stems tap the output of each rack. Master taps the final output.
   const mixTaps = {};
   let arrangement = null;
   function tapOf(...nodes) { const an = ctx.createAnalyser(); an.fftSize = 2048; nodes.forEach(n => n && n.connect(an)); return an; }
@@ -12333,141 +12298,185 @@ body.custom-theme .synth .screen { --scr-ink: var(--theme-display-ink); --scr-bg
     f.addEventListener("dblclick", () => set(DEFAULTS[key]));
     faderShow(f);
   }
-  function buildEqControls() {
-    const types = [["off", "Off"], ["peaking", "Bell"], ["lowshelf", "Low shelf"], ["highshelf", "High shelf"],
-      ["highpass", "High pass"], ["lowpass", "Low pass"], ["notch", "Notch"]];
-    $("eqBandTable").innerHTML = EQ_BANDS.map(([key, name]) => {
-      const gainId = ["eqLow", "eqMid", "eqHigh"].includes(key) ? `data-eq-proxy="${key}"` : `id="${key}"`;
-      return `<div class="eq-band-row" role="group" aria-label="${name}" data-eq-row="${key}">
-        <span>${name}</span>
-        <label>Type<select id="${key}Type" aria-label="${name} filter type">${types.map(([value, label]) => `<option value="${value}">${label}</option>`).join("")}</select></label>
-        <label>Frequency<input id="${key}Freq" aria-label="${name} frequency in hertz" type="number" min="20" max="20000" step="1"></label>
-        <label>Q<input id="${key}Q" aria-label="${name} Q" type="number" min="0.1" max="18" step="0.01"></label>
-        <label>Gain dB<input ${gainId} aria-label="${name} gain in decibels" type="number" min="-18" max="18" step="0.1"></label>
-      </div>`;
-    }).join("");
-  }
-
-  let eqPlotContext, eqPlotFilters, eqWaveFrame = 0;
   const eqPlotBox = (w, h) => ({ left: 42, right: w - 20, top: 20, bottom: h - 31 });
   const eqPlotX = (hz, b) => b.left + Math.log(hz / 20) / Math.log(1000) * (b.right - b.left);
   const eqPlotY = (db, b) => b.top + (18 - Math.max(-18, Math.min(18, db))) / 36 * (b.bottom - b.top);
   const eqHasGain = type => !["highpass", "lowpass", "notch"].includes(type);
   const eqHasQ = type => !["off", "lowshelf", "highshelf"].includes(type);
-  function eqHandle(key, b) {
-    const type = state[key + "Type"];
-    return { x: eqPlotX(state[key + "Freq"], b), y: eqPlotY(eqHasGain(type) ? state[key] : 0, b) };
-  }
-  function drawEqWave(g, b, analyser, color) {
-    if (!analyser || !ctx || ctx.state !== "running") return;
-    const data = new Float32Array(analyser.fftSize);
-    analyser.getFloatTimeDomainData(data);
-    g.beginPath();
-    for (let px = b.left; px <= b.right; px += 2) {
-      const i = Math.min(data.length - 1, Math.floor((px - b.left) / (b.right - b.left) * data.length));
-      const py = (b.top + b.bottom) / 2 - data[i] * (b.bottom - b.top) * 0.42;
-      if (px === b.left) g.moveTo(px, py); else g.lineTo(px, py);
+  function createEqEditor(root, { read, write, waves, prefix = "" }) {
+    const id = name => prefix + name;
+    const controls = {};
+    root.classList.add("eq-editor");
+    root.innerHTML = `<div class="eq-response" id="${id("eqResponse")}" role="img" aria-label="EQ frequency response from 20 Hz to 20 kHz"><canvas></canvas></div>
+      <div class="eq-wave-controls"><label for="${id("eqWaveView")}">Signal behind EQ</label>
+        <select id="${id("eqWaveView")}"><option value="both">Before + after</option><option value="before">Before EQ</option><option value="after">After EQ</option><option value="none">None</option></select>
+        <span>Orange: before · Blue: after</span><span class="note-text">Drag to change frequency and gain. Shift-drag vertically to adjust Q.</span></div>
+      <div class="eq-band-scroll"><div class="eq-band-table" role="group" aria-label="Parametric EQ bands"></div></div>`;
+    const graph = root.querySelector(".eq-response"), graphCanvas = graph.querySelector("canvas");
+    const table = root.querySelector(".eq-band-table"), waveSelect = root.querySelector("select");
+    table.innerHTML = EQ_BANDS.map(([key, name]) => `<div class="eq-band-row" role="group" aria-label="${name}">
+      <span>${name}</span>
+      <label>Type<select data-key="${key}Type" aria-label="${name} filter type">${eqTypes.map(([v, label]) => `<option value="${v}">${label}</option>`).join("")}</select></label>
+      <label>Frequency<input data-key="${key}Freq" aria-label="${name} frequency in hertz" type="number" min="20" max="20000" step="1"></label>
+      <label>Q<input data-key="${key}Q" aria-label="${name} Q" type="number" min="0.1" max="18" step="0.01"></label>
+      <label>Gain dB<input data-key="${key}" aria-label="${name} gain in decibels" type="number" min="-18" max="18" step="0.1"></label></div>`).join("");
+    for (const input of table.querySelectorAll("[data-key]")) {
+      const key = input.dataset.key;
+      input.id = id(key); controls[key] = input;
+      // Master controls use the board's normal settings binding.
+      if (write) input.onchange = () => {
+        const value = input.type !== "number" ? input.value : Number.isFinite(input.valueAsNumber)
+          ? Math.max(+input.min, Math.min(+input.max, input.valueAsNumber)) : read()[key];
+        write(key, value); sync();
+      };
     }
-    g.strokeStyle = color; g.lineWidth = 1.4; g.stroke();
-  }
-  function drawEqResponse() {
-    const canvas = $("eqResponse").querySelector("canvas"), box = canvas.parentElement.getBoundingClientRect();
-    const w = box.width, h = box.height;
-    if (w < 80 || h < 80) return;
-    const dpr = Math.min(2, devicePixelRatio || 1);
-    if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
-      canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+    let eqPlotContext, eqPlotFilters, points, frame = 0, lastFrame = 0;
+    function eqHandle(key, b) {
+      const state = read(), type = state[key + "Type"];
+      return { x: eqPlotX(state[key + "Freq"], b), y: eqPlotY(eqHasGain(type) ? state[key] : 0, b) };
     }
-    const g = canvas.getContext("2d");
-    g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
-    const b = eqPlotBox(w, h), { left, right, top, bottom } = b;
-    const x = hz => eqPlotX(hz, b), y = db => eqPlotY(db, b);
-    const waveView = $("eqWaveView").value;
-    if (waveView === "before" || waveView === "both") drawEqWave(g, b, eqWaveBefore, "rgba(255, 191, 120, .48)");
-    if (waveView === "after" || waveView === "both") drawEqWave(g, b, eqWaveAfter, "rgba(115, 202, 255, .62)");
-    g.font = "10px monospace"; g.lineWidth = 1;
-    for (const db of [-18, -12, -6, 0, 6, 12, 18]) {
-      g.strokeStyle = db === 0 ? "#587081" : "#273746";
-      g.beginPath(); g.moveTo(left, y(db)); g.lineTo(right, y(db)); g.stroke();
-      g.fillStyle = "#8e9daa"; g.fillText(`${db > 0 ? "+" : ""}${db}`, 4, y(db) + 3);
+    function drawEqWave(g, b, analyser, color) {
+      if (!analyser || !ctx || ctx.state !== "running") return;
+      const data = analyser._eqWave ||= new Float32Array(analyser.fftSize);
+      analyser.getFloatTimeDomainData(data);
+      g.beginPath();
+      for (let px = b.left; px <= b.right; px += 2) {
+        const i = Math.min(data.length - 1, Math.floor((px - b.left) / (b.right - b.left) * data.length));
+        const py = (b.top + b.bottom) / 2 - data[i] * (b.bottom - b.top) * 0.42;
+        if (px === b.left) g.moveTo(px, py); else g.lineTo(px, py);
+      }
+      g.strokeStyle = color; g.lineWidth = 1.4; g.stroke();
     }
-    for (const [hz, label] of [[20, "20"], [100, "100"], [1000, "1k"], [10000, "10k"], [20000, "20k"]]) {
-      const px = x(hz);
-      g.strokeStyle = "#273746"; g.beginPath(); g.moveTo(px, top); g.lineTo(px, bottom); g.stroke();
-      g.fillStyle = "#8e9daa"; g.fillText(label, Math.min(right - 20, px - 8), h - 10);
-    }
-    try {
-      eqPlotContext ??= new OfflineAudioContext(1, 1, 44100);
-      eqPlotFilters ??= EQ_BANDS.map(() => eqPlotContext.createBiquadFilter());
-      const count = Math.max(128, Math.ceil(right - left));
-      const frequencies = Float32Array.from({ length: count }, (_, i) => 20 * 1000 ** (i / (count - 1)));
-      const total = new Float32Array(count).fill(1), magnitude = new Float32Array(count), phase = new Float32Array(count);
+    function drawEqResponse() {
+      const state = read(), canvas = graphCanvas, box = graph.getBoundingClientRect();
+      const w = box.width, h = box.height;
+      if (w < 80 || h < 80) return;
+      const dpr = Math.min(2, devicePixelRatio || 1);
+      if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+        canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+      }
+      const g = canvas.getContext("2d");
+      g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
+      const b = eqPlotBox(w, h), { left, right, top, bottom } = b;
+      const x = hz => eqPlotX(hz, b), y = db => eqPlotY(db, b);
+      const waveView = waveSelect.value;
+      const [eqWaveBefore, eqWaveAfter] = waveView !== "none" && ctx ? waves() : [];
+      if (waveView === "before" || waveView === "both") drawEqWave(g, b, eqWaveBefore, "rgba(255, 191, 120, .48)");
+      if (waveView === "after" || waveView === "both") drawEqWave(g, b, eqWaveAfter, "rgba(115, 202, 255, .62)");
+      g.font = "10px monospace"; g.lineWidth = 1;
+      for (const db of [-18, -12, -6, 0, 6, 12, 18]) {
+        g.strokeStyle = db === 0 ? "#587081" : "#273746";
+        g.beginPath(); g.moveTo(left, y(db)); g.lineTo(right, y(db)); g.stroke();
+        g.fillStyle = "#8e9daa"; g.fillText(`${db > 0 ? "+" : ""}${db}`, 4, y(db) + 3);
+      }
+      for (const [hz, label] of [[20, "20"], [100, "100"], [1000, "1k"], [10000, "10k"], [20000, "20k"]]) {
+        const px = x(hz);
+        g.strokeStyle = "#273746"; g.beginPath(); g.moveTo(px, top); g.lineTo(px, bottom); g.stroke();
+        g.fillStyle = "#8e9daa"; g.fillText(label, Math.min(right - 20, px - 8), h - 10);
+      }
+      try {
+        if (!points) {
+          eqPlotContext ??= new OfflineAudioContext(1, 1, ctx?.sampleRate || 44100);
+          eqPlotFilters ??= EQ_BANDS.map(() => eqPlotContext.createBiquadFilter());
+          const count = Math.max(128, Math.ceil(right - left));
+          const frequencies = Float32Array.from({ length: count }, (_, i) => 20 * 1000 ** (i / (count - 1)));
+          const total = new Float32Array(count).fill(1), magnitude = new Float32Array(count), phase = new Float32Array(count);
+          EQ_BANDS.forEach(([key], index) => {
+            const band = eqPlotFilters[index];
+            applyEqBand(band, key, state);
+            band.getFrequencyResponse(frequencies, magnitude, phase);
+            for (let i = 0; i < count; i++) total[i] *= magnitude[i];
+          });
+          points = Array.from(total, (v, i) => [left + i / (count - 1) * (right - left), y(20 * Math.log10(Math.max(v, 1e-9)))]);
+        }
+        g.beginPath(); g.moveTo(...points[0]); for (let i = 1; i < points.length; i++) g.lineTo(...points[i]);
+        g.lineTo(right, y(0)); g.lineTo(left, y(0)); g.closePath();
+        const fill = g.createLinearGradient(0, top, 0, bottom);
+        fill.addColorStop(0, "rgba(108, 221, 214, .26)"); fill.addColorStop(1, "rgba(108, 221, 214, .02)");
+        g.fillStyle = fill; g.fill();
+        g.beginPath(); g.moveTo(...points[0]); for (let i = 1; i < points.length; i++) g.lineTo(...points[i]);
+        g.strokeStyle = "#86e5df"; g.lineWidth = 2.4; g.shadowColor = "#4bd4d0"; g.shadowBlur = 9; g.stroke(); g.shadowBlur = 0;
+      } catch { /* the controls and audio filters still work if the response API is unavailable */ }
       EQ_BANDS.forEach(([key], index) => {
-        const band = eqPlotFilters[index], type = state[key + "Type"];
-        band.type = type === "off" ? "peaking" : type;
-        band.frequency.value = state[key + "Freq"];
-        band.Q.value = state[key + "Q"];
-        band.gain.value = type === "off" ? 0 : state[key];
-        band.getFrequencyResponse(frequencies, magnitude, phase);
-        for (let i = 0; i < count; i++) total[i] *= magnitude[i];
+        const { x: hx, y: hy } = eqHandle(key, b), off = state[key + "Type"] === "off";
+        g.beginPath(); g.arc(hx, hy, 9, 0, Math.PI * 2);
+        g.fillStyle = off ? "#58636d" : "#ffbf78"; g.fill();
+        g.lineWidth = 2; g.strokeStyle = off ? "#8d969c" : "#fff0d8"; g.stroke();
+        g.fillStyle = off ? "#c7cdd0" : "#2b2319";
+        g.font = "bold 10px monospace"; g.textAlign = "center"; g.textBaseline = "middle";
+        g.fillText(String(index + 1), hx, hy + 0.5);
       });
-      const points = Array.from(total, (v, i) => [left + i / (count - 1) * (right - left), y(20 * Math.log10(Math.max(v, 1e-9)))]);
-      g.beginPath(); g.moveTo(...points[0]); for (let i = 1; i < count; i++) g.lineTo(...points[i]);
-      g.lineTo(right, y(0)); g.lineTo(left, y(0)); g.closePath();
-      const fill = g.createLinearGradient(0, top, 0, bottom);
-      fill.addColorStop(0, "rgba(108, 221, 214, .26)"); fill.addColorStop(1, "rgba(108, 221, 214, .02)");
-      g.fillStyle = fill; g.fill();
-      g.beginPath(); g.moveTo(...points[0]); for (let i = 1; i < count; i++) g.lineTo(...points[i]);
-      g.strokeStyle = "#86e5df"; g.lineWidth = 2.4; g.shadowColor = "#4bd4d0"; g.shadowBlur = 9; g.stroke(); g.shadowBlur = 0;
-    } catch { /* the controls and audio filters still work if the response API is unavailable */ }
-    EQ_BANDS.forEach(([key], index) => {
-      const { x: hx, y: hy } = eqHandle(key, b), off = state[key + "Type"] === "off";
-      g.beginPath(); g.arc(hx, hy, 9, 0, Math.PI * 2);
-      g.fillStyle = off ? "#58636d" : "#ffbf78"; g.fill();
-      g.lineWidth = 2; g.strokeStyle = off ? "#8d969c" : "#fff0d8"; g.stroke();
-      g.fillStyle = off ? "#c7cdd0" : "#2b2319";
-      g.font = "bold 10px monospace"; g.textAlign = "center"; g.textBaseline = "middle";
-      g.fillText(String(index + 1), hx, hy + 0.5);
-    });
-    g.textAlign = "left"; g.textBaseline = "alphabetic";
-  }
-
-  function syncMasterEq() {
-    for (const [key] of EQ_BANDS) {
-      const row = document.querySelector(`[data-eq-row="${key}"]`);
-      if (!row) continue;
-      const type = state[key + "Type"];
-      row.dataset.off = String(type === "off");
-      row.querySelector(`[id="${key}Type"]`).value = type;
-      row.querySelector(`[id="${key}Freq"]`).value = state[key + "Freq"];
-      row.querySelector(`[id="${key}Q"]`).value = state[key + "Q"];
-      const gain = row.querySelector("[data-eq-proxy]") || row.querySelector(`[id="${key}"]`);
-      if (gain) gain.value = state[key];
-      row.querySelector(`[id="${key}Q"]`).disabled = ["off", "lowshelf", "highshelf"].includes(type);
-      if (gain) gain.disabled = ["off", "highpass", "lowpass", "notch"].includes(type);
+      g.textAlign = "left"; g.textBaseline = "alphabetic";
     }
-    drawEqResponse();
-  }
-
-  function stopEqWave() { if (eqWaveFrame) cancelAnimationFrame(eqWaveFrame); eqWaveFrame = 0; }
-  function startEqWave() {
-    if (eqWaveFrame || !$('eqDrawer').open || $('eqResponse').hidden || $('eqWaveView').value === 'none') return;
-    let last = 0;
-    const frame = now => {
-      if (!$('eqDrawer').open || $('eqResponse').hidden || $('eqWaveView').value === 'none') { eqWaveFrame = 0; return; }
-      if (now - last >= 33) { drawEqResponse(); last = now; }
-      eqWaveFrame = requestAnimationFrame(frame);
+    let graphDrag = null;
+    const setGraphValue = (key, value) => {
+      const input = controls[key], rounded = key.endsWith("Freq") ? Math.round(value) : Math.round(value * 100) / 100;
+      if (+input.value === rounded) return;
+      input.value = rounded;
+      fire(input, "change");
     };
-    eqWaveFrame = requestAnimationFrame(frame);
+    graphCanvas.addEventListener("pointerdown", e => {
+      if (e.button !== 0) return;
+      const r = graphCanvas.getBoundingClientRect(), b = eqPlotBox(r.width, r.height);
+      const px = e.clientX - r.left, py = e.clientY - r.top;
+      const hit = EQ_BANDS.map(([key]) => ({ key, dist: Math.hypot(eqHandle(key, b).x - px, eqHandle(key, b).y - py) }))
+        .sort((a, z) => a.dist - z.dist)[0];
+      if (!hit || hit.dist > 17) return;
+      graphDrag = { key: hit.key, pointerId: e.pointerId, startY: py, startQ: read()[hit.key + "Q"] };
+      graphCanvas.setPointerCapture(e.pointerId); graph.classList.add("dragging"); e.preventDefault();
+    });
+    graphCanvas.addEventListener("pointermove", e => {
+      const r = graphCanvas.getBoundingClientRect(), b = eqPlotBox(r.width, r.height);
+      const px = e.clientX - r.left, py = e.clientY - r.top;
+      if (!graphDrag || graphDrag.pointerId !== e.pointerId) {
+        graphCanvas.style.cursor = EQ_BANDS.some(([key]) => Math.hypot(eqHandle(key, b).x - px, eqHandle(key, b).y - py) < 17) ? "grab" : "default";
+        return;
+      }
+      const key = graphDrag.key, type = read()[key + "Type"];
+      const hz = 20 * 1000 ** (Math.max(0, Math.min(1, (px - b.left) / (b.right - b.left))));
+      setGraphValue(key + "Freq", hz);
+      if (e.shiftKey && eqHasQ(type)) {
+        setGraphValue(key + "Q", Math.max(0.1, Math.min(18, graphDrag.startQ * Math.exp((graphDrag.startY - py) * 3 / (b.bottom - b.top)))));
+      } else if (!e.shiftKey && eqHasGain(type)) {
+        setGraphValue(key, Math.max(-18, Math.min(18, 18 - (py - b.top) / (b.bottom - b.top) * 36)));
+      }
+      e.preventDefault();
+    });
+    const endGraphDrag = () => { graphDrag = null; graph.classList.remove("dragging"); };
+    graphCanvas.addEventListener("pointerup", endGraphDrag); graphCanvas.addEventListener("pointercancel", endGraphDrag);
+    function sync() {
+      const state = read();
+      for (const [key] of EQ_BANDS) {
+        const type = state[key + "Type"];
+        for (const suffix of ["Type", "Freq", "Q", ""]) controls[key + suffix].value = state[key + suffix];
+        controls[key].closest(".eq-band-row").dataset.off = String(type === "off");
+        controls[key].disabled = type === "off" || !eqHasGain(type);
+        controls[key + "Q"].disabled = !eqHasQ(type);
+      }
+      points = null;
+      drawEqResponse();
+    }
+    function animate(now) {
+      frame = 0;
+      if (!graph.clientWidth || waveSelect.value === "none") return;
+      if (now - lastFrame >= 33) { drawEqResponse(); lastFrame = now; }
+      frame = requestAnimationFrame(animate);
+    }
+    function resize() {
+      points = null;
+      cancelAnimationFrame(frame); frame = 0;
+      drawEqResponse();
+      if (graph.clientWidth && waveSelect.value !== "none") frame = requestAnimationFrame(animate);
+    }
+    new ResizeObserver(resize).observe(graph);
+    waveSelect.onchange = resize;
+    sync();
+    return { sync };
   }
 
-  function syncAudioPanelDock() {
-    for (const [button, panel] of [["panelEqToggle", "eqDrawer"], ["panelMetersToggle", "metersDrawer"], ["panelMixerToggle", "mixDrawer"]])
-      $(button).setAttribute("aria-pressed", String($(panel).open));
-  }
-
+  let masterEqEditor;
   function initMasterEq() {
-    const dlg = $("eqDrawer"), metersDlg = $("metersDrawer"), graph = $("eqResponse"), graphCanvas = graph.querySelector("canvas");
+    const dlg = $("eqDrawer"), metersDlg = $("metersDrawer");
     let spectrum, scope3d;
     const classicLoads = new Map();
     function loadClassic(src) {
@@ -12562,73 +12571,16 @@ body.custom-theme .synth .screen { --scr-ink: var(--theme-display-ink); --scr-bg
         scope3d.setActive(true);
       } catch { $("eqStatus").textContent += " 3D oscilloscope could not load."; }
     }
-    function mode(advanced) {
-      $("eqResponse").hidden = !advanced;
-      $("eqWaveControls").hidden = !advanced;
-      $("eqBasic").hidden = advanced;
-      $("eqAdvanced").hidden = !advanced;
-      $("eqBasicBtn").setAttribute("aria-pressed", String(!advanced));
-      $("eqAdvancedBtn").setAttribute("aria-pressed", String(advanced));
-      syncMasterEq();
-      if (advanced) startEqWave(); else stopEqWave();
-    }
     function openEq() {
       if (!dlg.open) dlg.show();
-      syncAudioPanelDock();
-      syncMasterEq(); startEqWave();
+      masterEqEditor.sync();
     }
     function openMeters() {
       if (!metersDlg.open) metersDlg.show();
-      syncAudioPanelDock();
       showMeters();
     }
-    $("eqBasicBtn").addEventListener("click", () => mode(false));
-    $("eqAdvancedBtn").addEventListener("click", () => mode(true));
-    $("eqWaveView").addEventListener("change", () => { drawEqResponse(); if ($("eqWaveView").value === "none") stopEqWave(); else startEqWave(); });
-    dlg.querySelectorAll("[data-eq-proxy]").forEach(proxy => proxy.addEventListener("change", () => {
-      const input = $(proxy.dataset.eqProxy);
-      input.value = proxy.value;
-      fire(input, "input");
-    }));
-    new ResizeObserver(drawEqResponse).observe(graph);
-    let graphDrag = null;
-    const setGraphValue = (key, value) => {
-      const input = $(key), rounded = key.endsWith("Freq") ? Math.round(value) : Math.round(value * 100) / 100;
-      if (+input.value === rounded) return;
-      input.value = rounded;
-      fire(input, input.type === "range" ? "input" : "change");
-    };
-    graphCanvas.addEventListener("pointerdown", e => {
-      if (e.button !== 0) return;
-      const r = graphCanvas.getBoundingClientRect(), b = eqPlotBox(r.width, r.height);
-      const px = e.clientX - r.left, py = e.clientY - r.top;
-      const hit = EQ_BANDS.map(([key]) => ({ key, dist: Math.hypot(eqHandle(key, b).x - px, eqHandle(key, b).y - py) }))
-        .sort((a, z) => a.dist - z.dist)[0];
-      if (!hit || hit.dist > 17) return;
-      graphDrag = { key: hit.key, pointerId: e.pointerId, startY: py, startQ: state[hit.key + "Q"] };
-      graphCanvas.setPointerCapture(e.pointerId); graph.classList.add("dragging"); e.preventDefault();
-    });
-    graphCanvas.addEventListener("pointermove", e => {
-      const r = graphCanvas.getBoundingClientRect(), b = eqPlotBox(r.width, r.height);
-      const px = e.clientX - r.left, py = e.clientY - r.top;
-      if (!graphDrag || graphDrag.pointerId !== e.pointerId) {
-        graphCanvas.style.cursor = EQ_BANDS.some(([key]) => Math.hypot(eqHandle(key, b).x - px, eqHandle(key, b).y - py) < 17) ? "grab" : "default";
-        return;
-      }
-      const key = graphDrag.key, type = state[key + "Type"];
-      const hz = 20 * 1000 ** (Math.max(0, Math.min(1, (px - b.left) / (b.right - b.left))));
-      setGraphValue(key + "Freq", hz);
-      if (e.shiftKey && eqHasQ(type)) {
-        setGraphValue(key + "Q", Math.max(0.1, Math.min(18, graphDrag.startQ * Math.exp((graphDrag.startY - py) * 3 / (b.bottom - b.top)))));
-      } else if (!e.shiftKey && eqHasGain(type)) {
-        setGraphValue(key, Math.max(-18, Math.min(18, 18 - (py - b.top) / (b.bottom - b.top) * 36)));
-      }
-      e.preventDefault();
-    });
-    const endGraphDrag = () => { graphDrag = null; graph.classList.remove("dragging"); };
-    graphCanvas.addEventListener("pointerup", endGraphDrag); graphCanvas.addEventListener("pointercancel", endGraphDrag);
     // Full-screen instruments cover the main toolbar, including on touch screens.
-    for (const actions of document.querySelectorAll("dialog.drawer .dlg-head .dlg-actions")) {
+    for (const actions of document.querySelectorAll("dialog.drawer:not(#webFxDrawer) .dlg-head .dlg-actions")) {
       if (!actions.querySelector("[data-open-eq]")) {
         const button = document.createElement("button");
         button.className = "hw eqShortcut"; button.type = "button"; button.textContent = "EQ";
@@ -12646,16 +12598,9 @@ body.custom-theme .synth .screen { --scr-ink: var(--theme-display-ink); --scr-bg
     }
     document.querySelectorAll("[data-open-eq]").forEach(b => b.addEventListener("click", openEq));
     document.querySelectorAll("[data-open-meters]").forEach(b => b.addEventListener("click", openMeters));
-    $("panelEqToggle").addEventListener("click", () => dlg.open ? dlg.close() : openEq());
-    $("panelMetersToggle").addEventListener("click", () => metersDlg.open ? metersDlg.close() : openMeters());
-    $("panelApp").addEventListener("click", () => {
-      for (const panel of [dlg, metersDlg, $("mixDrawer")]) if (panel.open) panel.close();
-      syncAudioPanelDock();
-    });
     $("eqClose").addEventListener("click", () => dlg.close());
     $("metersClose").addEventListener("click", () => metersDlg.close());
-    dlg.addEventListener("close", () => { stopEqWave(); syncAudioPanelDock(); });
-    metersDlg.addEventListener("close", () => { spectrum?.setActive(false); scope3d?.setActive(false); syncAudioPanelDock(); });
+    metersDlg.addEventListener("close", () => { spectrum?.setActive(false); scope3d?.setActive(false); });
     window.addEventListener("keydown", e => {
       if (e.key.toLowerCase() !== "e" || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || e.isComposing ||
           e.target.closest?.("textarea, input, select, [contenteditable=true], [role=textbox]")) return;
@@ -12705,7 +12650,7 @@ body.custom-theme .synth .screen { --scr-ink: var(--theme-display-ink); --scr-bg
     arrMax.addEventListener("click", () => arrangementFull(!dlg.classList.contains("arr-full")));
     dlg.querySelectorAll(".fader").forEach(initFader);
     dlg.querySelectorAll(".mxp").forEach(o => o.addEventListener("click", () => { const st = o.closest(".mxs"); if (st._m) st._m.hold = -Infinity; }));
-    $("mixOpen").addEventListener("click", () => { if (!dlg.open) dlg.show(); syncAudioPanelDock(); drawMix(); if (!mixRaf) mixRaf = requestAnimationFrame(drawMixer); });
+    $("mixOpen").addEventListener("click", () => { if (!dlg.open) dlg.show(); drawMix(); if (!mixRaf) mixRaf = requestAnimationFrame(drawMixer); });
     $("recorderOpen").addEventListener("click", () => {
       $("mixOpen").click();
       if ($("arrangement").hidden) $("arrOpen").click();
@@ -12713,7 +12658,6 @@ body.custom-theme .synth .screen { --scr-ink: var(--theme-display-ink); --scr-bg
       panel.focus({ preventScroll: true });
     });
     document.querySelectorAll("[data-open-mixer]").forEach(b => b.addEventListener("click", () => $("mixOpen").click()));
-    $("panelMixerToggle").addEventListener("click", () => dlg.open ? dlg.close() : $("mixOpen").click());
     window.addEventListener("keydown", e => {
       if (e.key.toLowerCase() !== "m" || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || e.isComposing ||
           e.target.closest?.("textarea, input, select, [contenteditable=true], [role=textbox]")) return;
@@ -12728,7 +12672,6 @@ body.custom-theme .synth .screen { --scr-ink: var(--theme-display-ink); --scr-bg
       arrangement?.stopPlayback();
       if (dlg.classList.contains("arr-full")) arrangementFull(false);
       else if (dlg.classList.contains("max")) drawerFull(dlg, mixMax, false);
-      syncAudioPanelDock();
     });
     document.addEventListener("fullscreenchange", () => {
       if (!document.fullscreenElement && dlg.classList.contains("arr-full")) arrangementFull(false);
@@ -13684,10 +13627,11 @@ body.custom-theme .synth .screen { --scr-ink: var(--theme-display-ink); --scr-bg
   }
 
   // ---------- boot ----------
-  buildEqControls(); buildControls();
+  masterEqEditor = createEqEditor($("eqControls"), { read: () => state, waves: () => [eqWaveBefore, eqWaveAfter] });
+  buildControls();
   initKnobs(); initSteppers(); initBanks(); initOutputs();
   $("oeisList").innerHTML = Object.values(OEIS).map(q => `<li><a href="https://oeis.org/${q.a}" target="_blank" rel="noopener">${q.a}</a> <b>${q.label}:</b> ${q.info}</li>`).join("");
-  initStage(); wireSettings(); wireDialogs(); initFormula(); initText(); initTranspose(); initSettings(); initAudioExport(); initSeq(); initTargets(); ["skip", "shift", "sway"].forEach(initXY); initSkip(); initShift(); initSway(); initCp(); initFilt(); initMorph(); initPad(); initEuclid(); initBeat(); initBass(); initPr(); initPlug(); initStrudel(); initWalzer(); initMix(); initMixer(); initMasterEq(); initFxTabs(); initWamEffects(); initUndo(); initDock(); initView(); initSynthThemes(); initAi();
+  initStage(); wireSettings(); wireDialogs(); initFormula(); initText(); initTranspose(); initSettings(); initAudioExport(); initSeq(); initTargets(); ["skip", "shift", "sway"].forEach(initXY); initSkip(); initShift(); initSway(); initCp(); initFilt(); initMorph(); initPad(); initEuclid(); initBeat(); initBass(); initPr(); initPlug(); initStrudel(); initWalzer(); initMix(); initMixer(); initMasterEq(); initFxTabs(); initChannelRack(); initUndo(); initDock(); initView(); initSynthThemes(); initAi();
   initMemory();
   initFreeAccess();
   if (new URLSearchParams(location.search).has("ask-ai")) $("aiOpen").click();
@@ -13698,11 +13642,13 @@ body.custom-theme .synth .screen { --scr-ink: var(--theme-display-ink); --scr-bg
   loadPreview();
   resize();
   requestAnimationFrame(frame);
+  const lastRack = channelRack.lastSession();
   if (!SHARE_HASH.test(location.hash)) { // no shared link: open on a factory patch, so the lists show what's playing
     restoring = true; loadMem("patch", "f:Prime bells"); restoring = false;
+    state.eqRack = lastRack; channelRack.restore(lastRack);
     lastSnap = snap(); $("undoBtn").disabled = true;
   }
-  readSharedLink().then(() => { if (resumeModule && !freeSynth) $(resumeModule).click(); });
+  readSharedLink().then(() => { channelRack.start(); if (resumeModule && !freeSynth) $(resumeModule).click(); });
   window.addEventListener("hashchange", readSharedLink);
   const initialView = new URLSearchParams(location.search).get("view");
   if (!freeSynth && initialView === "walzer") $("walOpen").click();
